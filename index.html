@@ -292,57 +292,88 @@
             </div>
           </div>
 
+          <!-- ✨ AI 智慧整理與一鍵自動填表區 -->
+          <div class="rounded-xl bg-indigo-500/10 border border-indigo-500/35 p-3.5 space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-indigo-200 flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="h-4 w-4 text-indigo-400"></i>
+                <span>AI 智慧貼上（丟錄音／逐字稿給 AI 整理後，整段貼這自動填表）</span>
+              </div>
+              <button type="button" id="btnCopyAiClassPrompt" class="inline-flex items-center gap-1 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 px-2.5 py-1 text-[11px] font-bold text-white transition">
+                <i data-lucide="copy" class="h-3 w-3"></i>① 複製給 AI 的整理指令
+              </button>
+            </div>
+            <textarea id="aiSmartPaste" rows="4" placeholder="② 把 AI 整理好的整段回覆貼在這裡（或直接貼原始逐字稿），再按下方「自動解析填入」；沒提到的欄位會自動留空，不用手填..." class="w-full rounded-lg bg-slate-950/90 border border-slate-700 p-2.5 text-slate-100 placeholder-slate-500 focus:border-indigo-400 focus:outline-none"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400">所有進階欄位皆為選填，AI 沒判斷到或沒附圖直接留空即可送出。</span>
+              <button type="button" id="btnParseAiPaste" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition">
+                <i data-lucide="wand-2" class="h-3.5 w-3.5"></i>② 自動解析並填入下方欄位
+              </button>
+            </div>
+          </div>
+
+          <!-- 極簡核心欄位（僅日期與內容為必填） -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <div>
               <label class="block text-slate-400 mb-1">課程日期 *</label>
               <input id="clsDate" type="date" required class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
             </div>
-            <div>
-              <label class="block text-slate-400 mb-1">當下美林象限</label>
-              <select id="clsQuadrant" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none">
-                <option value="復甦">復甦 (PMI↑ / CPI↓)</option>
-                <option value="過熱">過熱 (PMI↑ / CPI↑)</option>
-                <option value="滯漲">滯漲 (PMI↓ / CPI↑)</option>
-                <option value="再通脹">再通脹 (PMI↓ / CPI↓)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-slate-400 mb-1">重點關注標的</label>
-              <input id="clsTickers" type="text" placeholder="如：^TWII, ^SOX, 2330.TW" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div>
-              <label class="block text-slate-400 mb-1">課程標題 / 備註 *</label>
-              <input id="clsTitle" type="text" required placeholder="例如：12月總經轉折與台股季線保衛戰" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-slate-400 mb-1">大盤波浪位階</label>
-              <input id="clsWave" type="text" placeholder="例如：主跌 C-3 擴張段／反彈 B 浪" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div>
-              <label class="block text-slate-400 mb-1">總經與新聞定調</label>
-              <input id="clsMacroTone" type="text" placeholder="例如：美元轉強壓抑風險資產，觀察 10Y 殖利率" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-slate-400 mb-1">關鍵頸線與目標價</label>
-              <input id="clsKeyLevels" type="text" placeholder="例如：台股年線 39174 壓力，支撐看 850EMA" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+            <div class="sm:col-span-2">
+              <label class="block text-slate-400 mb-1">課程標題 / 備註（選填，留空自動帶入日期）</label>
+              <input id="clsTitle" type="text" placeholder="例如：12月總經轉折與台股季線保衛戰（可留空）" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
             </div>
           </div>
 
           <div class="text-xs">
-            <label class="block text-slate-400 mb-1">講義圖形標註</label>
-            <input id="clsChartNotes" type="text" placeholder="例如：費半週線中空三要點全達、原油破季線下彎" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+            <label class="block text-slate-400 mb-1">課堂精讀筆記／逐字稿內容（純文字或 Markdown）*</label>
+            <textarea id="clsFullNotes" rows="8" required placeholder="可直接貼上 AI 整理筆記，或只貼課程逐字稿直接存檔..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-3 text-slate-100 leading-relaxed focus:border-indigo-500 focus:outline-none"></textarea>
           </div>
 
-          <div class="text-xs">
-            <label class="block text-slate-400 mb-1">4 Neon 整理之完整課堂精讀筆記（純文字 / Markdown）*</label>
-            <textarea id="clsFullNotes" rows="8" required placeholder="直接貼上由 Gemini 4 Neon 整理好的課堂完整筆記..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-3 text-slate-100 leading-relaxed focus:border-indigo-500 focus:outline-none"></textarea>
-          </div>
+          <!-- 可摺疊進階欄位（全選填，由 AI 自動帶入或有需要再填） -->
+          <details id="clsAdvancedDetails" class="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 text-xs">
+            <summary class="cursor-pointer select-none font-semibold text-slate-300 hover:text-white flex items-center justify-between">
+              <span>進階結構化欄位（全選填 — 由 AI 自動判斷填入，沒提到就留空）</span>
+              <span class="text-[11px] text-slate-500">點擊展開／收合</span>
+            </summary>
+            <div class="mt-3 pt-3 border-t border-slate-800 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-slate-400 mb-1">當下美林象限（選填）</label>
+                  <select id="clsQuadrant" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none">
+                    <option value="未提及">未提及 / 沿用現行</option>
+                    <option value="復甦">復甦 (PMI↑ / CPI↓)</option>
+                    <option value="過熱">過熱 (PMI↑ / CPI↑)</option>
+                    <option value="滯漲">滯漲 (PMI↓ / CPI↑)</option>
+                    <option value="再通脹">再通脹 (PMI↓ / CPI↓)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-slate-400 mb-1">重點關注標的（選填）</label>
+                  <input id="clsTickers" type="text" placeholder="未提及可留空，如：^TWII, ^SOX" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-slate-400 mb-1">大盤波浪位階（選填）</label>
+                  <input id="clsWave" type="text" placeholder="未提及可留空" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-slate-400 mb-1">總經與新聞定調（選填）</label>
+                  <input id="clsMacroTone" type="text" placeholder="未提及可留空" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-slate-400 mb-1">關鍵頸線與目標價（選填）</label>
+                  <input id="clsKeyLevels" type="text" placeholder="未提及可留空" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-slate-400 mb-1">講義圖形標註（選填）</label>
+                  <input id="clsChartNotes" type="text" placeholder="無圖形或未提及可留空" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+                </div>
+              </div>
+            </div>
+          </details>
 
           <!-- 選配同步更新 02B_Active_Thesis -->
           <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5 space-y-3 text-xs">
@@ -1614,28 +1645,141 @@
       });
       document.getElementById('rulesSearchInput').addEventListener('input', renderRulesList);
 
-      // 課後更新箱
+      // 課後更新箱：AI 整理指令複製 & 智慧自動解析填表
+      const AI_CLASS_PROMPT = [
+        '請幫我整理這堂《CFD 啟富達》課程的錄音／逐字稿（若我有附圖形或講義也請一併判讀）。',
+        '請先輸出完整、好讀的課堂精讀筆記；如果這堂課沒有提到某個欄位（例如波浪、美林象限、關鍵價位或圖形），請直接留空或寫「未提及」，不要硬猜。',
+        '最後請在回覆最底部附上以下 JSON 區塊，讓我直接貼回戰情室自動填表：',
+        '',
+        '```cfd-json',
+        '{',
+        '  "date": "YYYY-MM-DD（若未知請留空）",',
+        '  "title": "本堂課核心主題標題",',
+        '  "quadrant": "復甦 或 過熱 或 滯漲 或 再通脹（未提及請填 未提及）",',
+        '  "focusTickers": "重點關注標的，未提及留空",',
+        '  "wavePosition": "大盤波浪位階，未提及留空",',
+        '  "macroTone": "總經與新聞定調，未提及留空",',
+        '  "keyLevels": "關鍵頸線與目標價，未提及留空",',
+        '  "chartNotes": "講義圖形標註，無附圖或未提及請留空",',
+        '  "updateThesis": false,',
+        '  "activeScenario": "若需更新作戰總綱填有效劇本，否則留空",',
+        '  "verifiedCalls": "若需更新填已實現預判驗證，否則留空",',
+        '  "pivotRisks": "若需更新填最新轉折與風險紅線，否則留空",',
+        '  "thesisFullText": "若需更新填約800字最新作戰總綱，否則留空"',
+        '}',
+        '```'
+      ].join('\n');
+
+      document.getElementById('btnCopyAiClassPrompt').addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(AI_CLASS_PROMPT)
+            .then(() => showToast('✅ 已複製整理指令！直接連同錄音或逐字稿丟給 Gemini 即可', 'success'))
+            .catch(() => fallbackCopy(AI_CLASS_PROMPT));
+        } else {
+          fallbackCopy(AI_CLASS_PROMPT);
+        }
+      });
+
+      document.getElementById('btnParseAiPaste').addEventListener('click', () => {
+        const raw = (document.getElementById('aiSmartPaste').value || '').trim();
+        if (!raw) {
+          showToast('請先在上方貼上 AI 回覆或課程逐字稿', 'error');
+          return;
+        }
+        const cleanVal = (v) => {
+          const s = String(v == null ? '' : v).trim();
+          return (!s || s === '無' || s === '未提及' || s === '-' || s === 'N/A') ? '' : s;
+        };
+
+        let parsed = null;
+        let notesBody = raw;
+        const fenceMatch = raw.match(/```(?:cfd-json|json)?\s*([\s\S]*?)```/i);
+        if (fenceMatch) {
+          try {
+            parsed = JSON.parse(fenceMatch[1].trim());
+            notesBody = raw.replace(fenceMatch[0], '').trim();
+          } catch (e) { /* fallback below */ }
+        }
+
+        if (parsed && typeof parsed === 'object') {
+          let filledCount = 0;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(String(parsed.date || '').trim())) {
+            document.getElementById('clsDate').value = parsed.date.trim();
+          }
+          const tVal = cleanVal(parsed.title);
+          if (tVal) { document.getElementById('clsTitle').value = tVal; filledCount++; }
+
+          const qRaw = String(parsed.quadrant || '').trim();
+          const qSel = document.getElementById('clsQuadrant');
+          const validQ = ['復甦', '過熱', '滯漲', '再通脹'];
+          const matchedQ = validQ.find(q => qRaw.includes(q));
+          qSel.value = matchedQ || '未提及';
+          if (matchedQ) filledCount++;
+
+          const mapFields = [
+            ['focusTickers', 'clsTickers'],
+            ['wavePosition', 'clsWave'],
+            ['macroTone', 'clsMacroTone'],
+            ['keyLevels', 'clsKeyLevels'],
+            ['chartNotes', 'clsChartNotes']
+          ];
+          let hasAdv = !!matchedQ;
+          mapFields.forEach(([k, elId]) => {
+            const val = cleanVal(parsed[k]);
+            document.getElementById(elId).value = val;
+            if (val) { filledCount++; hasAdv = true; }
+          });
+          if (hasAdv) document.getElementById('clsAdvancedDetails').open = true;
+
+          const bodyToUse = cleanVal(parsed.fullNotes) || notesBody;
+          document.getElementById('clsFullNotes').value = bodyToUse;
+
+          const wantThesis = Boolean(parsed.updateThesis) || !!cleanVal(parsed.thesisFullText);
+          document.getElementById('chkUpdateThesis').checked = wantThesis;
+          document.getElementById('thesisFieldsWrap').classList.toggle('hidden', !wantThesis);
+          if (wantThesis) {
+            document.getElementById('thScenario').value = cleanVal(parsed.activeScenario);
+            document.getElementById('thVerified').value = cleanVal(parsed.verifiedCalls);
+            document.getElementById('thRisks').value = cleanVal(parsed.pivotRisks);
+            document.getElementById('thFullText').value = cleanVal(parsed.thesisFullText);
+          }
+
+          showToast('✅ 已自動解析並填入 ' + filledCount + ' 個欄位！確認無誤後按最下方送出即可', 'success');
+        } else {
+          // 純文字／原始逐字稿直接填入，不強迫填寫結構化欄位
+          document.getElementById('clsFullNotes').value = raw;
+          if (!document.getElementById('clsTitle').value.trim()) {
+            const firstLine = raw.split(/\r?\n/).map(l => l.replace(/^[#*\s>-]+/, '').trim()).find(Boolean) || '';
+            if (firstLine) document.getElementById('clsTitle').value = firstLine.slice(0, 36);
+          }
+          showToast('已將內容直接填入筆記區，其餘進階欄位留空即可直接送出！', 'info');
+        }
+      });
+
       document.getElementById('chkUpdateThesis').addEventListener('change', e => {
         document.getElementById('thesisFieldsWrap').classList.toggle('hidden', !e.target.checked);
       });
       document.getElementById('classNoteForm').addEventListener('submit', async e => {
         e.preventDefault();
+        const dateVal = document.getElementById('clsDate').value || new Date().toISOString().slice(0, 10);
+        const titleVal = document.getElementById('clsTitle').value.trim() || (dateVal + ' 課堂紀錄');
+        const quadVal = document.getElementById('clsQuadrant').value;
         const payload = {
           action: 'append_class_note',
-          date: document.getElementById('clsDate').value,
-          quadrant: document.getElementById('clsQuadrant').value,
-          focusTickers: document.getElementById('clsTickers').value,
-          title: document.getElementById('clsTitle').value,
-          wavePosition: document.getElementById('clsWave').value,
-          macroTone: document.getElementById('clsMacroTone').value,
-          keyLevels: document.getElementById('clsKeyLevels').value,
-          chartNotes: document.getElementById('clsChartNotes').value,
-          fullNotes: document.getElementById('clsFullNotes').value,
+          date: dateVal,
+          quadrant: quadVal === '未提及' ? '' : quadVal,
+          focusTickers: document.getElementById('clsTickers').value.trim(),
+          title: titleVal,
+          wavePosition: document.getElementById('clsWave').value.trim(),
+          macroTone: document.getElementById('clsMacroTone').value.trim(),
+          keyLevels: document.getElementById('clsKeyLevels').value.trim(),
+          chartNotes: document.getElementById('clsChartNotes').value.trim(),
+          fullNotes: document.getElementById('clsFullNotes').value.trim(),
           updateThesis: document.getElementById('chkUpdateThesis').checked,
-          activeScenario: document.getElementById('thScenario').value,
-          verifiedCalls: document.getElementById('thVerified').value,
-          pivotRisks: document.getElementById('thRisks').value,
-          thesisFullText: document.getElementById('thFullText').value
+          activeScenario: document.getElementById('thScenario').value.trim(),
+          verifiedCalls: document.getElementById('thVerified').value.trim(),
+          pivotRisks: document.getElementById('thRisks').value.trim(),
+          thesisFullText: document.getElementById('thFullText').value.trim()
         };
         const btn = document.getElementById('btnSubmitClass');
         btn.disabled = true;
@@ -1643,7 +1787,9 @@
           const res = await gasPost(payload);
           showToast('✅ ' + (res.message || '已成功接龍寫入 Drive！'), 'success');
           document.getElementById('classNoteForm').reset();
+          document.getElementById('aiSmartPaste').value = '';
           document.getElementById('clsDate').value = new Date().toISOString().slice(0, 10);
+          document.getElementById('clsAdvancedDetails').open = false;
           document.getElementById('thesisFieldsWrap').classList.add('hidden');
           await loadDashboardFromGas(true);
         } catch (err) {
