@@ -597,6 +597,10 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <label class="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 hover:bg-slate-700/80 border border-slate-700 px-2.5 py-1.5 text-xs font-semibold text-slate-200 cursor-pointer select-none transition">
+            <input id="chkHoverTooltip" type="checkbox" checked class="rounded border-slate-600 bg-slate-900 text-indigo-500" />
+            <span>滑鼠追蹤數值</span>
+          </label>
           <div class="flex rounded-lg bg-slate-800 p-0.5 border border-slate-700">
             <button data-tf="M" class="tf-btn rounded-md px-2.5 py-1 text-xs font-bold text-slate-300 hover:text-white">月線</button>
             <button data-tf="W" class="tf-btn rounded-md px-2.5 py-1 text-xs font-bold text-slate-300 hover:text-white">週線</button>
@@ -614,35 +618,46 @@
       <div class="p-4 sm:p-5 space-y-4">
         <div id="chartModeNotice" class="hidden rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 text-[11px] text-amber-200"></div>
 
-        <!-- 主 K 線圖 -->
-        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-[11px]">
-            <span class="font-bold text-slate-300">K 線與均線系統</span>
-            <div class="flex flex-wrap items-center gap-3 text-slate-400">
-              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-amber-400"></span>20MA</span>
-              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-sky-400"></span>60MA</span>
-              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-purple-400"></span>260MA</span>
-              <span id="legend850" class="hidden inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-400"></span>850 EMA (3.5年週期)</span>
-            </div>
+        <!-- 三圖垂直對齊連動區（主 K 線 ＋ KD ＋ MACD 同軸連動） -->
+        <div id="chartsSyncWrap" class="relative rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-1.5">
+          <!-- 頂部即時數值讀條 -->
+          <div id="chartHoverReadout" class="rounded-lg bg-slate-900/95 border border-slate-800 px-3 py-2 text-[11px] font-mono text-slate-200 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+            <span class="text-slate-400">移動滑鼠至圖表任一時間點，即可同步檢視該點價格與 KD／MACD 數值</span>
           </div>
-          <div id="tvMainChart" class="relative h-72 sm:h-80 w-full"></div>
-        </div>
 
-        <!-- 副圖 KD & MACD -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
-            <div class="flex items-center justify-between mb-1.5 text-[11px]">
+          <!-- 跟隨滑鼠的懸浮數值小卡 -->
+          <div id="chartFloatTooltip" class="pointer-events-none hidden absolute z-30 w-56 rounded-xl bg-slate-900/95 border border-indigo-500/50 p-2.5 text-[11px] shadow-2xl backdrop-blur-md space-y-1 tabular-nums"></div>
+
+          <!-- 1. 主 K 線圖 -->
+          <div class="pt-1">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1 text-[11px]">
+              <span class="font-bold text-slate-300">K 線與均線系統（上下三圖時間軸完全對齊連動）</span>
+              <div class="flex flex-wrap items-center gap-3 text-slate-400">
+                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-amber-400"></span>20MA</span>
+                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-sky-400"></span>60MA</span>
+                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-purple-400"></span>260MA</span>
+                <span id="legend850" class="hidden inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-400"></span>850 EMA (3.5年週期)</span>
+              </div>
+            </div>
+            <div id="tvMainChart" class="relative h-64 sm:h-72 w-full"></div>
+          </div>
+
+          <!-- 2. KD 副圖（同寬垂直對齊） -->
+          <div class="border-t border-slate-800/90 pt-1.5">
+            <div class="flex items-center justify-between mb-1 text-[11px]">
               <span class="font-bold text-slate-300">KD (9,3,3)</span>
               <span class="text-slate-400"><span class="text-amber-400">K線</span> / <span class="text-cyan-400">D線</span> (20/80 軸線)</span>
             </div>
-            <div id="tvKdChart" class="relative h-40 w-full"></div>
+            <div id="tvKdChart" class="relative h-28 sm:h-32 w-full"></div>
           </div>
-          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
-            <div class="flex items-center justify-between mb-1.5 text-[11px]">
+
+          <!-- 3. MACD 副圖（同寬垂直對齊＋底部共同時間軸） -->
+          <div class="border-t border-slate-800/90 pt-1.5">
+            <div class="flex items-center justify-between mb-1 text-[11px]">
               <span class="font-bold text-slate-300">MACD (12,26,9)</span>
               <span class="text-slate-400"><span class="text-indigo-400">DIF</span> / <span class="text-amber-400">DEA</span> / 柱狀體</span>
             </div>
-            <div id="tvMacdChart" class="relative h-40 w-full"></div>
+            <div id="tvMacdChart" class="relative h-32 sm:h-36 w-full"></div>
           </div>
         </div>
 
@@ -1543,67 +1558,207 @@
         return true;
       }).sort((a, b) => a.t.localeCompare(b.t));
 
-      const baseOpts = {
+      const barMap = new Map();
+      bars.forEach(b => barMap.set(b.t, b));
+
+      const commonOpts = {
         layout: { background: { color: '#020617' }, textColor: '#94a3b8', fontSize: 11 },
         grid: { vertLines: { color: '#1e293b' }, horzLines: { color: '#1e293b' } },
-        rightPriceScale: { borderColor: '#334155' },
-        timeScale: { borderColor: '#334155', timeVisible: false }
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+        rightPriceScale: { borderColor: '#334155', minimumWidth: 74 }
       };
 
-      // 1. 主 K 線圖
+      // 1. 主 K 線圖（隱藏上層重複日期列，與下方完全對齊）
       const mainEl = document.getElementById('tvMainChart');
       mainEl.innerHTML = '';
-      const mainChart = LightweightCharts.createChart(mainEl, Object.assign({}, baseOpts, { width: mainEl.clientWidth, height: mainEl.clientHeight }));
+      const mainChart = LightweightCharts.createChart(mainEl, Object.assign({}, commonOpts, {
+        width: mainEl.clientWidth,
+        height: mainEl.clientHeight,
+        timeScale: { borderColor: '#334155', timeVisible: false, visible: false }
+      }));
       const candle = mainChart.addCandlestickSeries({
         upColor: '#ef4444', downColor: '#10b981', borderUpColor: '#ef4444', borderDownColor: '#10b981', wickUpColor: '#ef4444', wickDownColor: '#10b981'
       });
       candle.setData(bars.map(b => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c })));
 
       const addMa = (key, color, style) => {
-        const pts = bars.filter(b => b[key] != null).map(b => ({ time: b.t, value: b[key] }));
-        if (pts.length > 0) {
-          const line = mainChart.addLineSeries({ color, lineWidth: 1.5, lineStyle: style || 0, priceLineVisible: false });
-          line.setData(pts);
-          return true;
-        }
-        return false;
+        const hasVal = bars.some(b => b[key] != null);
+        if (!hasVal) return false;
+        const line = mainChart.addLineSeries({ color, lineWidth: 1.5, lineStyle: style || 0, priceLineVisible: false, lastValueVisible: false });
+        line.setData(bars.map(b => b[key] != null ? { time: b.t, value: b[key] } : { time: b.t }));
+        return true;
       };
       addMa('ma20', '#fbbf24');
       addMa('ma60', '#38bdf8');
       addMa('ma260', '#c084fc');
       const has850 = addMa('ema850', '#fb7185', 2);
       document.getElementById('legend850').classList.toggle('hidden', !has850);
-      mainChart.timeScale().fitContent();
       state.tvCharts.main = mainChart;
 
-      // 2. KD 副圖
+      // 2. KD 副圖（以全時間點補齊確保邏輯索引 100% 對齊）
       const kdEl = document.getElementById('tvKdChart');
       kdEl.innerHTML = '';
-      const kdChart = LightweightCharts.createChart(kdEl, Object.assign({}, baseOpts, { width: kdEl.clientWidth, height: kdEl.clientHeight }));
-      const kPts = bars.filter(b => b.k != null).map(b => ({ time: b.t, value: b.k }));
-      const dPts = bars.filter(b => b.d != null).map(b => ({ time: b.t, value: b.d }));
-      if (kPts.length) {
-        const ks = kdChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
-        ks.setData(kPts);
-        ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-        ks.createPriceLine({ price: 20, color: 'rgba(16,185,129,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-      }
-      if (dPts.length) kdChart.addLineSeries({ color: '#22d3ee', lineWidth: 1.5, priceLineVisible: false }).setData(dPts);
-      kdChart.timeScale().fitContent();
+      const kdChart = LightweightCharts.createChart(kdEl, Object.assign({}, commonOpts, {
+        width: kdEl.clientWidth,
+        height: kdEl.clientHeight,
+        timeScale: { borderColor: '#334155', timeVisible: false, visible: false }
+      }));
+      const ks = kdChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
+      ks.setData(bars.map(b => b.k != null ? { time: b.t, value: b.k } : { time: b.t }));
+      ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+      ks.createPriceLine({ price: 20, color: 'rgba(16,185,129,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+      const ds = kdChart.addLineSeries({ color: '#22d3ee', lineWidth: 1.5, priceLineVisible: false });
+      ds.setData(bars.map(b => b.d != null ? { time: b.t, value: b.d } : { time: b.t }));
       state.tvCharts.kd = kdChart;
 
-      // 3. MACD 副圖
+      // 3. MACD 副圖（底部統一顯示共同時間軸）
       const macdEl = document.getElementById('tvMacdChart');
       macdEl.innerHTML = '';
-      const macdChart = LightweightCharts.createChart(macdEl, Object.assign({}, baseOpts, { width: macdEl.clientWidth, height: macdEl.clientHeight }));
-      const oscPts = bars.filter(b => b.osc != null).map(b => ({ time: b.t, value: b.osc, color: b.osc >= 0 ? 'rgba(239,68,68,0.7)' : 'rgba(16,185,129,0.7)' }));
-      if (oscPts.length) macdChart.addHistogramSeries({ priceLineVisible: false }).setData(oscPts);
-      const difPts = bars.filter(b => b.dif != null).map(b => ({ time: b.t, value: b.dif }));
-      const deaPts = bars.filter(b => b.dea != null).map(b => ({ time: b.t, value: b.dea }));
-      if (difPts.length) macdChart.addLineSeries({ color: '#818cf8', lineWidth: 1.5, priceLineVisible: false }).setData(difPts);
-      if (deaPts.length) macdChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false }).setData(deaPts);
-      macdChart.timeScale().fitContent();
+      const macdChart = LightweightCharts.createChart(macdEl, Object.assign({}, commonOpts, {
+        width: macdEl.clientWidth,
+        height: macdEl.clientHeight,
+        timeScale: { borderColor: '#334155', timeVisible: false, visible: true }
+      }));
+      const oscSeries = macdChart.addHistogramSeries({ priceLineVisible: false });
+      oscSeries.setData(bars.map(b => b.osc != null ? { time: b.t, value: b.osc, color: b.osc >= 0 ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)' } : { time: b.t }));
+      const difSeries = macdChart.addLineSeries({ color: '#818cf8', lineWidth: 1.5, priceLineVisible: false });
+      difSeries.setData(bars.map(b => b.dif != null ? { time: b.t, value: b.dif } : { time: b.t }));
+      const deaSeries = macdChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
+      deaSeries.setData(bars.map(b => b.dea != null ? { time: b.t, value: b.dea } : { time: b.t }));
       state.tvCharts.macd = macdChart;
+
+      // 初始全部對齊顯示範圍
+      mainChart.timeScale().fitContent();
+      kdChart.timeScale().fitContent();
+      macdChart.timeScale().fitContent();
+
+      // 雙向時間軸縮放與拖曳連動
+      const allPanes = [
+        { chart: mainChart, series: candle, el: mainEl, valKey: 'c' },
+        { chart: kdChart, series: ks, el: kdEl, valKey: 'k' },
+        { chart: macdChart, series: difSeries, el: macdEl, valKey: 'dif' }
+      ];
+      let isSyncingRange = false;
+      allPanes.forEach(src => {
+        src.chart.timeScale().subscribeVisibleLogicalRangeChange(range => {
+          if (isSyncingRange || !range) return;
+          isSyncingRange = true;
+          allPanes.forEach(dst => {
+            if (dst.chart !== src.chart) {
+              try { dst.chart.timeScale().setVisibleLogicalRange(range); } catch (e) {}
+            }
+          });
+          isSyncingRange = false;
+        });
+      });
+
+      // 即時數值讀條 & 跟隨滑鼠懸浮卡更新器
+      const readoutEl = document.getElementById('chartHoverReadout');
+      const floatEl = document.getElementById('chartFloatTooltip');
+      const wrapEl = document.getElementById('chartsSyncWrap');
+      const fmt = (v) => v == null ? '—' : (Math.abs(v) >= 100 ? Number(v).toFixed(1) : Number(v).toFixed(2));
+
+      const renderReadout = (b) => {
+        if (!b) return;
+        const up = b.c >= b.o;
+        const cCls = up ? 'text-rose-400' : 'text-emerald-400';
+        readoutEl.innerHTML = `
+          <span class="rounded bg-indigo-500/20 px-1.5 py-0.5 font-bold text-indigo-200">${escapeHtml(b.t)}</span>
+          <span>開 <strong class="text-white">${fmt(b.o)}</strong></span>
+          <span>高 <strong class="text-white">${fmt(b.h)}</strong></span>
+          <span>低 <strong class="text-white">${fmt(b.l)}</strong></span>
+          <span>收 <strong class="${cCls}">${fmt(b.c)}</strong></span>
+          <span class="text-amber-300">20MA:${fmt(b.ma20)}</span>
+          <span class="text-sky-300">60MA:${fmt(b.ma60)}</span>
+          ${b.ma260 != null ? '<span class="text-purple-300">260MA:' + fmt(b.ma260) + '</span>' : ''}
+          ${b.ema850 != null ? '<span class="text-rose-300">850EMA:' + fmt(b.ema850) + '</span>' : ''}
+          <span class="text-amber-300">K:${fmt(b.k)}</span>
+          <span class="text-cyan-300">D:${fmt(b.d)}</span>
+          <span class="text-indigo-300">DIF:${fmt(b.dif)}</span>
+          <span class="text-amber-300">DEA:${fmt(b.dea)}</span>
+          <span class="${(b.osc || 0) >= 0 ? 'text-rose-300' : 'text-emerald-300'}">OSC:${fmt(b.osc)}</span>
+        `;
+      };
+      renderReadout(bars[bars.length - 1]);
+
+      // 三圖十字線同步 ＋ 滑鼠懸浮數值提示
+      let isSyncingCrosshair = false;
+      allPanes.forEach(src => {
+        src.chart.subscribeCrosshairMove(param => {
+          const hoverOn = document.getElementById('chkHoverTooltip').checked;
+          if (!param || !param.time || !param.point || param.point.x < 0 || param.point.y < 0) {
+            floatEl.classList.add('hidden');
+            renderReadout(bars[bars.length - 1]);
+            if (!isSyncingCrosshair) {
+              isSyncingCrosshair = true;
+              allPanes.forEach(dst => {
+                if (dst.chart !== src.chart && dst.chart.clearCrosshairPosition) {
+                  try { dst.chart.clearCrosshairPosition(); } catch (e) {}
+                }
+              });
+              isSyncingCrosshair = false;
+            }
+            return;
+          }
+
+          const tKey = typeof param.time === 'string' ? param.time : '';
+          const b = barMap.get(tKey);
+
+          // 同步另外兩張圖的十字線
+          if (!isSyncingCrosshair && b) {
+            isSyncingCrosshair = true;
+            allPanes.forEach(dst => {
+              if (dst.chart !== src.chart && dst.chart.setCrosshairPosition) {
+                const v = b[dst.valKey];
+                try {
+                  if (v != null) dst.chart.setCrosshairPosition(v, tKey, dst.series);
+                  else dst.chart.clearCrosshairPosition();
+                } catch (e) {}
+              }
+            });
+            isSyncingCrosshair = false;
+          }
+
+          if (b && hoverOn) {
+            renderReadout(b);
+            const up = b.c >= b.o;
+            floatEl.innerHTML = `
+              <div class="flex items-center justify-between border-b border-slate-700/80 pb-1">
+                <span class="font-bold text-indigo-300">📅 ${escapeHtml(b.t)}</span>
+                <span class="font-bold ${up ? 'text-rose-400' : 'text-emerald-400'}">${fmt(b.c)}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-x-2 text-slate-300">
+                <span>開：${fmt(b.o)}</span><span>高：${fmt(b.h)}</span>
+                <span>低：${fmt(b.l)}</span><span>收：${fmt(b.c)}</span>
+              </div>
+              <div class="border-t border-slate-800 pt-1 text-[10px] text-slate-300 space-y-0.5">
+                <div><span class="text-amber-300">20MA</span> ${fmt(b.ma20)} ｜ <span class="text-sky-300">60MA</span> ${fmt(b.ma60)}</div>
+                ${b.ma260 != null || b.ema850 != null ? '<div>' + (b.ma260 != null ? '<span class="text-purple-300">260MA</span> ' + fmt(b.ma260) : '') + (b.ema850 != null ? ' ｜ <span class="text-rose-300">850EMA</span> ' + fmt(b.ema850) : '') + '</div>' : ''}
+                <div><span class="text-amber-300">K</span> ${fmt(b.k)} ｜ <span class="text-cyan-300">D</span> ${fmt(b.d)}</div>
+                <div><span class="text-indigo-300">DIF</span> ${fmt(b.dif)} ｜ <span class="text-amber-300">DEA</span> ${fmt(b.dea)} ｜ <span class="${(b.osc || 0) >= 0 ? 'text-rose-300' : 'text-emerald-300'}">OSC</span> ${fmt(b.osc)}</div>
+              </div>
+            `;
+            const wrapRect = wrapEl.getBoundingClientRect();
+            const srcRect = src.el.getBoundingClientRect();
+            const relX = (srcRect.left - wrapRect.left) + param.point.x;
+            const relY = (srcRect.top - wrapRect.top) + param.point.y;
+            const tipW = 228;
+            const leftPos = (relX + tipW + 20 > wrapRect.width) ? Math.max(8, relX - tipW - 14) : (relX + 16);
+            const topPos = Math.max(48, Math.min(wrapRect.height - 155, relY - 12));
+            floatEl.style.left = leftPos + 'px';
+            floatEl.style.top = topPos + 'px';
+            floatEl.classList.remove('hidden');
+          } else {
+            floatEl.classList.add('hidden');
+          }
+        });
+      });
+
+      document.getElementById('chkHoverTooltip').onchange = () => {
+        if (!document.getElementById('chkHoverTooltip').checked) {
+          floatEl.classList.add('hidden');
+        }
+      };
     }
 
     /** 純 Canvas 合成高畫質「月／週／日三圖合一 PNG」直接下載（100% 離線防跨域污染） */
