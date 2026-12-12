@@ -522,21 +522,14 @@
           </button>
         </form>
 
-        <!-- 右側新聞紀錄清單 -->
+        <!-- 右側新聞紀錄清單（直接依六大 WMA 傳導鏈自動分組） -->
         <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-white">📰 近期歸檔新聞（04_Daily_News）</h3>
-            <select id="newsFilterCat" class="rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1 text-xs text-slate-200">
-              <option value="ALL">全部分類</option>
-              <option value="利率/央行">利率/央行</option>
-              <option value="通膨/能源">通膨/能源</option>
-              <option value="景氣/PMI">景氣/PMI</option>
-              <option value="信用/流動性">信用/流動性</option>
-              <option value="匯率/地緣">匯率/地緣</option>
-              <option value="產業/半導體">產業/半導體</option>
-            </select>
+            <h3 class="text-sm font-bold text-white">📰 近期歸檔新聞（自動依六大類分組）</h3>
+            <span id="newsTotalBadge" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] text-slate-300">0 則</span>
           </div>
-          <div id="newsListContainer" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1 text-xs"></div>
+          <div id="newsCatPills" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+          <div id="newsListContainer" class="space-y-4 max-h-[560px] overflow-y-auto pr-1 text-xs"></div>
         </div>
       </div>
     </section>
@@ -734,6 +727,7 @@
       data: JSON.parse(JSON.stringify(SNAPSHOT_DATA)),
       activeTab: 'radar',
       activeCategory: 'ALL',
+      activeNewsCategory: 'ALL',
       searchQuery: '',
       selectedNeonTickers: new Set(['^TWII', '^SOX', '^GSPC', '^TNX', 'DX-Y.NYB', 'BZ=F', 'GC=F']),
       selectedDriveFiles: new Set(),
@@ -1507,27 +1501,83 @@
     }
 
     function renderNewsList() {
-      const cat = document.getElementById('newsFilterCat').value;
-      const items = (state.data.dailyNews || []).filter(n => cat === 'ALL' || n['WMA 傳導分類'] === cat);
+      const NEWS_CATS = ['利率/央行', '通膨/能源', '景氣/PMI', '信用/流動性', '匯率/地緣', '產業/半導體'];
+      const CAT_ICONS = {
+        '利率/央行': '🏦', '通膨/能源': '⛽', '景氣/PMI': '🏭',
+        '信用/流動性': '💧', '匯率/地緣': '🌐', '產業/半導體': '💻'
+      };
+      const allNews = state.data.dailyNews || [];
+      document.getElementById('newsTotalBadge').textContent = allNews.length + ' 則';
+
+      // 統計各分類筆數並繪製一鍵切換標籤列
+      const counts = { ALL: allNews.length };
+      NEWS_CATS.forEach(c => { counts[c] = 0; });
+      allNews.forEach(n => {
+        const c = n['WMA 傳導分類'] || '其他';
+        counts[c] = (counts[c] || 0) + 1;
+      });
+
+      const pillsWrap = document.getElementById('newsCatPills');
+      const pillDefs = [{ key: 'ALL', label: '全部分組' }].concat(NEWS_CATS.map(c => ({ key: c, label: (CAT_ICONS[c] || '') + ' ' + c })));
+      pillsWrap.innerHTML = pillDefs.map(p => {
+        const active = state.activeNewsCategory === p.key;
+        const cnt = counts[p.key] || 0;
+        const cls = active
+          ? 'bg-amber-600 text-white border-amber-500'
+          : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-amber-500/50 hover:text-white';
+        return `<button type="button" data-news-cat="${escapeHtml(p.key)}" class="news-cat-pill rounded-lg border px-2.5 py-1 font-semibold transition ${cls}">${escapeHtml(p.label)} <span class="opacity-75">(${cnt})</span></button>`;
+      }).join('');
+
       const wrap = document.getElementById('newsListContainer');
-      if (items.length === 0) {
-        wrap.innerHTML = '<div class="rounded-xl bg-slate-900/60 border border-slate-800 p-6 text-center text-slate-500">尚無歸檔新聞，請從左側輸入第一筆重要財經新聞</div>';
+      if (allNews.length === 0) {
+        wrap.innerHTML = '<div class="rounded-xl bg-slate-900/60 border border-slate-800 p-6 text-center text-slate-500">尚無歸檔新聞，從左側貼上 AI 判讀結果後就會自動依六大類分組歸檔</div>';
         return;
       }
-      wrap.innerHTML = items.map(n => `
-        <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5 space-y-1.5">
+
+      const renderCard = (n) => `
+        <div class="rounded-xl bg-slate-900/85 border border-slate-800 p-3 space-y-1.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="font-mono text-slate-400">${escapeHtml(n['日期'])}</span>
-              <span class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">${escapeHtml(n['WMA 傳導分類'])}</span>
               ${n['事件時間窗'] && n['事件時間窗'] !== '無' ? '<span class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-300">' + escapeHtml(n['事件時間窗']) + '</span>' : ''}
             </div>
             <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${getLightClass(n['降息門檻判定'])}">${escapeHtml(n['降息門檻判定'] || '未評分')}</span>
           </div>
           <div class="text-slate-200 leading-relaxed">${escapeHtml(n['新聞標題與摘要'])}</div>
-          <div class="text-[11px] text-slate-400">FOMC：經濟 ${escapeHtml(n['FOMC-經濟'])} ｜ 就業 ${escapeHtml(n['FOMC-就業'])} ｜ 物價 ${escapeHtml(n['FOMC-物價'])} ｜ 金融 ${escapeHtml(n['FOMC-金融條件'])}</div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>FOMC：經濟 ${escapeHtml(n['FOMC-經濟'] || '-')} ｜ 就業 ${escapeHtml(n['FOMC-就業'] || '-')} ｜ 物價 ${escapeHtml(n['FOMC-物價'] || '-')} ｜ 金融 ${escapeHtml(n['FOMC-金融條件'] || '-')}</span>
+            ${n['來源連結 / 備註'] && /^https?:\/\//.test(String(n['來源連結 / 備註'])) ? '<a href="' + escapeHtml(n['來源連結 / 備註']) + '" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">查看原文 ↗</a>' : ''}
+          </div>
         </div>
-      `).join('');
+      `;
+
+      if (state.activeNewsCategory === 'ALL') {
+        // 依六大類直接分組顯示（含其他未預期分類）
+        const groups = [];
+        NEWS_CATS.forEach(cat => {
+          const list = allNews.filter(n => n['WMA 傳導分類'] === cat);
+          if (list.length > 0) groups.push({ cat, list });
+        });
+        const others = allNews.filter(n => !NEWS_CATS.includes(n['WMA 傳導分類']));
+        if (others.length > 0) groups.push({ cat: '其他分類', list: others });
+
+        wrap.innerHTML = groups.map(g => `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+              <span class="font-bold text-amber-300">${CAT_ICONS[g.cat] || '📌'} ${escapeHtml(g.cat)}</span>
+              <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200">${g.list.length} 則</span>
+            </div>
+            <div class="space-y-2">${g.list.map(renderCard).join('')}</div>
+          </div>
+        `).join('');
+      } else {
+        const filtered = allNews.filter(n => n['WMA 傳導分類'] === state.activeNewsCategory);
+        if (filtered.length === 0) {
+          wrap.innerHTML = '<div class="rounded-xl bg-slate-900/60 border border-slate-800 p-6 text-center text-slate-500">【' + escapeHtml(state.activeNewsCategory) + '】目前尚無歸檔新聞</div>';
+        } else {
+          wrap.innerHTML = '<div class="space-y-2">' + filtered.map(renderCard).join('') + '</div>';
+        }
+      }
     }
 
     // =========================================================================
@@ -1916,7 +1966,13 @@
       });
 
       document.querySelectorAll('.fomc-sel').forEach(s => s.addEventListener('change', updateFomcLivePreview));
-      document.getElementById('newsFilterCat').addEventListener('change', renderNewsList);
+      document.getElementById('newsCatPills').addEventListener('click', e => {
+        const btn = e.target.closest('.news-cat-pill');
+        if (btn && btn.dataset.newsCat) {
+          state.activeNewsCategory = btn.dataset.newsCat;
+          renderNewsList();
+        }
+      });
       document.getElementById('newsFilterForm').addEventListener('submit', async e => {
         e.preventDefault();
         const payload = {
