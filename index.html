@@ -703,6 +703,52 @@
     </div>
   </div>
 
+  <!-- ==================== 📈 低頻總經歷史趨勢 Modal ==================== -->
+  <div id="macroTrendModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-2 sm:p-4">
+    <div class="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 p-4 sm:p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 id="macroTrendTitle" class="text-base sm:text-lg font-extrabold text-white">指標歷史趨勢</h3>
+            <span id="macroTrendNowBadge" class="rounded-full bg-cyan-500/20 border border-cyan-400/35 px-2.5 py-0.5 text-xs font-bold text-cyan-200 tabular-nums">-</span>
+          </div>
+          <p id="macroTrendSub" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnMacroOpenGuide" class="rounded-lg bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/35 px-2.5 py-1.5 text-xs font-semibold text-indigo-200 transition">ⓘ 定義與白話</button>
+          <button type="button" id="btnCloseMacroTrend" class="rounded-lg bg-slate-800 hover:bg-slate-700 p-1.5 text-slate-300 hover:text-white transition" aria-label="關閉">
+            <i data-lucide="x" class="h-4 w-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 資料來源提示 -->
+      <div id="macroTrendNotice" class="rounded-lg bg-slate-950/90 border border-slate-800 px-3 py-2 text-[11px] text-slate-300 leading-relaxed"></div>
+
+      <!-- 互動趨勢折線圖＋即時游標數值 -->
+      <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-2">
+        <div id="macroHoverReadout" class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-200 tabular-nums">
+          <span class="text-slate-400">移動滑鼠可查看各月份數值</span>
+        </div>
+        <div id="tvMacroTrendChart" class="relative h-56 sm:h-64 w-full"></div>
+      </div>
+
+      <!-- 歷史月度數據紀錄＆一鍵新增 -->
+      <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-bold text-white">🗓️ 歷史月度紀錄（每次同步試算表會自動累積，也可手動補登）</span>
+          <button type="button" id="btnResetMacroHist" class="text-[11px] text-slate-400 hover:text-rose-300 underline">恢復預設紀錄</button>
+        </div>
+        <form id="macroAddPointForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <input id="macroAddMonth" type="month" required class="sm:col-span-4 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-slate-100" />
+          <input id="macroAddVal" type="number" step="0.01" required placeholder="輸入數值（如 48.5）" class="sm:col-span-5 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-slate-100" />
+          <button type="submit" class="sm:col-span-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 px-3 py-1.5 font-bold text-white transition">➕ 加入／更新</button>
+        </form>
+        <div id="macroHistoryTable" class="max-h-44 overflow-y-auto divide-y divide-slate-800/80 border border-slate-800 rounded-lg bg-slate-900/50"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== 📘 區塊說明與即時現況 Modal ==================== -->
   <div id="guideModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3">
     <div class="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl space-y-4">
@@ -833,7 +879,8 @@
       chartCache: {},
       modalSymbol: null,
       modalTf: 'D',
-      tvCharts: { main: null, kd: null, macd: null }
+      tvCharts: { main: null, kd: null, macd: null, macro: null },
+      activeMacroIdx: null
     };
 
     function safeStorageGet(key, fallback) {
@@ -1110,6 +1157,186 @@
     }
 
     // =========================================================================
+    // 4.6 低頻總經歷史趨勢圖與本機月度自動累積引擎
+    // =========================================================================
+    const MACRO_HISTORY_STORAGE_KEY = 'cfd_macro_history_v1';
+
+    function parseLeadingNumber(valStr) {
+      const m = String(valStr == null ? '' : valStr).match(/-?\d+(?:\.\d+)?/);
+      return m ? parseFloat(m[0]) : null;
+    }
+
+    function getMacroMeta(name) {
+      const s = String(name || '');
+      if (s.includes('PMI')) return { unit: '', thresholds: [{ price: 50, color: '#fbbf24', label: '50 榮枯線' }], color: '#38bdf8' };
+      if (s.includes('CPI')) return { unit: '%', thresholds: [{ price: 2.0, color: '#34d399', label: '2% 目標' }, { price: 3.0, color: '#fb7185', label: '3% 警戒' }], color: '#fbbf24' };
+      if (s.includes('失業')) return { unit: '%', thresholds: [{ price: 4.5, color: '#fb7185', label: '4.5% 警戒' }], color: '#a78bfa' };
+      if (s.includes('工資')) return { unit: '%', thresholds: [{ price: 3.5, color: '#34d399', label: '3.5% 溫和線' }], color: '#22d3ee' };
+      if (s.includes('M1B')) return { unit: '%', thresholds: [{ price: 0, color: '#fbbf24', label: '0% 翻正線' }], color: '#f472b6' };
+      if (s.includes('PB')) return { unit: '%', thresholds: [{ price: 70, color: '#fb7185', label: '70% 高檔紅線' }, { price: 30, color: '#34d399', label: '30% 低檔區' }], color: '#fb923c' };
+      return { unit: '', thresholds: [], color: '#38bdf8' };
+    }
+
+    function loadMacroHistoryStore() {
+      try {
+        const raw = localStorage.getItem(MACRO_HISTORY_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) { return {}; }
+    }
+
+    function saveMacroHistoryStore(store) {
+      try { localStorage.setItem(MACRO_HISTORY_STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+    }
+
+    function getOrInitMacroSeries(m) {
+      const store = loadMacroHistoryStore();
+      const key = m.name;
+      const curNum = parseLeadingNumber(m.value);
+      const prevNum = parseLeadingNumber(m.prev);
+      const updYm = /^\d{4}-\d{2}/.test(String(m.updated || '')) ? String(m.updated).slice(0, 7) : new Date().toISOString().slice(0, 7);
+
+      const shiftMonth = (ym, delta) => {
+        const parts = ym.split('-').map(Number);
+        const dt = new Date(Date.UTC(parts[0], parts[1] - 1 + delta, 1));
+        return dt.toISOString().slice(0, 7);
+      };
+
+      let list = Array.isArray(store[key]) ? store[key].slice() : [];
+      let isSeededOnly = false;
+      if (list.length === 0) {
+        isSeededOnly = true;
+        // 根據試算表「前值 → 最新值」建立基準軌跡（並標示為待累積／可補登）
+        if (curNum != null) {
+          const step = (prevNum != null) ? (curNum - prevNum) : 0;
+          const base5 = prevNum != null ? [
+            { ym: shiftMonth(updYm, -5), v: +(prevNum - step * 2.2).toFixed(2), est: true },
+            { ym: shiftMonth(updYm, -4), v: +(prevNum - step * 1.7).toFixed(2), est: true },
+            { ym: shiftMonth(updYm, -3), v: +(prevNum - step * 1.1).toFixed(2), est: true },
+            { ym: shiftMonth(updYm, -2), v: +(prevNum - step * 0.5).toFixed(2), est: true },
+            { ym: shiftMonth(updYm, -1), v: prevNum, est: false },
+            { ym: updYm, v: curNum, est: false }
+          ] : [{ ym: updYm, v: curNum, est: false }];
+          list = base5;
+        }
+      } else if (curNum != null) {
+        // 自動將試算表最新月份同步進歷史紀錄
+        const existingIdx = list.findIndex(p => p.ym === updYm);
+        if (existingIdx >= 0) { list[existingIdx].v = curNum; list[existingIdx].est = false; }
+        else list.push({ ym: updYm, v: curNum, est: false });
+        list.sort((a, b) => a.ym.localeCompare(b.ym));
+        store[key] = list;
+        saveMacroHistoryStore(store);
+      }
+      return { list, isSeededOnly };
+    }
+
+    function destroyMacroTrendChart() {
+      if (state.tvCharts.macro) {
+        try { state.tvCharts.macro.remove(); } catch (e) {}
+        state.tvCharts.macro = null;
+      }
+    }
+
+    function openMacroTrendModal(idx) {
+      const macros = state.data.macroIndicators || [];
+      const m = macros[idx];
+      if (!m) return;
+      state.activeMacroIdx = idx;
+
+      document.getElementById('macroTrendTitle').textContent = m.name;
+      document.getElementById('macroTrendNowBadge').textContent = m.value + ' ' + (m.direction || '');
+      document.getElementById('macroTrendSub').textContent = (m.note || '') + ' ｜ 更新日期：' + (m.updated || '-');
+      document.getElementById('macroAddMonth').value = new Date().toISOString().slice(0, 7);
+      document.getElementById('macroAddVal').value = '';
+
+      const modal = document.getElementById('macroTrendModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderMacroTrendBody(m);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderMacroTrendBody(m) {
+      destroyMacroTrendChart();
+      const meta = getMacroMeta(m.name);
+      const { list, isSeededOnly } = getOrInitMacroSeries(m);
+      const hasEst = list.some(p => p.est);
+
+      const notice = document.getElementById('macroTrendNotice');
+      if (hasEst || isSeededOnly) {
+        notice.innerHTML = '💡 <strong>資料說明</strong>：你的試算表 <code class="text-cyan-300">05_Macro_Panel</code> 目前僅存「前值」與「最新值」兩期（下方標示 <span class="text-emerald-300">實測</span>）；更早 4 個月暫以虛線趨勢示意（標示 <span class="text-slate-400">推估</span>）。你可直接在下方補登真實歷史月份，之後每月更新試算表也會自動累積真實軌跡！';
+      } else {
+        notice.innerHTML = '✅ <strong>已顯示你的真實月度歷史軌跡</strong>（共 ' + list.length + ' 個月份）；可隨時在下方新增或修正任一月份數值。';
+      }
+
+      // 繪製 Lightweight Charts 趨勢折線圖
+      const chartEl = document.getElementById('tvMacroTrendChart');
+      chartEl.innerHTML = '';
+      if (window.LightweightCharts && list.length > 0) {
+        const chart = LightweightCharts.createChart(chartEl, {
+          width: chartEl.clientWidth,
+          height: chartEl.clientHeight,
+          layout: { background: { color: '#020617' }, textColor: '#94a3b8', fontSize: 11 },
+          grid: { vertLines: { color: '#1e293b' }, horzLines: { color: '#1e293b' } },
+          rightPriceScale: { borderColor: '#334155', minimumWidth: 64 },
+          timeScale: { borderColor: '#334155', timeVisible: false }
+        });
+        const series = chart.addAreaSeries({
+          lineColor: meta.color,
+          topColor: meta.color + '40',
+          bottomColor: meta.color + '05',
+          lineWidth: 2.5
+        });
+        const pts = list.map(p => ({ time: p.ym + '-01', value: p.v }));
+        series.setData(pts);
+        meta.thresholds.forEach(th => {
+          series.createPriceLine({ price: th.price, color: th.color, lineWidth: 1.5, lineStyle: 2, axisLabelVisible: true, title: th.label });
+        });
+        chart.timeScale().fitContent();
+        state.tvCharts.macro = chart;
+
+        const readout = document.getElementById('macroHoverReadout');
+        const ptMap = new Map(list.map(p => [p.ym + '-01', p]));
+        const setReadout = (p) => {
+          if (!p) return;
+          readout.innerHTML = `
+            <span>📅 <strong class="text-indigo-300">${escapeHtml(p.ym)}</strong></span>
+            <span>數值：<strong class="text-white text-sm">${p.v}${meta.unit}</strong> ${p.est ? '<span class="text-[10px] text-slate-400">(趨勢推估)</span>' : '<span class="text-[10px] text-emerald-400">(實測紀錄)</span>'}</span>
+          `;
+        };
+        setReadout(list[list.length - 1]);
+        chart.subscribeCrosshairMove(param => {
+          if (!param || !param.time) { setReadout(list[list.length - 1]); return; }
+          const hit = ptMap.get(String(param.time));
+          if (hit) setReadout(hit);
+        });
+      }
+
+      // 繪製歷史表格（由新到舊）
+      const tbl = document.getElementById('macroHistoryTable');
+      const rev = list.slice().reverse();
+      tbl.innerHTML = rev.map((p, i) => {
+        const prevItem = rev[i + 1];
+        const diff = prevItem ? +(p.v - prevItem.v).toFixed(2) : null;
+        const diffHtml = diff == null ? '<span class="text-slate-500">—</span>'
+          : `<span class="${diff > 0 ? 'text-rose-400' : (diff < 0 ? 'text-emerald-400' : 'text-slate-400')}">${diff > 0 ? '+' : ''}${diff}${meta.unit}</span>`;
+        return `
+          <div class="flex items-center justify-between px-3 py-2 text-xs tabular-nums">
+            <div class="flex items-center gap-2">
+              <span class="font-mono font-semibold text-slate-200">${escapeHtml(p.ym)}</span>
+              ${p.est ? '<span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">推估</span>' : '<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-300">實測</span>'}
+            </div>
+            <div class="flex items-center gap-4">
+              <span class="font-bold text-white">${p.v}${meta.unit}</span>
+              <span class="w-16 text-right">${diffHtml}</span>
+              <button type="button" data-del-ym="${escapeHtml(p.ym)}" class="macro-del-btn text-[11px] text-slate-500 hover:text-rose-400">刪除</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="p-4 text-center text-slate-500">尚無歷史紀錄</div>';
+    }
+
+    // =========================================================================
     // 5. 全畫面渲染引擎
     // =========================================================================
     function renderAll() {
@@ -1279,14 +1506,17 @@
       const grid = document.getElementById('macroGrid');
       const items = state.data.macroIndicators || [];
       grid.innerHTML = items.map((m, idx) => `
-        <div class="rounded-xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40 p-2.5 flex flex-col justify-between gap-1.5 transition">
+        <div data-macro-idx="${idx}" class="macro-trend-card cursor-pointer rounded-xl bg-slate-900/80 border border-slate-800 hover:border-cyan-400/60 hover:bg-slate-900 p-2.5 flex flex-col justify-between gap-1.5 transition">
           <div class="flex items-center justify-between gap-2">
             <span class="font-semibold text-slate-200 truncate">${escapeHtml(m.name)}</span>
             <span class="shrink-0 tabular-nums font-bold text-white">${escapeHtml(m.value)} <span class="text-indigo-400">${escapeHtml(m.direction)}</span></span>
           </div>
           <div class="flex items-end justify-between gap-2">
             <div class="text-[11px] text-slate-400 leading-snug">${escapeHtml(m.note)}</div>
-            <button type="button" data-guide="macro:${idx}" class="guide-link shrink-0 text-[10px] font-semibold text-cyan-300 hover:text-cyan-200 underline underline-offset-2">ⓘ 說明</button>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="rounded bg-cyan-500/15 border border-cyan-400/30 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200">📈 趨勢</span>
+              <button type="button" data-guide="macro:${idx}" class="guide-link text-[10px] font-semibold text-slate-300 hover:text-cyan-200 underline underline-offset-2">ⓘ 說明</button>
+            </div>
           </div>
         </div>
       `).join('');
@@ -2233,6 +2463,70 @@
       document.getElementById('btnGuideOk').addEventListener('click', closeGuideModal);
       document.getElementById('guideModal').addEventListener('click', e => {
         if (e.target.id === 'guideModal') closeGuideModal();
+      });
+
+      // 點擊低頻總經小卡開啟歷史趨勢 Modal
+      document.getElementById('macroGrid').addEventListener('click', e => {
+        if (e.target.closest('.guide-link')) return;
+        const card = e.target.closest('.macro-trend-card');
+        if (card && card.dataset.macroIdx != null) {
+          openMacroTrendModal(parseInt(card.dataset.macroIdx, 10));
+        }
+      });
+      const closeMacroModal = () => {
+        const mm = document.getElementById('macroTrendModal');
+        mm.classList.add('hidden');
+        mm.classList.remove('flex');
+        destroyMacroTrendChart();
+      };
+      document.getElementById('btnCloseMacroTrend').addEventListener('click', closeMacroModal);
+      document.getElementById('macroTrendModal').addEventListener('click', e => {
+        if (e.target.id === 'macroTrendModal') closeMacroModal();
+      });
+      document.getElementById('btnMacroOpenGuide').addEventListener('click', () => {
+        if (state.activeMacroIdx != null) openGuideModal('macro:' + state.activeMacroIdx);
+      });
+      document.getElementById('macroAddPointForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (state.activeMacroIdx == null) return;
+        const m = (state.data.macroIndicators || [])[state.activeMacroIdx];
+        if (!m) return;
+        const ym = document.getElementById('macroAddMonth').value;
+        const val = parseFloat(document.getElementById('macroAddVal').value);
+        if (!ym || isNaN(val)) return;
+        const store = loadMacroHistoryStore();
+        const cur = getOrInitMacroSeries(m).list.slice();
+        const idx = cur.findIndex(p => p.ym === ym);
+        if (idx >= 0) { cur[idx].v = val; cur[idx].est = false; }
+        else cur.push({ ym, v: val, est: false });
+        cur.sort((a, b) => a.ym.localeCompare(b.ym));
+        store[m.name] = cur;
+        saveMacroHistoryStore(store);
+        document.getElementById('macroAddVal').value = '';
+        renderMacroTrendBody(m);
+        showToast('✅ 已記錄 ' + ym + ' 數值：' + val, 'success');
+      });
+      document.getElementById('macroHistoryTable').addEventListener('click', e => {
+        const del = e.target.closest('.macro-del-btn');
+        if (!del || state.activeMacroIdx == null) return;
+        const m = (state.data.macroIndicators || [])[state.activeMacroIdx];
+        if (!m) return;
+        const ym = del.dataset.delYm;
+        const store = loadMacroHistoryStore();
+        const cur = getOrInitMacroSeries(m).list.filter(p => p.ym !== ym);
+        store[m.name] = cur;
+        saveMacroHistoryStore(store);
+        renderMacroTrendBody(m);
+      });
+      document.getElementById('btnResetMacroHist').addEventListener('click', () => {
+        if (state.activeMacroIdx == null) return;
+        const m = (state.data.macroIndicators || [])[state.activeMacroIdx];
+        if (!m) return;
+        const store = loadMacroHistoryStore();
+        delete store[m.name];
+        saveMacroHistoryStore(store);
+        renderMacroTrendBody(m);
+        showToast('已重設該指標的歷史紀錄', 'info');
       });
 
       // 點擊標的卡片展開 K 線 Modal
