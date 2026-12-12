@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CFD 啟富達重量級個人投資戰情室</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090e1a;
+      color: #e2e8f0;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .glass-card {
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border: 1px solid rgba(51, 65, 85, 0.72);
+    }
+    .glass-card:hover {
+      border-color: rgba(99, 102, 241, 0.55);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .tab-btn-active {
+      background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+    }
+    .pill-bull { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .pill-bear { background: rgba(244, 63, 94, 0.16); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .pill-neu  { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .pill-mute { background: rgba(100, 116, 139, 0.18); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.35); }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500/40 selection:text-white">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
+    <div class="mx-auto max-w-7xl px-3 sm:px-6">
+      <div class="flex h-16 items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 text-white shadow-lg shadow-indigo-500/25">
+            <i data-lucide="radar" class="h-5 w-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="truncate text-sm sm:text-base font-extrabold tracking-tight text-white">CFD 啟富達戰情室</h1>
+            <div class="flex items-center gap-2 text-[11px] text-slate-400">
+              <span id="connBadge" class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium pill-neu">
+                <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>範例快照模式
+              </span>
+              <span id="lastSyncLabel" class="hidden sm:inline truncate">2026-12-11 14:29</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 桌機分頁導覽 -->
+        <nav class="hidden lg:flex items-center gap-1 rounded-xl bg-slate-900/90 p-1 border border-slate-800" aria-label="主導覽">
+          <button data-tab="radar" class="nav-tab tab-btn-active rounded-lg px-3.5 py-1.5 text-xs font-semibold transition">戰場雷達</button>
+          <button data-tab="neon" class="nav-tab rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition">Ai分析打包</button>
+          <button data-tab="classbox" class="nav-tab rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition">課後更新箱</button>
+          <button data-tab="news" class="nav-tab rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition">新聞過濾器</button>
+        </nav>
+
+        <!-- 右側操作按鈕 -->
+        <div class="flex items-center gap-2">
+          <button id="btnRefreshMarket" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-100 transition" title="從 GAS 即時同步資料">
+            <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+            <span class="hidden sm:inline">同步資料</span>
+          </button>
+          <button id="btnOpenSettings" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3 py-2 text-xs font-semibold text-white shadow-md shadow-indigo-600/25 transition">
+            <i data-lucide="settings" class="h-3.5 w-3.5"></i>
+            <span class="hidden sm:inline">連線設定</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 手機／平板分頁導覽 -->
+      <nav class="flex lg:hidden items-center gap-1 pb-2.5 overflow-x-auto" aria-label="行動導覽">
+        <button data-tab="radar" class="nav-tab tab-btn-active shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition">戰場雷達</button>
+        <button data-tab="neon" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 bg-slate-900/80 transition">Ai分析打包</button>
+        <button data-tab="classbox" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 bg-slate-900/80 transition">課後更新箱</button>
+        <button data-tab="news" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 bg-slate-900/80 transition">新聞過濾器</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 未連線提醒橫幅 -->
+  <div id="demoBanner" class="border-b border-amber-500/30 bg-amber-500/10">
+    <div class="mx-auto max-w-7xl px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200">
+      <div class="flex items-center gap-2">
+        <i data-lucide="info" class="h-4 w-4 shrink-0 text-amber-400"></i>
+        <span>目前顯示 <strong>2026-12-11 盤後真實快照</strong>。請點右上角「連線設定」貼上你的 GAS <code class="rounded bg-amber-950/80 px-1 py-0.5 text-amber-300">/exec</code> 網址，即可連線即時同步試算表與 Google Drive。</span>
+      </div>
+      <button id="btnBannerSetup" class="rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 px-2.5 py-1 font-semibold text-amber-100 transition">立即貼上網址</button>
+    </div>
+  </div>
+
+  <!-- 主內容區 -->
+  <main class="mx-auto max-w-7xl px-3 sm:px-6 py-5 space-y-6">
+
+    <!-- ==================== 分頁 1：戰場雷達 ==================== -->
+    <section id="tab-radar" class="tab-panel space-y-6">
+      <!-- 改版美林時鐘＋低頻總經 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">改版美林時鐘羅盤</span>
+              <span id="clockBasis" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] text-slate-300">PMI:↑ / CPI:↓</span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-3">
+              <span id="clockQuadrant" class="text-3xl sm:text-4xl font-black tracking-tight text-emerald-400">復甦</span>
+              <span id="clockLogic" class="text-xs text-slate-300 leading-relaxed">低利率＋業績修復，戴維斯雙擊</span>
+            </div>
+          </div>
+          <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3">
+              <div class="font-bold text-emerald-300 mb-1">✅ 超配資產</div>
+              <div id="clockOverweight" class="text-slate-200 leading-relaxed">股票(S&amp;P500、費半、台股)、原油、金屬</div>
+            </div>
+            <div class="rounded-xl bg-rose-500/10 border border-rose-500/30 p-3">
+              <div class="font-bold text-rose-300 mb-1">⛔ 避開 / 低配</div>
+              <div id="clockAvoid" class="text-slate-200 leading-relaxed">債券、黃金</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 低頻總經面板 6 指標 -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="gauge" class="h-4 w-4 text-cyan-400"></i>
+              <h2 class="text-sm font-bold text-white">低頻總經面板（05_Macro_Panel）</h2>
+            </div>
+            <span class="text-[11px] text-slate-400">每月手動更新 1 次</span>
+          </div>
+          <div id="macroGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- 六大跨市場核心比值預警 -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="activity" class="h-4 w-4 text-indigo-400"></i>
+            <h2 class="text-sm font-bold text-white">六大跨市場核心比值與預警燈號</h2>
+          </div>
+          <span class="text-[11px] text-slate-400">GAS 每日自動運算</span>
+        </div>
+        <div id="crossRatiosGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- 追蹤標的 [月][週][日] 三燈並排雷達 -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="layers" class="h-4 w-4 text-emerald-400"></i>
+            <h2 class="text-sm font-bold text-white">Top-Down 多週期看盤雷達</h2>
+            <span id="watchlistCountBadge" class="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">0 檔</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="catFilterBar" class="flex flex-wrap items-center gap-1">
+              <button data-cat="ALL" class="cat-btn rounded-lg bg-indigo-600 text-white px-2.5 py-1 text-xs font-semibold">全部</button>
+              <button data-cat="股市" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">股市</button>
+              <button data-cat="利率與風險" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">利率與風險</button>
+              <button data-cat="匯率與商品" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">匯率與商品</button>
+              <button data-cat="自選台股ETF" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">自選台股ETF</button>
+            </div>
+            <div class="relative">
+              <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400"></i>
+              <input id="watchlistSearch" type="text" placeholder="搜尋名稱或代碼..." class="w-40 sm:w-48 rounded-lg bg-slate-900 border border-slate-700 pl-8 pr-3 py-1 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+        <div id="watchlistGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 2：策略指令與 Ai分析打包 ==================== -->
+    <section id="tab-neon" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- 左側勾選素材 -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="glass-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="package" class="h-4 w-4 text-indigo-400"></i>1. 勾選要打包的戰情素材</h2>
+              <div class="flex gap-1.5">
+                <button id="btnSelectCore" class="rounded-md bg-slate-800 hover:bg-slate-700 px-2 py-1 text-[11px] text-slate-200">核心股市</button>
+                <button id="btnSelectAllTickers" class="rounded-md bg-slate-800 hover:bg-slate-700 px-2 py-1 text-[11px] text-slate-200">全選</button>
+                <button id="btnClearTickers" class="rounded-md bg-slate-800 hover:bg-slate-700 px-2 py-1 text-[11px] text-slate-400">清除</button>
+              </div>
+            </div>
+            <div id="neonTickerChecks" class="grid grid-cols-2 gap-1.5 max-h-52 overflow-y-auto pr-1 text-xs"></div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="book-open" class="h-4 w-4 text-cyan-400"></i>2. 附加脈絡與 Google Drive 原文</h3>
+            <div class="space-y-2 text-xs">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="chkIncludeMacro" type="checkbox" checked class="rounded border-slate-600 bg-slate-800 text-indigo-500" />
+                <span>包含「改版美林時鐘＋六大跨市場核心比值」</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="chkIncludeThesis" type="checkbox" checked class="rounded border-slate-600 bg-slate-800 text-indigo-500" />
+                <span>包含「現階段 800 字作戰總綱 (02B_Active_Thesis)」</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="chkIncludeTimeline" type="checkbox" checked class="rounded border-slate-600 bg-slate-800 text-indigo-500" />
+                <span>包含「近 10 堂課程結構化索引 (02A_Class_Timeline)」</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="chkIncludeNews" type="checkbox" checked class="rounded border-slate-600 bg-slate-800 text-indigo-500" />
+                <span>包含「近期財經新聞與 FOMC 評分 (04_Daily_News)」</span>
+              </label>
+            </div>
+            <div class="pt-2 border-t border-slate-800">
+              <div class="text-[11px] font-semibold text-slate-400 mb-1.5">Google Drive 工具書與年度課程全文（下載 .md 時自動合併原文）</div>
+              <div id="neonDriveFileChecks" class="space-y-1.5 max-h-36 overflow-y-auto text-xs"></div>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-2.5">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="image" class="h-4 w-4 text-emerald-400"></i>3. 一鍵匯出乾淨月／週／日三圖 PNG</h3>
+            <p class="text-[11px] text-slate-400">選擇任一標的，直接合成高畫質「月線＋週線＋日線」三合一純淨 K 線圖（含均線與 KD/MACD），可直接拖進 Gemini 4 Neon 識圖。</p>
+            <div class="flex gap-2">
+              <select id="pngSymbolSelect" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"></select>
+              <button id="btnExportThreePng" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-bold text-white transition">
+                <i data-lucide="download" class="h-3.5 w-3.5"></i>匯出三圖 PNG
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側預覽與兩顆核心按鈕 -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Ai分析打包 — 戰情彈藥包預覽</h2>
+              <p class="text-[11px] text-slate-400">可直接複製貼上開聊，或下載完整 `.md` 附件拖進對話框</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btnCopyMarkdown" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 py-2 text-xs font-bold text-white shadow-md shadow-indigo-600/25 transition">
+                <i data-lucide="copy" class="h-3.5 w-3.5"></i>① 一鍵複製戰情 Markdown
+              </button>
+              <button id="btnDownloadFullMd" class="inline-flex items-center gap-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-3.5 py-2 text-xs font-bold text-white shadow-md shadow-cyan-600/25 transition">
+                <i data-lucide="file-down" class="h-3.5 w-3.5"></i>② 合併下載完整 .md 檔
+              </button>
+            </div>
+          </div>
+          <textarea id="neonPreviewArea" rows="18" class="w-full flex-1 rounded-xl bg-slate-950/90 border border-slate-800 p-3.5 font-mono text-xs text-slate-200 leading-relaxed focus:border-indigo-500 focus:outline-none"></textarea>
+        </div>
+      </div>
+
+      <!-- 啟富達三冊憲法規則速查 -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="scale" class="h-4 w-4 text-amber-400"></i>啟富達三冊憲法規則速查（01_Rules）</h3>
+          <input id="rulesSearchInput" type="text" placeholder="搜尋規則關鍵字（如 850EMA、美林、3日、DXY）..." class="w-full sm:w-72 rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div id="rulesListGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 3：課後更新箱 ==================== -->
+    <section id="tab-classbox" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <form id="classNoteForm" class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-white">課後更新箱（Auto-Append 自動接龍寫入 Drive）</h2>
+              <p class="text-xs text-slate-400 mt-0.5">送出後自動接龍至 <code class="text-indigo-300">YYYY_啟富達課程總集.md</code> 並新增索引列到 <code class="text-indigo-300">02A_Class_Timeline</code></p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div>
+              <label class="block text-slate-400 mb-1">課程日期 *</label>
+              <input id="clsDate" type="date" required class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">當下美林象限</label>
+              <select id="clsQuadrant" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none">
+                <option value="復甦">復甦 (PMI↑ / CPI↓)</option>
+                <option value="過熱">過熱 (PMI↑ / CPI↑)</option>
+                <option value="滯漲">滯漲 (PMI↓ / CPI↑)</option>
+                <option value="再通脹">再通脹 (PMI↓ / CPI↓)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">重點關注標的</label>
+              <input id="clsTickers" type="text" placeholder="如：^TWII, ^SOX, 2330.TW" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block text-slate-400 mb-1">課程標題 / 備註 *</label>
+              <input id="clsTitle" type="text" required placeholder="例如：12月總經轉折與台股季線保衛戰" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">大盤波浪位階</label>
+              <input id="clsWave" type="text" placeholder="例如：主跌 C-3 擴張段／反彈 B 浪" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block text-slate-400 mb-1">總經與新聞定調</label>
+              <input id="clsMacroTone" type="text" placeholder="例如：美元轉強壓抑風險資產，觀察 10Y 殖利率" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">關鍵頸線與目標價</label>
+              <input id="clsKeyLevels" type="text" placeholder="例如：台股年線 39174 壓力，支撐看 850EMA" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="text-xs">
+            <label class="block text-slate-400 mb-1">講義圖形標註</label>
+            <input id="clsChartNotes" type="text" placeholder="例如：費半週線中空三要點全達、原油破季線下彎" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-indigo-500 focus:outline-none" />
+          </div>
+
+          <div class="text-xs">
+            <label class="block text-slate-400 mb-1">4 Neon 整理之完整課堂精讀筆記（純文字 / Markdown）*</label>
+            <textarea id="clsFullNotes" rows="8" required placeholder="直接貼上由 Gemini 4 Neon 整理好的課堂完整筆記..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-3 text-slate-100 leading-relaxed focus:border-indigo-500 focus:outline-none"></textarea>
+          </div>
+
+          <!-- 選配同步更新 02B_Active_Thesis -->
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5 space-y-3 text-xs">
+            <label class="flex items-center gap-2 font-semibold text-indigo-300 cursor-pointer">
+              <input id="chkUpdateThesis" type="checkbox" class="rounded border-slate-600 bg-slate-800 text-indigo-500" />
+              <span>同時滾動更新「現階段 800 字作戰總綱 (02B_Active_Thesis)」</span>
+            </label>
+            <div id="thesisFieldsWrap" class="hidden space-y-2.5 pt-2 border-t border-slate-800">
+              <input id="thScenario" type="text" placeholder="有效劇本（多／空核心路徑）" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100" />
+              <input id="thVerified" type="text" placeholder="已實現預判驗證" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100" />
+              <input id="thRisks" type="text" placeholder="最新觀點轉折與風險紅線" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100" />
+              <textarea id="thFullText" rows="4" placeholder="貼上約 800 字之最新作戰總綱全文..." class="w-full rounded-lg bg-slate-950 border border-slate-700 p-2.5 text-slate-100"></textarea>
+            </div>
+          </div>
+
+          <button type="submit" id="btnSubmitClass" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 py-2.5 text-sm font-bold text-white shadow-lg shadow-indigo-600/25 transition">
+            <i data-lucide="send" class="h-4 w-4"></i>一鍵接龍寫入 Drive 並更新課程索引
+          </button>
+        </form>
+
+        <!-- 右側：現階段作戰總綱 & 歷史課程索引 -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="glass-card rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-indigo-300">📌 現行作戰總綱（02B_Active_Thesis）</h3>
+              <span id="thesisTimeBadge" class="text-[11px] text-slate-400">-</span>
+            </div>
+            <div id="activeThesisCard" class="text-xs text-slate-300 space-y-2 leading-relaxed"></div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-2.5">
+            <h3 class="text-sm font-bold text-white">🗓️ 近期課程時間軸（02A_Class_Timeline）</h3>
+            <div id="timelineList" class="space-y-2 max-h-96 overflow-y-auto pr-1 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 4：新聞過濾器 ==================== -->
+    <section id="tab-news" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <form id="newsFilterForm" class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-4 text-xs">
+          <div class="border-b border-slate-800 pb-3">
+            <h2 class="text-base font-bold text-white">新聞過濾器（寫入 04_Daily_News）</h2>
+            <p class="text-slate-400 mt-0.5">依 WMA 傳導鏈與 FOMC 降息四維度計分法快速歸檔</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-400 mb-1">日期 *</label>
+              <input id="newsDate" type="date" required class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">WMA 傳導分類</label>
+              <select id="newsWma" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100">
+                <option value="利率/央行">利率/央行</option>
+                <option value="通膨/能源">通膨/能源</option>
+                <option value="景氣/PMI">景氣/PMI</option>
+                <option value="信用/流動性">信用/流動性</option>
+                <option value="匯率/地緣">匯率/地緣</option>
+                <option value="產業/半導體">產業/半導體</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-slate-400 mb-1">新聞標題與核心摘要 *</label>
+            <textarea id="newsSummary" rows="3" required placeholder="貼上重要財經新聞標題、數據與關鍵解讀..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-3 text-slate-100"></textarea>
+          </div>
+
+          <!-- FOMC 四維度評分 -->
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-200">FOMC 降息四維度標記</span>
+              <span id="fomcLiveBadge" class="rounded-full px-2.5 py-0.5 text-[11px] font-bold pill-mute">尚未達標</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">經濟動能</label>
+                <select id="fomcEco" class="fomc-sel w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-slate-100">
+                  <option value="-">- 未提及</option><option value="↑">↑ 樂觀/強勁</option><option value="→">→ 中性</option><option value="↓">↓ 悲觀</option><option value="↓↓">↓↓ 極度悲觀</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">就業市場</label>
+                <select id="fomcJob" class="fomc-sel w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-slate-100">
+                  <option value="-">- 未提及</option><option value="↑">↑ 樂觀/強勁</option><option value="→">→ 中性</option><option value="↓">↓ 悲觀</option><option value="↓↓">↓↓ 極度悲觀</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">物價通膨</label>
+                <select id="fomcInf" class="fomc-sel w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-slate-100">
+                  <option value="-">- 未提及</option><option value="↑">↑ 升溫</option><option value="→">→ 中性</option><option value="↓">↓ 降溫/悲觀</option><option value="↓↓">↓↓ 急降/通縮</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">金融條件</label>
+                <select id="fomcFin" class="fomc-sel w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-slate-100">
+                  <option value="-">- 未提及</option><option value="↑">↑ 寬鬆</option><option value="→">→ 中性</option><option value="↓">↓ 收緊</option><option value="↓↓">↓↓ 劇烈緊縮</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-400 mb-1">事件時間窗</label>
+              <select id="newsEvent" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100">
+                <option value="無">無</option>
+                <option value="8月全球央行年會">8月全球央行年會</option>
+                <option value="美國主權信評">美國主權信評</option>
+                <option value="美債上限 X-date">美債上限 X-date</option>
+                <option value="FOMC 會議">FOMC 會議</option>
+                <option value="其他重大事件">其他重大事件</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">來源連結 / 備註</label>
+              <input id="newsUrl" type="text" placeholder="https://... 或出處備註" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100" />
+            </div>
+          </div>
+
+          <button type="submit" id="btnSubmitNews" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-500 py-2.5 text-sm font-bold text-white shadow-lg shadow-amber-600/20 transition">
+            <i data-lucide="plus-circle" class="h-4 w-4"></i>寫入 04_Daily_News
+          </button>
+        </form>
+
+        <!-- 右側新聞紀錄清單 -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-white">📰 近期歸檔新聞（04_Daily_News）</h3>
+            <select id="newsFilterCat" class="rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1 text-xs text-slate-200">
+              <option value="ALL">全部分類</option>
+              <option value="利率/央行">利率/央行</option>
+              <option value="通膨/能源">通膨/能源</option>
+              <option value="景氣/PMI">景氣/PMI</option>
+              <option value="信用/流動性">信用/流動性</option>
+              <option value="匯率/地緣">匯率/地緣</option>
+              <option value="產業/半導體">產業/半導體</option>
+            </select>
+          </div>
+          <div id="newsListContainer" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1 text-xs"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 互動 K 線圖深度展開 Modal ==================== -->
+  <div id="chartModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-2 sm:p-4">
+    <div class="relative w-full max-w-6xl max-h-[94vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl">
+      <div class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/95 px-4 sm:px-5 py-3.5 backdrop-blur">
+        <div class="flex items-center gap-3 min-w-0">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 id="modalTickerTitle" class="text-base sm:text-lg font-extrabold text-white">台股加權 (^TWII)</h3>
+              <span id="modalPriceBadge" class="tabular-nums text-sm font-bold text-rose-400">36814.39 (-5.31%)</span>
+            </div>
+            <div id="modalVerdictLine" class="text-xs text-slate-300 mt-0.5"></div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex rounded-lg bg-slate-800 p-0.5 border border-slate-700">
+            <button data-tf="M" class="tf-btn rounded-md px-2.5 py-1 text-xs font-bold text-slate-300 hover:text-white">月線</button>
+            <button data-tf="W" class="tf-btn rounded-md px-2.5 py-1 text-xs font-bold text-slate-300 hover:text-white">週線</button>
+            <button data-tf="D" class="tf-btn rounded-md px-2.5 py-1 text-xs font-bold bg-indigo-600 text-white">日線</button>
+          </div>
+          <button id="btnModalExportPng" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1.5 text-xs font-bold text-white transition">
+            <i data-lucide="download" class="h-3.5 w-3.5"></i>匯出三圖 PNG
+          </button>
+          <button id="btnCloseChartModal" class="rounded-lg bg-slate-800 hover:bg-slate-700 p-1.5 text-slate-300 hover:text-white transition" aria-label="關閉">
+            <i data-lucide="x" class="h-4 w-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4">
+        <div id="chartModeNotice" class="hidden rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 text-[11px] text-amber-200"></div>
+
+        <!-- 主 K 線圖 -->
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-[11px]">
+            <span class="font-bold text-slate-300">K 線與均線系統</span>
+            <div class="flex flex-wrap items-center gap-3 text-slate-400">
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-amber-400"></span>20MA</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-sky-400"></span>60MA</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-purple-400"></span>260MA</span>
+              <span id="legend850" class="hidden inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-400"></span>850 EMA (3.5年週期)</span>
+            </div>
+          </div>
+          <div id="tvMainChart" class="relative h-72 sm:h-80 w-full"></div>
+        </div>
+
+        <!-- 副圖 KD & MACD -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="flex items-center justify-between mb-1.5 text-[11px]">
+              <span class="font-bold text-slate-300">KD (9,3,3)</span>
+              <span class="text-slate-400"><span class="text-amber-400">K線</span> / <span class="text-cyan-400">D線</span> (20/80 軸線)</span>
+            </div>
+            <div id="tvKdChart" class="relative h-40 w-full"></div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="flex items-center justify-between mb-1.5 text-[11px]">
+              <span class="font-bold text-slate-300">MACD (12,26,9)</span>
+              <span class="text-slate-400"><span class="text-indigo-400">DIF</span> / <span class="text-amber-400">DEA</span> / 柱狀體</span>
+            </div>
+            <div id="tvMacdChart" class="relative h-40 w-full"></div>
+          </div>
+        </div>
+
+        <!-- 該標的完整啟富達診斷指標 -->
+        <div id="modalDetailsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ⚙️ 連線設定 Modal ==================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3">
+    <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-white flex items-center gap-2"><i data-lucide="settings" class="h-4 w-4 text-indigo-400"></i>戰情室連線與 API 設定</h3>
+        <button id="btnCloseSettings" class="rounded-lg bg-slate-800 hover:bg-slate-700 p-1.5 text-slate-300"><i data-lucide="x" class="h-4 w-4"></i></button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-200 mb-1">Google Apps Script Web App 網址（`/exec`）*</label>
+          <input id="cfgGasUrl" type="url" placeholder="https://script.google.com/macros/s/....../exec" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+          <p class="mt-1 text-[11px] text-slate-400">只儲存在你這台裝置的瀏覽器本機空間（localStorage），不會上傳到 GitHub。</p>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-300 mb-1">選配：GAS API Token（若無設定可留空）</label>
+          <input id="cfgApiToken" type="password" placeholder="留空即可（僅在 GAS 指令碼屬性有設 API_TOKEN 時才需填）" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-300 mb-1">預留選配：Gemini API Key（未來直連 AI 用，目前可留空）</label>
+          <input id="cfgGeminiKey" type="password" placeholder="AIza..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+        <button id="btnResetDemo" class="rounded-xl bg-slate-800 hover:bg-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 transition">恢復範例快照</button>
+        <div class="flex gap-2">
+          <button id="btnTriggerGasRefresh" class="rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 px-3 py-2 text-xs font-semibold text-emerald-200 transition">強制重抓行情</button>
+          <button id="btnSaveSettings" class="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-bold text-white shadow-md shadow-indigo-600/25 transition">儲存並連線</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知容器 -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 內建 2026-12-11 盤後真實快照（未設定 GAS 網址時立即可用）
+    // =========================================================================
+    const SNAPSHOT_DATA = {
+      status: 'ok',
+      isDemo: true,
+      generatedAt: '2026-12-11 14:29 (試算表快照)',
+      merrillClock: {
+        quadrant: '復甦',
+        overweight: '股票(S&P500、費半、台股)、原油、金屬',
+        avoid: '債券、黃金',
+        logic: '低利率＋業績修復，戴維斯雙擊',
+        basis: 'PMI:↑ 向上 / CPI:↓ 向下'
+      },
+      macroIndicators: [
+        { name: '美國 ISM 製造業 PMI (MA12)', value: '48.5', direction: '↑ 向上', prev: '47.9', note: '🟢 經濟動能修復/擴張', updated: '2026-12-10' },
+        { name: '美國 CPI YoY (MA12)', value: '2.7', direction: '↓ 向下', prev: '2.9', note: '🟢 通膨壓力趨緩', updated: '2026-12-10' },
+        { name: '美國失業率 (%) & 續請失業金(萬)', value: '4.2% / 188萬', direction: '→ 持平', prev: '4.1% / 185萬', note: '🟢 就業尚屬穩健', updated: '2026-12-10' },
+        { name: '美國私人部門工資年增率 (%)', value: '3.9', direction: '→ 持平', prev: '4.0', note: '🟢 尚未觸發工資見頂衰退訊號', updated: '2026-12-10' },
+        { name: '台灣 M1B - M2 剪刀差 (%)', value: '-0.8', direction: '↓ 向下', prev: '-0.5', note: '🟡 資金偏緊，觀察剪刀差何時翻正', updated: '2026-12-10' },
+        { name: '台股大盤 PB 分位數 (%)', value: '78', direction: '↑ 向上', prev: '75', note: '🔴 估值高檔(>70%)+資金下行：未來2年預期報酬趨近於0', updated: '2026-12-10' }
+      ],
+      crossRatios: [
+        { name: '1. 銅金比 (HG=F / GC=F ×1000)', value: '1.491', benchmark: '20MA:↓ / 60MA:→ / 260MA:↑', light: '🟡多空拉鋸', desc: '剔除美元干擾之全球製造業 PMI 與公債殖利率同步指標', updated: '2026-12-11 14:29' },
+        { name: '2. 金銀比 (GC=F / SI=F) Z-Score', value: '85.9 (Z=0.58)', benchmark: '2Y均:78 / SD:13.69', light: '🟢常態區間', desc: '位於 2 年均值常態波動區間', updated: '2026-12-11 14:29' },
+        { name: '3. 美元指數年增率 (DXY YoY)', value: '6.86%', benchmark: '現價:105.57 / 紅線:+10%', light: '🟡流動性收緊警戒', desc: '未達 +10% 系統性危機紅線（252日前基準: 98.79）', updated: '2026-12-11 14:29' },
+        { name: '4. 美元與原油同步走強偵測', value: '非共振常態', benchmark: 'DXY 20MA:↑ | 原油 20MA:↓', light: '🟢常態', desc: '美元強勢但原油走弱，未出現共振走強', updated: '2026-12-11 14:29' },
+        { name: '5. 科技股擁擠度 (IXIC/DJI & SOX/DJI)', value: '0.475 / 0.179', benchmark: '連線 GAS 取得 2Y 分位數', light: '🟡連線更新', desc: '對照 2000 科網三階段：監控科技抱團過熱風險', updated: '2026-12-11 14:29' },
+        { name: '6. 美債長短利差 (10Y - 2Y)', value: '+0.15% (+15 bps)', benchmark: '10Y:4.93% / 2Y:4.78%', light: '🟢正斜率', desc: '正利差 +15 bps（若由倒掛急遽翻正，常對應衰退臨界點）', updated: '2026-12-11 14:29' }
+      ],
+      watchlist: [
+        { '類別':'股市','名稱':'台股加權','代碼 (Yahoo)':'^TWII','啟用':'TRUE','最新收盤':'36814.39','日漲跌幅(%)':'-5.31','月線燈號':'🟡震盪','週線燈號':'🔴中空','日線燈號':'🔴偏空','Top-Down 總評':'🔴 月週日共振偏空：嚴控持股、忌接刀','月均線 (5M/10M/20M/60M)':'41993.2 / 42900.0 / 35443.8 / 24009.4','月 KD / MACD':'K:44.7 D:65.9 | OSC:-391.33','月線波段高低點':'低35442.4(26-11) → 高42655.4(26-12) → 低36743.8(26-12)','週均線 (5W/10W/20W/60W)':'38399.9 / 41374.1 / 44053.2 / 38369.9','週 KD / MACD':'K:22.9 D:29.4 | OSC:-1334.72','週線中多／中空三要點':'🚨 中空三要點全達 (破10W+週KD偏空+週MACD翻負)','日 SMA (5/10/20/60/120/260)':'38438.2 / 39910.9 / 39424.3 / 44014.9 / 44617.8 / 39174.3','日 EMA (5/10/20/60/120/260)':'38450.7 / 39140.0 / 40002.4 / 42488.0 / 42724.4 / 39330.5','850 EMA 週期線':'29076.4 (+26.6%) ⚠️站850但未過260(定調反彈)','60MA 斜率與季線法則':'斜率 -1.59% | 跌破32日 🚨破季線>=3日+死叉下彎(恐修正3個月)','260MA 年線 3 日保衛戰':'跌破5日 🔴確認轉空(反彈減碼)','日動能 (KD/RSI/MACD)':'KD(19.2/36.1) RSI(26.1/35.1) OSC:-36.51','日進階 (CCI/WR/ADX/布林)':'CCI:-120 WR:-98 ADX:25.2 BB寬:33.1%','真突破檢核':'箱體內整理','費波南西時間轉折':'距前低點 0日','底部 8 步曲':'0/8','頭部 8 步曲':'4/8 (②③⑤⑧)','最後更新時間':'2026-12-11 14:29' },
+        { '類別':'股市','名稱':'費城半導體','代碼 (Yahoo)':'^SOX','啟用':'TRUE','最新收盤':'8794.95','日漲跌幅(%)':'-4.69','月線燈號':'🔴空頭','週線燈號':'🔴中空','日線燈號':'🟡整理','Top-Down 總評':'🔴 月週日共振偏空：嚴控持股、忌接刀','月均線 (5M/10M/20M/60M)':'10069.2 / 11077.2 / 8949.4 / 5567.5','月 KD / MACD':'K:31.4 D:50.1 | OSC:-264.22','月線波段高低點':'低8129.2(26-11) → 高10093.4(26-12) → 低8784.4(26-12)','週均線 (5W/10W/20W/60W)':'8909.5 / 9669.0 / 10926.6 / 9876.7','週 KD / MACD':'K:18.2 D:19.6 | OSC:-391.41','週線中多／中空三要點':'🚨 中空三要點全達 (破10W+週KD偏空+週MACD翻負)','日 SMA (5/10/20/60/120/260)':'9062.2 / 9344.9 / 9401.6 / 10897.2 / 11501.2 / 10219.8','日 EMA (5/10/20/60/120/260)':'9083.4 / 9226.1 / 9482.6 / 10419.8 / 10795.8 / 10080.9','850 EMA 週期線':'7188.9 (+22.3%) ⚠️站850但未過260(定調反彈)','60MA 斜率與季線法則':'斜率 -1.76% | 跌破41日 🚨破季線>=3日+死叉下彎(恐修正3個月)','260MA 年線 3 日保衛戰':'跌破18日 🔴確認轉空(反彈減碼)','日動能 (KD/RSI/MACD)':'KD(32.2/48.2) RSI(37.7/40.8) OSC:26.38','日進階 (CCI/WR/ADX/布林)':'CCI:-71 WR:-66 ADX:20.6 BB寬:43.2%','真突破檢核':'箱體內整理','費波南西時間轉折':'距前高點 0日','底部 8 步曲':'0/8','頭部 8 步曲':'5/8 (②③⑤⑦⑧)','最後更新時間':'2026-12-11 14:29' },
+        { '類別':'股市','名稱':'標普 500','代碼 (Yahoo)':'^GSPC','啟用':'TRUE','最新收盤':'7046.57','日漲跌幅(%)':'-2.91','月線燈號':'🟡震盪','週線燈號':'🔴中空','日線燈號':'🔴偏空','Top-Down 總評':'🔴 月週日共振偏空：嚴控持股、忌接刀','月均線 (5M/10M/20M/60M)':'7333.9 / 7413.4 / 7035.4 / 5526.8','月 KD / MACD':'K:50.8 D:70.2 | OSC:-81.74','月線波段高低點':'低4835.0(25-04) → 高7844.5(26-10) → 低6882.7(26-11)','週均線 (5W/10W/20W/60W)':'7119.6 / 7340.0 / 7531.7 / 7202.4','週 KD / MACD':'K:25.5 D:30.8 | OSC:-90.24','週線中多／中空三要點':'🚨 中空三要點全達 (破10W+週KD偏空+週MACD翻負)','日 SMA (5/10/20/60/120/260)':'7216.3 / 7293.5 / 7293.9 / 7551.0 / 7567.0 / 7261.7','日 EMA (5/10/20/60/120/260)':'7200.4 / 7249.3 / 7312.3 / 7463.9 / 7466.8 / 7237.8','850 EMA 週期線':'—','60MA 斜率與季線法則':'斜率 -0.42% | 跌破29日 🚨破季線>=3日+死叉下彎(恐修正3個月)','260MA 年線 3 日保衛戰':'跌破4日 🔴確認轉空(反彈減碼)','日動能 (KD/RSI/MACD)':'KD(39.6/57.9) RSI(24.6/34.3) OSC:-4.33','日進階 (CCI/WR/ADX/布林)':'CCI:-109 WR:-70 ADX:35.4 BB寬:16.8%','真突破檢核':'箱體內整理','費波南西時間轉折':'距前低點 0日','底部 8 步曲':'0/8','頭部 8 步曲':'5/8 (②③⑤⑦⑧)','最後更新時間':'2026-12-11 14:29' },
+        { '類別':'股市','名稱':'道瓊工業','代碼 (Yahoo)':'^DJI','啟用':'TRUE','最新收盤':'49148.59','日漲跌幅(%)':'-3.13','月線燈號':'🟡震盪','週線燈號':'🔴中空','日線燈號':'🔴偏空','Top-Down 總評':'🔴 月週日共振偏空：嚴控持股、忌接刀','月均線 (5M/10M/20M/60M)':'50359.5 / 51047.2 / 48909.8 / 40813.8','月 KD / MACD':'K:45.0 D:62.5 | OSC:-441.83','月線波段高低點':'低45057.3(26-03) → 高54744.3(26-08) → 低47998.9(26-11)','週均線 (5W/10W/20W/60W)':'49596.0 / 50760.1 / 51726.9 / 50044.8','週 KD / MACD':'K:28.8 D:33.2 | OSC:-444.29','週線中多／中空三要點':'🚨 中空三要點全達 (破10W+週KD偏空+週MACD翻負)','日 SMA (5/10/20/60/120/260)':'50360.8 / 50675.2 / 50550.2 / 51431.0 / 52119.3 / 50376.9','日 EMA (5/10/20/60/120/260)':'50202.4 / 50429.7 / 50690.7 / 51336.2 / 51356.3 / 50114.4','850 EMA 週期線':'—','60MA 斜率與季線法則':'斜率 -0.28% | 跌破18日 🚨破季線>=3日+死叉下彎(恐修正3個月)','260MA 年線 3 日保衛戰':'跌破1日 ⚠️3日保衛戰中','日動能 (KD/RSI/MACD)':'KD(43.1/60.6) RSI(24.9/35.2) OSC:-19.97','日進階 (CCI/WR/ADX/布林)':'CCI:-95 WR:-66 ADX:24.5 BB寬:15.8%','真突破檢核':'箱體內整理','費波南西時間轉折':'距前低點 0日','底部 8 步曲':'0/8','頭部 8 步曲':'4/8 (②③⑤⑧)','最後更新時間':'2026-12-11 14:29' },
+        { '類別':'股市','名稱':'納斯達克','代碼 (Yahoo)':'^IXIC','啟用':'TRUE','最新收盤':'23334.34','日漲跌幅(%)':'-3.03','月線燈號':'🔴空頭','週線燈號':'🔴中空','日線燈號':'🟡整理','Top-Down 總評':'🔴 月週日共振偏空：嚴控持股、忌接刀','月均線 (5M/10M/20M/60M)':'24689.2 / 25326.9 / 23846.5 / 17769.6','月 KD / MACD':'K:43.9 D:62.6 | OSC:-411.91','月線波段高低點':'高27722.8(26-10) → 低22513.0(26-11) → 高24865.4(26-12)','週均線 (5W/10W/20W/60W)':'23520.5 / 24485.1 / 25592.1 / 24546.3','週 KD / MACD':'K:21.4 D:24.2 | OSC:-405.55','週線中多／中空三要點':'🚨 中空三要點全達 (破10W+週KD偏空+週MACD翻負)','日 SMA (5/10/20/60/120/260)':'23887.3 / 24230.7 / 24199.2 / 25687.4 / 25846.0 / 24790.7','日 EMA (5/10/20/60/120/260)':'23864.0 / 24046.6 / 24321.9 / 25173.4 / 25384.8 / 24607.2','850 EMA 週期線':'—','60MA 斜率與季線法則':'斜率 -0.72% | 跌破35日 🚨破季線>=3日+死叉下彎(恐修正3個月)','260MA 年線 3 日保衛戰':'跌破5日 🔴確認轉空(反彈減碼)','日動能 (KD/RSI/MACD)':'KD(37.9/55.9) RSI(30.4/37.5) OSC:13.88','日進階 (CCI/WR/ADX/布林)':'CCI:-89 WR:-65 ADX:26.6 BB寬:20.3%','真突破檢核':'箱體內整理','費波南西時間轉折':'距前低點 0日','底部 8 步曲':'0/8','頭部 8 步曲':'4/8 (②③⑤⑧)','最後更新時間':'2026-12-11 14:29' },
+        { '類別':'利率與風險','名稱':'美債 10 年殖利率','代碼 (Yahoo)':'^TNX','啟用':'TRUE','最新收盤':'4.93','日漲跌幅(%)':'-0.16','月線燈號':'🟡震盪','週線燈號':'🔴中空','日線燈號':'🔴偏空','Top-Down 總評':'🔴 殖利率週日偏空：留意10Y見頂六步曲','月均線 (5M/10M/20M/60M)':'5.0 / 4.8 / 4.5 / 4.1','月 KD / MACD':'K:67.4 D:72.4 | OSC:0.04','月線波段高低點':'低3.9(25-10) → 高5.4(26-10) → 低4.8(26-11)','週均線 (5W/10W/20W/60W)':'4.9 / 5.0 / 5.0 / 4.5','週 KD / MACD':'K:32.8 D:37.1 | OSC:-0.03','週線中多／中空三要點':'🚨 中空三要點全達 (破10W+週KD偏空+週MACD翻負)','日 SMA (5/10/20/60/120/260)':'5.0 / 5.0 / 5.0 / 5.1 / 4.9 / 4.5','日 EMA (5/10/20/60/120/260)':'5.0 / 5.0 / 5.0 / 5.0 / 4.9 / 4.7','850 EMA 週期線':'—','60MA 斜率與季線法則':'斜率 0.00% | 跌破5日','260MA 年線 3 日保衛戰':'站上186日','日動能 (KD/RSI/MACD)':'KD(40.3/55.0) RSI(34.4/42.8) OSC:-0.00','日進階 (CCI/WR/ADX/布林)':'CCI:-61 WR:-57 ADX:8.8 BB寬:13.7%','真突破檢核':'箱體內整理','費波南西時間轉折':'距前低點 0日','底部 8 步曲':'1/8 (③)','頭部 8 步曲':'3/8 (②⑤⑦)','最後更新時間':'2026-12-11 14:29' },
+        { '類別':'利率與風險','名稱':'美債 2 年殖利率','代碼 (Yahoo)':'2YY=F','啟用':'TRUE','最新收盤':'4.78','日漲跌幅(%)':'-1.04','月線燈號':'🟢多頭','週線燈號':'🟡中性','日線燈號':'🟡整理','Top-Down 總評':'🟡 週期分歧整理：以週線10W與日線60MA為多空樞紐','月均線 (5M/10M/20M/60M)':'4.7 / 4.3 / 4.0 / -','月 KD / MACD':'K:86.3 D:82.0 | OSC:0.13','月線波段高低點':'高4.0(25-05) → 低3.4(26-02) → 高4.9(26-09)','週均線 (5W/10W/20W/60W)':'4.8 / 4.7 / 4.6 / 4.0','週 KD / MACD':'K:66.7 D:62.6 | OSC:-0.01','週線中多／中空三要點':'偏多 2/3 (站上10W+週KD偏多)','日 SMA (5/10/20/60/120/260)':'4.8 / 4.8 / 4.8 / 4.7 / 4.5 / 4.1','日 EMA (5/10/20/60/120/260)':'4.8 / 4.8 / 4.8 / 4.7 / 4.5 / 4.2','850 EMA 週期線':'—','60MA 斜率與季線法則':'斜率 0.59% | 站上8日','260MA 年線 3 日保衛戰':'站上184日','日動能 (KD/RSI/MACD)':'KD(71.1/73.0) RSI(50.1/53.1) OSC:0.01','日進階 (CCI/WR/ADX/布林)':'CCI:12 WR:-32 ADX:12.8 BB寬:14.3%','真突破檢核':'箱體內整理','費波南西時間轉折':'距前高點 5日 🔔命中Fib(5)變盤窗','底部 8 步曲':'4/8 (②③⑤⑦)','頭部 8 步曲':'0/8','最後更新時間':'2026-12-11 14:29' },
+        { '類別':'利率與風險','名稱':'恐慌指數 VIX','代碼 (Yahoo)':'^VIX','啟用':'TRUE','最新收盤':'26.23','日漲跌幅(%)':'26.53','月線燈號':'🟢多頭','週線燈號':'🟢中多','日線燈號':'🟡整理','Top-Down 總評':'⚠️ VIX 長中多頭飆升：流動性衝擊避開企業債','月均線 (5M/10M/20M/60M)':'22.0 / 19.0 / 18.3 / 18.9','月 KD / MACD':'K:42.1 D:28.9 | OSC:0.99','月線波段高低點':'低13.8(26-09) → 高40.0(26-11)','週均線 (5W/10W/20W/60W)':'26.8 / 23.8 / 19.3 / 19.0','週 KD / MACD':'K:51.8 D:49.7 | OSC:0.93','週線中多／中空三要點':'✅ 中多三要點全達 (站上10W+週KD偏多+週MACD翻正)','日 SMA (5/10/20/60/120/260)':'22.7 / 21.6 / 24.0 / 19.6 / 18.0 / 18.5','日 EMA (5/10/20/60/120/260)':'23.0 / 22.7 / 22.7 / 20.6 / 19.3 / 18.6','850 EMA 週期線':'—','60MA 斜率與季線法則':'斜率 2.65% | 站上5日','260MA 年線 3 日保衛戰':'站上21日','日動能 (KD/RSI/MACD)':'KD(51.7/36.2) RSI(64.0/56.8) OSC:-0.26','日進階 (CCI/WR/ADX/布林)':'CCI:3 WR:-45 ADX:13.5 BB寬:137.5%','真突破檢核':'箱體內整理','費波南西時間轉折':'距前低點 0日','底部 8 步曲':'4/8 (②④⑤⑥)','頭部 8 步曲':'0/8','最後更新時間':'2026-12-11 14:29' },
+        { '類別':'利率與風險','名稱':'高收益債 HYG','代碼 (Yahoo)':'HYG','啟用':'TRUE','最新收盤':'75.95','日漲跌幅(%)':'-0.51','月線燈號':'🔴空頭','週線燈號':'🔴中空','日線燈號':'🔴偏空','Top-Down 總評':'🔴 月週日共振偏空：嚴控持股、忌接刀','月均線 (5M/10M/20M/60M)':'76.6 / 78.3 / 79.5 / 77.9','月 KD / MACD':'K:10.4 D:23.4 | OSC:-0.59','月線波段高低點':'高88.2(21-09) → 低70.4(22-10) → 高81.4(25-09)','週均線 (5W/10W/20W/60W)':'76.2 / 76.7 / 77.7 / 79.4','週 KD / MACD':'K:8.3 D:14.3 | OSC:-0.12','週線中多／中空三要點':'🚨 中空三要點全達 (破10W+週KD偏空+週MACD翻負)','日 SMA (5/10/20/60/120/260)':'76.2 / 76.3 / 76.5 / 77.1 / 78.3 / 79.4','日 EMA (5/10/20/60/120/260)':'76.2 / 76.3 / 76.5 / 77.2 / 77.9 / 78.8','850 EMA 週期線':'—','60MA 斜率與季線法則':'斜率 -0.25% | 跌破71日 🚨破季線>=3日+死叉下彎(恐修正3個月)','260MA 年線 3 日保衛戰':'跌破155日 🔴確認轉空(反彈減碼)','日動能 (KD/RSI/MACD)':'KD(16.6/23.0) RSI(27.2/32.6) OSC:-0.01','日進階 (CCI/WR/ADX/布林)':'CCI:-124 WR:-100 ADX:19.8 BB寬:2.6%','真突破檢核':'試探下緣 (-0.2% 未達3%)','費波南西時間轉折':'距前低點 0日','底部 8 步曲':'0/8','頭部 8 步曲':'5/8 (②③⑤⑦⑧)','最後更新時間':'2026-12-11 14:29' },
+        { '類別':'匯率與商品','名稱':'美元指數 DXY','代碼 (Yahoo)':'DX-Y.NYB','啟用':'TRUE','最新收盤':'105.57','日漲跌幅(%)':'-0.10','月線燈號':'🟢多頭','週線燈號':'🟢中多','日線燈號':'🟢偏多','Top-Down 總評':'🟢 月週日多頭共振：順勢持有／沿20MA操作','月均線 (5M/10M/20M/60M)':'103.8 / 101.6 / 100.0 / 102.8','月 KD / MACD':'K:92.0 D:83.4 | OSC:0.90','月線波段高低點':'高110.2(25-01) → 低95.6(26-01) → 高105.8(26-12)','週均線 (5W/10W/20W/60W)':'104.8 / 103.5 / 101.8 / 100.1','週 KD / MACD':'K:93.1 D:88.9 | OSC:0.41','週線中多／中空三要點':'✅ 中多三要點全達 (站上10W+週KD偏多+週MACD翻正)','日 SMA (5/10/20/60/120/260)':'105.1 / 104.9 / 104.3 / 102.7 / 101.4 / 100.0','日 EMA (5/10/20/60/120/260)':'105.2 / 104.9 / 104.3 / 102.9 / 101.8 / 100.8','850 EMA 週期線':'—','60MA 斜率與季線法則':'斜率 0.43% | 站上62日','260MA 年線 3 日保衛戰':'站上66日','日動能 (KD/RSI/MACD)':'KD(81.9/78.3) RSI(75.0/72.0) OSC:0.05','日進階 (CCI/WR/ADX/布林)':'CCI:153 WR:-8 ADX:59.7 BB寬:5.0%','真突破檢核':'箱體內整理','費波南西時間轉折':'距前高點 1日','底部 8 步曲':'4/8 (②③⑤⑦)','頭部 8 步曲':'1/8 (①)','最後更新時間':'2026-12-11 14:29' },
+        { '類別':'匯率與商品','名稱':'美元兌台幣','代碼 (Yahoo)':'TWD=X','啟用':'TRUE','最新收盤':'33.05','日漲跌幅(%)':'0.15','月線燈號':'🟢多頭','週線燈號':'🟡中性','日線燈號':'🟡整理','Top-Down 總評':'🟡 週期分歧整理：以週線10W與日線60MA為多空樞紐','月均線 (5M/10M/20M/60M)':'32.7 / 32.2 / 31.5 / 31.3','月 KD / MACD':'K:80.3 D:72.9 | OSC:0.17','月線波段高低點':'高33.3(25-03) → 低27.9(25-05) → 高33.3(26-11)','週均線 (5W/10W/20W/60W)':'33.0 / 32.8 / 32.3 / 31.8','週 KD / MACD':'K:78.9 D:79.4 | OSC:0.07','週線中多／中空三要點':'偏多 2/3 (站上10W+週MACD翻正)','日 SMA (5/10/20/60/120/260)':'33.0 / 33.0 / 33.0 / 32.5 / 32.2 / 31.9','日 EMA (5/10/20/60/120/260)':'33.0 / 33.0 / 32.9 / 32.6 / 32.3 / 32.0','850 EMA 週期線':'—','60MA 斜率與季線法則':'斜率 0.32% | 站上44日','260MA 年線 3 日保衛戰':'站上258日','日動能 (KD/RSI/MACD)':'KD(61.3/51.2) RSI(60.8/57.9) OSC:-0.02','日進階 (CCI/WR/ADX/布林)':'CCI:129 WR:-46 ADX:39.8 🔔布林縮口','真突破檢核':'箱體內整理','費波南西時間轉折':'距前高點 12日 🔔命中Fib(13)變盤窗','底部 8 步曲':'3/8 (②⑤⑦)','頭部 8 步曲':'2/8 (①④)','最後更新時間':'2026-12-11 14:29' },
+        { '類別':'匯率與商品','名稱':'美元兌日圓','代碼 (Yahoo)':'JPY=X','啟用':'TRUE','最新收盤':'161.47','日漲跌幅(%)':'0.23','月線燈號':'🟡震盪','週線燈號':'🟢中多','日線燈號':'🟢偏多','Top-Down 總評':'🟡 週期分歧整理：以週線10W與日線60MA為多空樞紐','月均線 (5M/10M/20M/60M)':'159.4 / 159.9 / 156.3 / 147.5','月 KD / MACD':'K:70.1 D:68.0 | OSC:-0.10','月線波段高低點':'高158.9(25-01) → 低139.9(25-04) → 高164.0(26-07)','週均線 (5W/10W/20W/60W)':'160.3 / 159.2 / 158.4 / 158.1','週 KD / MACD':'K:87.1 D:80.5 | OSC:0.37','週線中多／中空三要點':'✅ 中多三要點全達 (站上10W+週KD偏多+週MACD翻正)','日 SMA (5/10/20/60/120/260)':'160.9 / 160.6 / 160.0 / 158.7 / 159.1 / 158.5','日 EMA (5/10/20/60/120/260)':'161.0 / 160.6 / 160.1 / 159.1 / 158.8 / 157.6','850 EMA 週期線':'—','60MA 斜率與季線法則':'斜率 0.31% | 站上25日','260MA 年線 3 日保衛戰':'站上23日','日動能 (KD/RSI/MACD)':'KD(75.6/69.9) RSI(76.8/70.4) OSC:0.11','日進階 (CCI/WR/ADX/布林)':'CCI:142 WR:-8 ADX:25.1 BB寬:3.8%','真突破檢核':'箱體內整理','費波南西時間轉折':'距前高點 1日','底部 8 步曲':'5/8 (①②③⑤⑦)','頭部 8 步曲':'1/8 (①)','最後更新時間':'2026-12-11 14:29' },
+        { '類別':'匯率與商品','名稱':'布蘭特原油','代碼 (Yahoo)':'BZ=F','啟用':'TRUE','最新收盤':'87.31','日漲跌幅(%)':'-3.18','月線燈號':'🟡震盪','週線燈號':'🔴中空','日線燈號':'🔴偏空','Top-Down 總評':'🔴 月週日共振偏空：嚴控持股、忌接刀','月均線 (5M/10M/20M/60M)':'97.7 / 92.8 / 80.0 / 83.2','月 KD / MACD':'K:48.7 D:52.4 | OSC:2.18','月線波段高低點':'低70.1(26-07) → 高118.0(26-10) → 低87.1(26-12)','週均線 (5W/10W/20W/60W)':'91.4 / 99.6 / 98.4 / 87.1','週 KD / MACD':'K:13.7 D:28.3 | OSC:-2.43','週線中多／中空三要點':'🚨 中空三要點全達 (破10W+週KD偏空+週MACD翻負)','日 SMA (5/10/20/60/120/260)':'89.6 / 91.8 / 92.3 / 100.5 / 94.4 / 89.0','日 EMA (5/10/20/60/120/260)':'89.6 / 90.9 / 93.0 / 96.8 / 95.7 / 90.3','850 EMA 週期線':'—','60MA 斜率與季線法則':'斜率 -1.34% | 跌破27日 🚨破季線>=3日+死叉下彎(恐修正3個月)','260MA 年線 3 日保衛戰':'跌破1日 ⚠️3日保衛戰中','日動能 (KD/RSI/MACD)':'KD(14.9/26.7) RSI(24.2/32.7) OSC:-0.11','日進階 (CCI/WR/ADX/布林)':'CCI:-159 WR:-98 ADX:31.3 🔔布林縮口','真突破檢核':'試探下緣 (-0.9% 未達3%)','費波南西時間轉折':'距前低點 0日','底部 8 步曲':'0/8','頭部 8 步曲':'5/8 (②③⑤⑦⑧)','最後更新時間':'2026-12-11 14:29' },
+        { '類別':'匯率與商品','名稱':'黃金期貨','代碼 (Yahoo)':'GC=F','啟用':'TRUE','最新收盤':'3671.40','日漲跌幅(%)':'-1.99','月線燈號':'🔴空頭','週線燈號':'🟡中性','日線燈號':'🟡整理','Top-Down 總評':'🔴 月週日共振偏空：嚴控持股、忌接刀','月均線 (5M/10M/20M/60M)':'4008.1 / 4215.4 / 3900.4 / 2636.9','月 KD / MACD':'K:14.5 D:27.0 | OSC:-117.44','月線波段高低點':'低3955.4(26-06) → 高4755.0(26-08) → 低3594.8(26-12)','週均線 (5W/10W/20W/60W)':'3671.1 / 3840.5 / 4123.1 / 4378.6','週 KD / MACD':'K:30.1 D:25.2 | OSC:-44.74','週線中多／中空三要點':'偏空 2/3 (破10W+週MACD翻負)','日 SMA (5/10/20/60/120/260)':'3760.2 / 3732.8 / 3713.2 / 3996.5 / 4138.4 / 4424.3','日 EMA (5/10/20/60/120/260)':'3733.6 / 3734.1 / 3764.0 / 3951.0 / 4107.9 / 4146.2','850 EMA 週期線':'—','60MA 斜率與季線法則':'斜率 -1.27% | 跌破54日 🚨破季線>=3日+死叉下彎(恐修正3個月)','260MA 年線 3 日保衛戰':'跌破59日 🔴確認轉空(反彈減碼)','日動能 (KD/RSI/MACD)':'KD(55.8/66.2) RSI(36.1/40.5) OSC:21.77','日進階 (CCI/WR/ADX/布林)':'CCI:-26 WR:-46 ADX:19.3 BB寬:22.5%','真突破檢核':'箱體內整理','費波南西時間轉折':'距前低點 0日','底部 8 步曲':'1/8 (④)','頭部 8 步曲':'4/8 (②③⑤⑧)','最後更新時間':'2026-12-11 14:29' },
+        { '類別':'匯率與商品','名稱':'白銀期貨','代碼 (Yahoo)':'SI=F','啟用':'TRUE','最新收盤':'42.74','日漲跌幅(%)':'-2.65','月線燈號':'🔴空頭','週線燈號':'🟡中性','日線燈號':'🟡整理','Top-Down 總評':'🔴 月週日共振偏空：嚴控持股、忌接刀','月均線 (5M/10M/20M/60M)':'52.7 / 60.8 / 51.8 / 33.6','月 KD / MACD':'K:10.3 D:22.3 | OSC:-2.78','月線波段高低點':'低55.0(26-07) → 高71.2(26-08) → 低42.0(26-12)','週均線 (5W/10W/20W/60W)':'43.3 / 47.7 / 56.2 / 65.6','週 KD / MACD':'K:16.0 D:15.0 | OSC:-1.31','週線中多／中空三要點':'偏空 2/3 (破10W+週MACD翻負)','日 SMA (5/10/20/60/120/260)':'44.3 / 44.3 / 44.2 / 52.9 / 57.6 / 67.9','日 EMA (5/10/20/60/120/260)':'44.0 / 44.2 / 45.3 / 51.3 / 56.7 / 59.1','850 EMA 週期線':'—','60MA 斜率與季線法則':'斜率 -3.04% | 跌破54日 🚨破季線>=3日+死叉下彎(恐修正3個月)','260MA 年線 3 日保衛戰':'跌破66日 🔴確認轉空(反彈減碼)','日動能 (KD/RSI/MACD)':'KD(49.4/61.3) RSI(35.6/38.3) OSC:0.48','日進階 (CCI/WR/ADX/布林)':'CCI:-51 WR:-58 ADX:26.1 BB寬:39.4%','真突破檢核':'箱體內整理','費波南西時間轉折':'距前低點 0日','底部 8 步曲':'1/8 (④)','頭部 8 步曲':'4/8 (②③⑤⑧)','最後更新時間':'2026-12-11 14:29' },
+        { '類別':'匯率與商品','名稱':'銅期貨','代碼 (Yahoo)':'HG=F','啟用':'TRUE','最新收盤':'5.47','日漲跌幅(%)':'-0.03','月線燈號':'🔴空頭','週線燈號':'🔴中空','日線燈號':'🟡整理','Top-Down 總評':'🔴 月週日共振偏空：嚴控持股、忌接刀','月均線 (5M/10M/20M/60M)':'6.1 / 6.1 / 5.5 / 4.5','月 KD / MACD':'K:40.2 D:62.3 | OSC:-0.04','月線波段高低點':'低5.5(26-04) → 高6.8(26-09) → 低5.4(26-12)','週均線 (5W/10W/20W/60W)':'5.5 / 5.9 / 6.3 / 6.0','週 KD / MACD':'K:14.1 D:17.9 | OSC:-0.14','週線中多／中空三要點':'🚨 中空三要點全達 (破10W+週KD偏空+週MACD翻負)','日 SMA (5/10/20/60/120/260)':'5.5 / 5.5 / 5.6 / 6.2 / 6.3 / 6.1','日 EMA (5/10/20/60/120/260)':'5.5 / 5.5 / 5.7 / 6.0 / 6.2 / 6.0','850 EMA 週期線':'—','60MA 斜率與季線法則':'斜率 -1.24% | 跌破30日 🚨破季線>=3日+死叉下彎(恐修正3個月)','260MA 年線 3 日保衛戰':'跌破19日 🔴確認轉空(反彈減碼)','日動能 (KD/RSI/MACD)':'KD(38.4/45.9) RSI(39.8/37.3) OSC:0.03','日進階 (CCI/WR/ADX/布林)':'CCI:-51 WR:-61 ADX:21.2 BB寬:28.1%','真突破檢核':'箱體內整理','費波南西時間轉折':'距前低點 1日','底部 8 步曲':'0/8','頭部 8 步曲':'5/8 (②③⑤⑦⑧)','最後更新時間':'2026-12-11 14:29' }
+      ],
+      activeThesis: {
+        '版本時間': '2026-12-10 15:50',
+        '狀態': '現行有效',
+        '現行美林象限與大盤位階': '（待首次課後更新填入）',
+        '有效劇本（多／空核心路徑）': '（待填入多空核心劇本與關鍵位階）',
+        '已實現預判驗證': '（待記錄已驗證之預判）',
+        '最新觀點轉折與風險紅線': '（待標註最新轉折與停損紅線）',
+        '800 字作戰總綱全文': '請透過「課後更新箱」貼上最新一堂課的作戰總綱，系統將自動寫入 Google Sheets 並於此處同步顯示。'
+      },
+      classTimeline: [],
+      dailyNews: [],
+      rules: [
+        { '規則編號':'P1-01','所屬冊別':'Part 1 總經框架','主題名稱':'改版美林時鐘（核心總經羅盤）','核心規則全文':'以美國 ISM 製造業 PMI (MA12) 衡量經濟增長、CPI 同比 (MA12) 衡量通脹。再通脹超配美債/成長股/黃金；復甦超配股票/原油/金屬；過熱超配商品/股票；滯漲空倉或現金。','適用場景 / 關鍵字':'美林時鐘, PMI, CPI' },
+        { '規則編號':'P1-05','所屬冊別':'Part 1 總經框架','主題名稱':'台股結構與半導體週期檢核','核心規則全文':'台股電子權重56%，比對費半/台股相對於 60/260/850 EMA 位置；觸及 850 EMA 反彈但未站回 260 EMA 定調為反彈非反轉。PB >= 70% 且 M1B-M2 下行時未來 2 年預期報酬趨近 0。','適用場景 / 關鍵字':'台股, 850EMA, M1B-M2, PB分位' },
+        { '規則編號':'P2-04','所屬冊別':'Part 2 歷史復盤','主題名稱':'美元年增率 +10% 全球危機紅線','核心規則全文':'DXY YoY 突破 +10% 代表全球流動性急遽收緊，高度對應全球或新興市場危機。','適用場景 / 關鍵字':'DXY, 系統性危機' },
+        { '規則編號':'P2-07','所屬冊別':'Part 2 歷史復盤','主題名稱':'聯準會降息 FOMC 四維度計分法','核心規則全文':'檢視經濟、就業、物價、金融條件四維度，唯有達成「至少 3 項悲觀(↓)」或「至少 2 項極度悲觀(↓↓)」時，實質降息週期才會開啟。','適用場景 / 關鍵字':'FOMC, 降息四維度' },
+        { '規則編號':'P3-01','所屬冊別':'Part 3 技術進退','主題名稱':'多週期判讀順序（Top-Down 鐵律）','核心規則全文':'先看月線大格局 → 再看週線(中多/中空) → 最後看日線。月週線空頭架構時，日線買訊一律定調為「空頭反彈／逃命減碼點」。','適用場景 / 關鍵字':'Top-Down, 月週日' },
+        { '規則編號':'P3-04','所屬冊別':'Part 3 技術進退','主題名稱':'均線系統與加減碼進退鐵律','核心規則全文':'跌破季線 3 天站不回＋20/60MA 死叉，季線下彎至少跌三個月；跌破年線 3 天站不回確認轉空，反彈到年線／月線一律停損減碼。','適用場景 / 關鍵字':'60MA, 260MA, 3日保衛戰' }
+      ],
+      driveFiles: {
+        books: [{ id: 'demo_book', name: 'CFD_啟富達三冊憲法規則定稿.md', type: 'book' }],
+        classes: []
+      }
+    };
+
+    // =========================================================================
+    // 2. 全域狀態與本機設定讀寫
+    // =========================================================================
+    const state = {
+      gasUrl: '',
+      apiToken: '',
+      geminiKey: '',
+      data: JSON.parse(JSON.stringify(SNAPSHOT_DATA)),
+      activeTab: 'radar',
+      activeCategory: 'ALL',
+      searchQuery: '',
+      selectedNeonTickers: new Set(['^TWII', '^SOX', '^GSPC', '^TNX', 'DX-Y.NYB', 'BZ=F', 'GC=F']),
+      selectedDriveFiles: new Set(),
+      chartCache: {},
+      modalSymbol: null,
+      modalTf: 'D',
+      tvCharts: { main: null, kd: null, macd: null }
+    };
+
+    function safeStorageGet(key, fallback) {
+      try { return localStorage.getItem(key) || fallback; } catch (e) { return fallback; }
+    }
+    function safeStorageSet(key, val) {
+      try { localStorage.setItem(key, val); } catch (e) { /* ignore sandbox */ }
+    }
+
+    // =========================================================================
+    // 3. Toast 通知工具（取代 alert）
+    // =========================================================================
+    function showToast(message, type) {
+      const wrap = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-500/60 text-rose-100',
+        info: 'bg-slate-900/95 border-indigo-500/60 text-slate-100'
+      };
+      const el = document.createElement('div');
+      el.className = 'rounded-xl border px-4 py-2.5 text-xs font-medium shadow-xl backdrop-blur transition-all duration-300 ' + (colors[type] || colors.info);
+      el.textContent = message;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function getLightClass(text) {
+      const s = String(text || '');
+      if (s.includes('🟢') || s.includes('✅')) return 'pill-bull';
+      if (s.includes('🔴') || s.includes('🚨')) return 'pill-bear';
+      if (s.includes('🟡') || s.includes('🔔') || s.includes('⚠️')) return 'pill-neu';
+      return 'pill-mute';
+    }
+
+    // =========================================================================
+    // 4. GAS Web App API 連線模組
+    // =========================================================================
+    async function gasGet(action, extraParams) {
+      if (!state.gasUrl) throw new Error('尚未設定 GAS Web App 網址');
+      const url = new URL(state.gasUrl);
+      url.searchParams.set('action', action);
+      if (state.apiToken) url.searchParams.set('token', state.apiToken);
+      if (extraParams) {
+        Object.keys(extraParams).forEach(k => url.searchParams.set(k, extraParams[k]));
+      }
+      const resp = await fetch(url.toString(), { method: 'GET' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const json = await resp.json();
+      if (json.status === 'error') throw new Error(json.message || 'API 回傳錯誤');
+      return json;
+    }
+
+    async function gasPost(payload) {
+      if (!state.gasUrl) throw new Error('尚未設定 GAS Web App 網址，請先點右上角「連線設定」貼上 /exec 網址');
+      const bodyObj = Object.assign({}, payload);
+      if (state.apiToken) bodyObj.token = state.apiToken;
+      // 使用 text/plain 避免瀏覽器發送 CORS Preflight (OPTIONS) 被 GAS 阻擋
+      const resp = await fetch(state.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(bodyObj)
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const json = await resp.json();
+      if (json.status === 'error') throw new Error(json.message || '寫入失敗');
+      return json;
+    }
+
+    async function loadDashboardFromGas(silent) {
+      if (!state.gasUrl) {
+        renderAll();
+        return;
+      }
+      const btn = document.getElementById('btnRefreshMarket');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+      try {
+        const res = await gasGet('dashboard');
+        res.isDemo = false;
+        state.data = res;
+        state.chartCache = {};
+        if (!silent) showToast('✅ 已成功同步最新 Google Sheets 與 Drive 資料！', 'success');
+      } catch (err) {
+        showToast('連線 GAS 失敗（暫顯示快照）：' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+        renderAll();
+      }
+    }
+
+    // =========================================================================
+    // 5. 全畫面渲染引擎
+    // =========================================================================
+    function renderAll() {
+      const isLive = !state.data.isDemo && !!state.gasUrl;
+      const badge = document.getElementById('connBadge');
+      const banner = document.getElementById('demoBanner');
+      if (isLive) {
+        badge.className = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium pill-bull';
+        badge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>即時連線中';
+        banner.classList.add('hidden');
+      } else {
+        badge.className = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium pill-neu';
+        badge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>範例快照模式';
+        banner.classList.remove('hidden');
+      }
+      const syncTime = state.data.generatedAt ? String(state.data.generatedAt).replace('T', ' ').slice(0, 16) : '-';
+      document.getElementById('lastSyncLabel').textContent = '更新：' + syncTime;
+
+      renderMerrillAndMacro();
+      renderCrossRatios();
+      renderWatchlist();
+      renderNeonPackager();
+      renderRulesList();
+      renderClassBoxSide();
+      renderNewsList();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderMerrillAndMacro() {
+      const c = state.data.merrillClock || {};
+      const qEl = document.getElementById('clockQuadrant');
+      qEl.textContent = c.quadrant || '待確認';
+      const qColors = { '復甦': 'text-emerald-400', '再通脹': 'text-cyan-400', '過熱': 'text-amber-400', '滯漲': 'text-rose-400' };
+      qEl.className = 'text-3xl sm:text-4xl font-black tracking-tight ' + (qColors[c.quadrant] || 'text-slate-200');
+      document.getElementById('clockLogic').textContent = c.logic || '-';
+      document.getElementById('clockOverweight').textContent = c.overweight || '-';
+      document.getElementById('clockAvoid').textContent = c.avoid || '-';
+      document.getElementById('clockBasis').textContent = c.basis || '-';
+
+      const grid = document.getElementById('macroGrid');
+      const items = state.data.macroIndicators || [];
+      grid.innerHTML = items.map(m => `
+        <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2.5 flex flex-col justify-between gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-slate-200 truncate">${escapeHtml(m.name)}</span>
+            <span class="shrink-0 tabular-nums font-bold text-white">${escapeHtml(m.value)} <span class="text-indigo-400">${escapeHtml(m.direction)}</span></span>
+          </div>
+          <div class="text-[11px] text-slate-400 leading-snug">${escapeHtml(m.note)}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderCrossRatios() {
+      const grid = document.getElementById('crossRatiosGrid');
+      const ratios = state.data.crossRatios || [];
+      grid.innerHTML = ratios.map(r => `
+        <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="text-xs font-bold text-slate-200 leading-snug">${escapeHtml(r.name)}</div>
+            <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${getLightClass(r.light)}">${escapeHtml(r.light)}</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="tabular-nums text-lg font-extrabold text-white">${escapeHtml(r.value)}</span>
+            <span class="text-[11px] text-slate-400 truncate">${escapeHtml(r.benchmark)}</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">${escapeHtml(r.desc)}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderWatchlist() {
+      const grid = document.getElementById('watchlistGrid');
+      const all = state.data.watchlist || [];
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = all.filter(item => {
+        const catOk = state.activeCategory === 'ALL' || item['類別'] === state.activeCategory;
+        const txt = ((item['名稱'] || '') + ' ' + (item['代碼 (Yahoo)'] || '')).toLowerCase();
+        return catOk && (!q || txt.includes(q));
+      });
+      document.getElementById('watchlistCountBadge').textContent = filtered.length + ' 檔';
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="col-span-full rounded-2xl border border-slate-800 bg-slate-900/50 p-8 text-center text-xs text-slate-400">找不到符合條件的追蹤標的</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const sym = item['代碼 (Yahoo)'] || '';
+        const chg = parseFloat(item['日漲跌幅(%)']);
+        const chgColor = isNaN(chg) ? 'text-slate-400' : (chg > 0 ? 'text-rose-400' : (chg < 0 ? 'text-emerald-400' : 'text-slate-300'));
+        const chgPrefix = (!isNaN(chg) && chg > 0) ? '+' : '';
+        const has850 = item['850 EMA 週期線'] && item['850 EMA 週期線'] !== '—';
+        return `
+          <article data-symbol="${escapeHtml(sym)}" class="ticker-card glass-card rounded-2xl p-4 cursor-pointer transition-all hover:-translate-y-0.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">${escapeHtml(item['類別'])}</span>
+                  <h3 class="truncate text-sm font-bold text-white">${escapeHtml(item['名稱'])}</h3>
+                </div>
+                <div class="text-[11px] font-mono text-slate-400 mt-0.5">${escapeHtml(sym)}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="tabular-nums text-base font-extrabold text-white">${escapeHtml(item['最新收盤'])}</div>
+                <div class="tabular-nums text-xs font-bold ${chgColor}">${chgPrefix}${escapeHtml(item['日漲跌幅(%)'])}%</div>
+              </div>
+            </div>
+
+            <!-- 月 / 週 / 日 三燈並排 -->
+            <div class="grid grid-cols-3 gap-1.5 text-center text-[11px] font-bold">
+              <div class="rounded-lg py-1 ${getLightClass(item['月線燈號'])}">月 ${escapeHtml(item['月線燈號'])}</div>
+              <div class="rounded-lg py-1 ${getLightClass(item['週線燈號'])}">週 ${escapeHtml(item['週線燈號'])}</div>
+              <div class="rounded-lg py-1 ${getLightClass(item['日線燈號'])}">日 ${escapeHtml(item['日線燈號'])}</div>
+            </div>
+
+            <div class="text-[11px] text-slate-300 leading-snug line-clamp-2">${escapeHtml(item['Top-Down 總評'])}</div>
+
+            <div class="flex flex-wrap items-center justify-between gap-1 pt-2 border-t border-slate-800/90 text-[10px] text-slate-400">
+              <span>底 <strong class="text-emerald-300">${escapeHtml(item['底部 8 步曲'] || '-')}</strong> ｜ 頭 <strong class="text-rose-300">${escapeHtml(item['頭部 8 步曲'] || '-')}</strong></span>
+              ${has850 ? '<span class="rounded bg-rose-500/15 border border-rose-500/30 px-1.5 py-0.5 text-rose-300 font-semibold">含 850 EMA</span>' : '<span class="text-indigo-400 font-semibold">點擊展開 K 線 →</span>'}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. TradingView Lightweight Charts 互動 K 線 Modal 與 3-in-1 PNG 匯出
+    // =========================================================================
+    function generateIllustrativeSeries(item, tf) {
+      const closeNow = parseFloat(item['最新收盤']) || 100;
+      const count = tf === 'M' ? 60 : (tf === 'W' ? 100 : 140);
+      const stepDays = tf === 'M' ? 30 : (tf === 'W' ? 7 : 1);
+      const volScale = tf === 'M' ? 0.045 : (tf === 'W' ? 0.025 : 0.014);
+      // 固定種子確保同一檔標的曲線穩定一致
+      let seed = 0;
+      const sym = item['代碼 (Yahoo)'] || 'X';
+      for (let i = 0; i < sym.length; i++) seed = (seed * 31 + sym.charCodeAt(i)) % 9973;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+      const closes = new Array(count);
+      closes[count - 1] = closeNow;
+      for (let i = count - 2; i >= 0; i--) {
+        const delta = (rand() - 0.49) * 2 * volScale;
+        closes[i] = Math.max(closeNow * 0.35, closes[i + 1] / (1 + delta));
+      }
+
+      const endDt = new Date('2026-12-11T00:00:00Z');
+      const bars = [];
+      for (let i = 0; i < count; i++) {
+        const d = new Date(endDt.getTime() - (count - 1 - i) * stepDays * 86400000);
+        const t = d.toISOString().slice(0, 10);
+        const c = closes[i];
+        const o = i > 0 ? closes[i - 1] : c * 0.995;
+        const h = Math.max(o, c) * (1 + rand() * volScale * 0.6);
+        const l = Math.min(o, c) * (1 - rand() * volScale * 0.6);
+        bars.push({ t, o: +o.toFixed(2), h: +h.toFixed(2), l: +l.toFixed(2), c: +c.toFixed(2), v: Math.round(100000 + rand() * 500000) });
+      }
+      // 計算簡易 MA20/60/KD/MACD 供預覽
+      let prevK = 50, prevD = 50;
+      const ema = (arr, p) => {
+        const k = 2 / (p + 1), out = []; let prev = arr[0];
+        arr.forEach((v, idx) => { prev = idx === 0 ? v : v * k + prev * (1 - k); out.push(prev); });
+        return out;
+      };
+      const e12 = ema(closes, 12), e26 = ema(closes, 26);
+      const difArr = closes.map((_, i) => e12[i] - e26[i]);
+      const deaArr = ema(difArr, 9);
+
+      return bars.map((b, i) => {
+        const sma = (p) => i >= p - 1 ? +(closes.slice(i - p + 1, i + 1).reduce((a, x) => a + x, 0) / p).toFixed(2) : null;
+        let hh = -Infinity, ll = Infinity;
+        for (let j = Math.max(0, i - 8); j <= i; j++) { hh = Math.max(hh, bars[j].h); ll = Math.min(ll, bars[j].l); }
+        const rsv = hh === ll ? 50 : ((b.c - ll) / (hh - ll)) * 100;
+        prevK = (2 * prevK + rsv) / 3;
+        prevD = (2 * prevD + prevK) / 3;
+        return Object.assign({}, b, {
+          ma20: sma(20), ma60: sma(60), ma260: null,
+          k: +prevK.toFixed(1), d: +prevD.toFixed(1),
+          dif: +difArr[i].toFixed(2), dea: +deaArr[i].toFixed(2), osc: +(difArr[i] - deaArr[i]).toFixed(2)
+        });
+      });
+    }
+
+    async function fetchOrGetChartData(symbol) {
+      if (state.chartCache[symbol]) return state.chartCache[symbol];
+      const item = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === symbol) || { '名稱': symbol, '代碼 (Yahoo)': symbol, '最新收盤': 100 };
+      if (!state.data.isDemo && state.gasUrl) {
+        try {
+          const res = await gasGet('chart', { symbol: symbol });
+          if (res && res.data && res.data.series) {
+            const packed = { isIllustrative: false, series: res.data.series };
+            state.chartCache[symbol] = packed;
+            return packed;
+          }
+        } catch (e) {
+          showToast('讀取 K 線失敗，切換至示意預覽：' + e.message, 'error');
+        }
+      }
+      const demo = {
+        isIllustrative: true,
+        series: {
+          M: generateIllustrativeSeries(item, 'M'),
+          W: generateIllustrativeSeries(item, 'W'),
+          D: generateIllustrativeSeries(item, 'D')
+        }
+      };
+      state.chartCache[symbol] = demo;
+      return demo;
+    }
+
+    function destroyTvCharts() {
+      ['main', 'kd', 'macd'].forEach(k => {
+        if (state.tvCharts[k]) {
+          try { state.tvCharts[k].remove(); } catch (e) {}
+          state.tvCharts[k] = null;
+        }
+      });
+    }
+
+    async function openChartModal(symbol) {
+      const item = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === symbol);
+      if (!item) return;
+      state.modalSymbol = symbol;
+      state.modalTf = 'D';
+
+      document.getElementById('modalTickerTitle').textContent = item['名稱'] + ' (' + symbol + ')';
+      const chg = parseFloat(item['日漲跌幅(%)']);
+      const badge = document.getElementById('modalPriceBadge');
+      badge.textContent = item['最新收盤'] + ' (' + (chg > 0 ? '+' : '') + item['日漲跌幅(%)'] + '%)';
+      badge.className = 'tabular-nums text-sm font-bold ' + (chg > 0 ? 'text-rose-400' : (chg < 0 ? 'text-emerald-400' : 'text-slate-300'));
+      document.getElementById('modalVerdictLine').textContent = item['Top-Down 總評'] || '';
+
+      // 填充完整診斷卡片
+      const details = [
+        { k: '月線架構 (10Y)', v: (item['月均線 (5M/10M/20M/60M)'] || '-') + '\n' + (item['月 KD / MACD'] || '') + '\n波段：' + (item['月線波段高低點'] || '-') },
+        { k: '週線中多／中空三要點', v: (item['週線中多／中空三要點'] || '-') + '\n均線：' + (item['週均線 (5W/10W/20W/60W)'] || '-') + '\n' + (item['週 KD / MACD'] || '') },
+        { k: '季線 60MA 法則', v: item['60MA 斜率與季線法則'] || '-' },
+        { k: '年線 260MA 三日保衛戰', v: (item['260MA 年線 3 日保衛戰'] || '-') + (item['850 EMA 週期線'] && item['850 EMA 週期線'] !== '—' ? '\n850 EMA：' + item['850 EMA 週期線'] : '') },
+        { k: '日線動能與進階指標', v: (item['日動能 (KD/RSI/MACD)'] || '-') + '\n' + (item['日進階 (CCI/WR/ADX/布林)'] || '-') },
+        { k: '真突破／費波南西／8步曲', v: '突破：' + (item['真突破檢核'] || '-') + '\n時間窗：' + (item['費波南西時間轉折'] || '-') + '\n底 ' + (item['底部 8 步曲'] || '-') + ' ｜ 頭 ' + (item['頭部 8 步曲'] || '-') }
+      ];
+      document.getElementById('modalDetailsGrid').innerHTML = details.map(d => `
+        <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3">
+          <div class="text-[11px] font-bold text-indigo-400 mb-1">${escapeHtml(d.k)}</div>
+          <div class="text-slate-200 whitespace-pre-line leading-relaxed">${escapeHtml(d.v)}</div>
+        </div>
+      `).join('');
+
+      const modal = document.getElementById('chartModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      updateTfButtonsUI();
+      await renderModalCharts();
+    }
+
+    function updateTfButtonsUI() {
+      document.querySelectorAll('.tf-btn').forEach(btn => {
+        const active = btn.dataset.tf === state.modalTf;
+        btn.className = 'tf-btn rounded-md px-2.5 py-1 text-xs font-bold transition ' + (active ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white');
+      });
+    }
+
+    async function renderModalCharts() {
+      destroyTvCharts();
+      const chartData = await fetchOrGetChartData(state.modalSymbol);
+      const notice = document.getElementById('chartModeNotice');
+      if (chartData.isIllustrative) {
+        notice.textContent = '⚠️ 目前為範例快照示意走勢（依據 2026-12-11 收盤價錨定）；請至「連線設定」貼上你的 GAS /exec 網址，即可載入真實 10 年月線／5 年週線／5 年日線歷史 K 線！';
+        notice.classList.remove('hidden');
+      } else {
+        notice.classList.add('hidden');
+      }
+
+      const raw = (chartData.series && chartData.series[state.modalTf]) || [];
+      if (!window.LightweightCharts || raw.length === 0) {
+        document.getElementById('tvMainChart').innerHTML = '<div class="flex h-full items-center justify-center text-xs text-slate-400">暫無 K 線資料</div>';
+        return;
+      }
+
+      // 去除重複日期並依時間排序（Lightweight Charts 嚴格要求升冪無重複）
+      const seen = new Set();
+      const bars = raw.filter(b => {
+        if (!b.t || seen.has(b.t)) return false;
+        seen.add(b.t);
+        return true;
+      }).sort((a, b) => a.t.localeCompare(b.t));
+
+      const baseOpts = {
+        layout: { background: { color: '#020617' }, textColor: '#94a3b8', fontSize: 11 },
+        grid: { vertLines: { color: '#1e293b' }, horzLines: { color: '#1e293b' } },
+        rightPriceScale: { borderColor: '#334155' },
+        timeScale: { borderColor: '#334155', timeVisible: false }
+      };
+
+      // 1. 主 K 線圖
+      const mainEl = document.getElementById('tvMainChart');
+      mainEl.innerHTML = '';
+      const mainChart = LightweightCharts.createChart(mainEl, Object.assign({}, baseOpts, { width: mainEl.clientWidth, height: mainEl.clientHeight }));
+      const candle = mainChart.addCandlestickSeries({
+        upColor: '#ef4444', downColor: '#10b981', borderUpColor: '#ef4444', borderDownColor: '#10b981', wickUpColor: '#ef4444', wickDownColor: '#10b981'
+      });
+      candle.setData(bars.map(b => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c })));
+
+      const addMa = (key, color, style) => {
+        const pts = bars.filter(b => b[key] != null).map(b => ({ time: b.t, value: b[key] }));
+        if (pts.length > 0) {
+          const line = mainChart.addLineSeries({ color, lineWidth: 1.5, lineStyle: style || 0, priceLineVisible: false });
+          line.setData(pts);
+          return true;
+        }
+        return false;
+      };
+      addMa('ma20', '#fbbf24');
+      addMa('ma60', '#38bdf8');
+      addMa('ma260', '#c084fc');
+      const has850 = addMa('ema850', '#fb7185', 2);
+      document.getElementById('legend850').classList.toggle('hidden', !has850);
+      mainChart.timeScale().fitContent();
+      state.tvCharts.main = mainChart;
+
+      // 2. KD 副圖
+      const kdEl = document.getElementById('tvKdChart');
+      kdEl.innerHTML = '';
+      const kdChart = LightweightCharts.createChart(kdEl, Object.assign({}, baseOpts, { width: kdEl.clientWidth, height: kdEl.clientHeight }));
+      const kPts = bars.filter(b => b.k != null).map(b => ({ time: b.t, value: b.k }));
+      const dPts = bars.filter(b => b.d != null).map(b => ({ time: b.t, value: b.d }));
+      if (kPts.length) {
+        const ks = kdChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
+        ks.setData(kPts);
+        ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+        ks.createPriceLine({ price: 20, color: 'rgba(16,185,129,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+      }
+      if (dPts.length) kdChart.addLineSeries({ color: '#22d3ee', lineWidth: 1.5, priceLineVisible: false }).setData(dPts);
+      kdChart.timeScale().fitContent();
+      state.tvCharts.kd = kdChart;
+
+      // 3. MACD 副圖
+      const macdEl = document.getElementById('tvMacdChart');
+      macdEl.innerHTML = '';
+      const macdChart = LightweightCharts.createChart(macdEl, Object.assign({}, baseOpts, { width: macdEl.clientWidth, height: macdEl.clientHeight }));
+      const oscPts = bars.filter(b => b.osc != null).map(b => ({ time: b.t, value: b.osc, color: b.osc >= 0 ? 'rgba(239,68,68,0.7)' : 'rgba(16,185,129,0.7)' }));
+      if (oscPts.length) macdChart.addHistogramSeries({ priceLineVisible: false }).setData(oscPts);
+      const difPts = bars.filter(b => b.dif != null).map(b => ({ time: b.t, value: b.dif }));
+      const deaPts = bars.filter(b => b.dea != null).map(b => ({ time: b.t, value: b.dea }));
+      if (difPts.length) macdChart.addLineSeries({ color: '#818cf8', lineWidth: 1.5, priceLineVisible: false }).setData(difPts);
+      if (deaPts.length) macdChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false }).setData(deaPts);
+      macdChart.timeScale().fitContent();
+      state.tvCharts.macd = macdChart;
+    }
+
+    /** 純 Canvas 合成高畫質「月／週／日三圖合一 PNG」直接下載（100% 離線防跨域污染） */
+    async function exportThreeTimeframePng(symbol) {
+      const item = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === symbol);
+      if (!item) return;
+      showToast('正在繪製 ' + item['名稱'] + ' 月／週／日三週期高畫質圖表...', 'info');
+      const chartData = await fetchOrGetChartData(symbol);
+
+      const W = 1360, H = 1380;
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#090e1a';
+      ctx.fillRect(0, 0, W, H);
+
+      // 頂部標題列
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, 0, W, 78);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 26px Inter, Noto Sans TC, sans-serif';
+      ctx.fillText('CFD 啟富達戰情室｜' + item['名稱'] + ' (' + symbol + ')  收盤 ' + item['最新收盤'] + ' (' + item['日漲跌幅(%)'] + '%)', 28, 38);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '15px Inter, Noto Sans TC, sans-serif';
+      ctx.fillText('月:' + item['月線燈號'] + '   週:' + item['週線燈號'] + '   日:' + item['日線燈號'] + '   ｜  ' + item['Top-Down 總評'] + '   ｜  ' + (item['最後更新時間'] || ''), 28, 64);
+
+      const panels = [
+        { tf: 'M', title: '【月線大格局】5M/10M/20M/60M：' + (item['月均線 (5M/10M/20M/60M)'] || '-'), y: 96 },
+        { tf: 'W', title: '【週線中趨勢】' + (item['週線中多／中空三要點'] || '-'), y: 520 },
+        { tf: 'D', title: '【日線進退點】' + (item['60MA 斜率與季線法則'] || '-') + '  |  年線：' + (item['260MA 年線 3 日保衛戰'] || '-'), y: 944 }
+      ];
+
+      panels.forEach(p => {
+        const x0 = 28, pw = W - 56, ph = 406;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1;
+        ctx.fillRect(x0, p.y, pw, ph);
+        ctx.strokeRect(x0, p.y, pw, ph);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 16px Inter, Noto Sans TC, sans-serif';
+        ctx.fillText(p.title, x0 + 16, p.y + 28);
+
+        const bars = ((chartData.series && chartData.series[p.tf]) || []).slice(-100);
+        if (bars.length < 2) return;
+
+        const padL = 16, padR = 76, topY = p.y + 42, kH = 230, kdY = topY + kH + 16, kdH = 100;
+        const chartW = pw - padL - padR;
+
+        // K 線價格範圍
+        let minP = Infinity, maxP = -Infinity;
+        bars.forEach(b => {
+          minP = Math.min(minP, b.l, b.ma20 || b.l, b.ma60 || b.l);
+          maxP = Math.max(maxP, b.h, b.ma20 || b.h, b.ma60 || b.h);
+        });
+        const span = (maxP - minP) || 1;
+        const yPrice = val => topY + kH - ((val - minP) / span) * kH;
+        const stepX = chartW / bars.length;
+
+        // 水平網格與右側價位
+        ctx.strokeStyle = '#1e293b';
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px monospace';
+        for (let g = 0; g <= 4; g++) {
+          const gy = topY + (kH / 4) * g;
+          const val = maxP - (span / 4) * g;
+          ctx.beginPath(); ctx.moveTo(x0 + padL, gy); ctx.lineTo(x0 + padL + chartW, gy); ctx.stroke();
+          ctx.fillText(val.toFixed(val > 100 ? 0 : 2), x0 + padL + chartW + 8, gy + 4);
+        }
+
+        // K 棒
+        const bw = Math.max(2, stepX * 0.62);
+        bars.forEach((b, i) => {
+          const cx = x0 + padL + i * stepX + stepX / 2;
+          const up = b.c >= b.o;
+          ctx.strokeStyle = up ? '#ef4444' : '#10b981';
+          ctx.fillStyle = up ? '#ef4444' : '#10b981';
+          ctx.beginPath(); ctx.moveTo(cx, yPrice(b.h)); ctx.lineTo(cx, yPrice(b.l)); ctx.stroke();
+          const y1 = yPrice(Math.max(b.o, b.c)), y2 = yPrice(Math.min(b.o, b.c));
+          ctx.fillRect(cx - bw / 2, y1, bw, Math.max(1.5, y2 - y1));
+        });
+
+        // MA 線
+        const drawLine = (key, color) => {
+          ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.beginPath();
+          let started = false;
+          bars.forEach((b, i) => {
+            if (b[key] == null) return;
+            const cx = x0 + padL + i * stepX + stepX / 2;
+            if (!started) { ctx.moveTo(cx, yPrice(b[key])); started = true; }
+            else ctx.lineTo(cx, yPrice(b[key]));
+          });
+          ctx.stroke();
+        };
+        drawLine('ma20', '#fbbf24');
+        drawLine('ma60', '#38bdf8');
+        drawLine('ma260', '#c084fc');
+        drawLine('ema850', '#fb7185');
+
+        // KD 副圖
+        ctx.strokeStyle = '#1e293b';
+        ctx.strokeRect(x0 + padL, kdY, chartW, kdH);
+        const yKd = v => kdY + kdH - (Math.max(0, Math.min(100, v)) / 100) * kdH;
+        [20, 80].forEach(lvl => {
+          ctx.strokeStyle = 'rgba(148,163,184,0.28)';
+          ctx.beginPath(); ctx.moveTo(x0 + padL, yKd(lvl)); ctx.lineTo(x0 + padL + chartW, yKd(lvl)); ctx.stroke();
+        });
+        const drawSub = (key, color) => {
+          ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.beginPath();
+          let s = false;
+          bars.forEach((b, i) => {
+            if (b[key] == null) return;
+            const cx = x0 + padL + i * stepX + stepX / 2;
+            if (!s) { ctx.moveTo(cx, yKd(b[key])); s = true; } else ctx.lineTo(cx, yKd(b[key]));
+          });
+          ctx.stroke();
+        };
+        drawSub('k', '#fbbf24');
+        drawSub('d', '#22d3ee');
+        ctx.fillStyle = '#94a3b8'; ctx.font = '11px monospace';
+        ctx.fillText('KD(9,3,3)', x0 + padL + chartW + 8, kdY + 14);
+        ctx.fillText(bars[0].t + '  ~  ' + bars[bars.length - 1].t, x0 + padL + 6, kdY + kdH - 6);
+      });
+
+      const a = document.createElement('a');
+      a.download = 'CFD_' + symbol.replace(/[^a-zA-Z0-9]/g, '') + '_MWD_三圖.png';
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      showToast('✅ 已匯出 ' + item['名稱'] + ' 月／週／日三圖 PNG！', 'success');
+    }
+
+    // =========================================================================
+    // 7. 分頁 2：Ai分析打包與憲法速查
+    // =========================================================================
+    function renderNeonPackager() {
+      const list = state.data.watchlist || [];
+      const wrap = document.getElementById('neonTickerChecks');
+      wrap.innerHTML = list.map(item => {
+        const sym = item['代碼 (Yahoo)'];
+        const checked = state.selectedNeonTickers.has(sym) ? 'checked' : '';
+        return `
+          <label class="flex items-center gap-2 rounded-lg bg-slate-900/90 border border-slate-800 px-2.5 py-1.5 cursor-pointer hover:border-indigo-500/50">
+            <input type="checkbox" data-neon-sym="${escapeHtml(sym)}" ${checked} class="neon-sym-chk rounded border-slate-600 bg-slate-800 text-indigo-500" />
+            <span class="truncate text-slate-200">${escapeHtml(item['名稱'])}</span>
+            <span class="ml-auto text-[10px] text-slate-400">${escapeHtml(item['週線燈號'] || '')}</span>
+          </label>
+        `;
+      }).join('');
+
+      // PNG 匯出下拉選單
+      const sel = document.getElementById('pngSymbolSelect');
+      const prevVal = sel.value;
+      sel.innerHTML = list.map(item => `<option value="${escapeHtml(item['代碼 (Yahoo)'])}">${escapeHtml(item['名稱'])} (${escapeHtml(item['代碼 (Yahoo)'])})</option>`).join('');
+      if (prevVal && list.some(x => x['代碼 (Yahoo)'] === prevVal)) sel.value = prevVal;
+
+      // Drive 檔案勾選清單
+      const books = (state.data.driveFiles && state.data.driveFiles.books) || [];
+      const classes = (state.data.driveFiles && state.data.driveFiles.classes) || [];
+      const allFiles = books.concat(classes);
+      const dWrap = document.getElementById('neonDriveFileChecks');
+      if (allFiles.length === 0) {
+        dWrap.innerHTML = '<div class="text-slate-500">尚無 Drive 檔案（連線 GAS 後自動列出）</div>';
+      } else {
+        dWrap.innerHTML = allFiles.map(f => {
+          const chk = state.selectedDriveFiles.has(f.id) ? 'checked' : '';
+          const tag = f.type === 'book' ? '工具書' : '課程總集';
+          return `
+            <label class="flex items-center gap-2 rounded-lg bg-slate-900/80 border border-slate-800 px-2.5 py-1.5 cursor-pointer">
+              <input type="checkbox" data-drive-id="${escapeHtml(f.id)}" ${chk} class="neon-drive-chk rounded border-slate-600 bg-slate-800 text-cyan-500" />
+              <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-cyan-300">${tag}</span>
+              <span class="truncate text-slate-200">${escapeHtml(f.name)}</span>
+            </label>
+          `;
+        }).join('');
+      }
+
+      updateNeonMarkdownPreview();
+    }
+
+    function buildWarRoomMarkdown() {
+      const d = state.data;
+      const lines = [];
+      lines.push('# ⚡ CFD 啟富達個人投資戰情簡報（供 Gemini 4 Neon 深度討論）');
+      lines.push('> 產出時間：' + new Date().toLocaleString('zh-TW') + '｜資料基準：' + (d.generatedAt || '-'));
+      lines.push('');
+      lines.push('**請嚴格依據《CFD 啟富達》三冊憲法規則（改版美林時鐘、Top-Down 月週日大格局壓制小格局、850 EMA 半導體週期、60/260MA 3 日法則、頭底部 8 步曲）為我進行深度盤勢研判與操作策略推演：**');
+      lines.push('');
+
+      if (document.getElementById('chkIncludeMacro').checked) {
+        const mc = d.merrillClock || {};
+        lines.push('## 一、 改版美林時鐘與六大跨市場核心比值');
+        lines.push(`- **現行象限**：${mc.quadrant || '-'}（${mc.basis || '-'}）`);
+        lines.push(`- **超配**：${mc.overweight || '-'} ｜ **避開**：${mc.avoid || '-'}`);
+        (d.crossRatios || []).forEach(r => {
+          lines.push(`- **${r.name}**：${r.value}｜${r.light}（${r.benchmark}）— ${r.desc}`);
+        });
+        lines.push('');
+      }
+
+      if (document.getElementById('chkIncludeThesis').checked && d.activeThesis) {
+        const th = d.activeThesis;
+        lines.push('## 二、 現階段作戰總綱（02B_Active_Thesis）');
+        lines.push(`- **版本**：${th['版本時間'] || '-'}｜**位階**：${th['現行美林象限與大盤位階'] || '-'}`);
+        lines.push(`- **有效劇本**：${th['有效劇本（多／空核心路徑）'] || '-'}`);
+        lines.push(`- **最新轉折與風險紅線**：${th['最新觀點轉折與風險紅線'] || '-'}`);
+        lines.push(th['800 字作戰總綱全文'] || '');
+        lines.push('');
+      }
+
+      const chosen = (d.watchlist || []).filter(x => state.selectedNeonTickers.has(x['代碼 (Yahoo)']));
+      if (chosen.length > 0) {
+        lines.push('## 三、 選定追蹤標的 Top-Down 三週期量化快照（共 ' + chosen.length + ' 檔）');
+        chosen.forEach(t => {
+          lines.push(`### ${t['名稱']} (${t['代碼 (Yahoo)']}) — 收盤 ${t['最新收盤']} (${t['日漲跌幅(%)']}%)`);
+          lines.push(`- **三週期燈號**：月 ${t['月線燈號']} ｜ 週 ${t['週線燈號']} ｜ 日 ${t['日線燈號']}`);
+          lines.push(`- **Top-Down 總評**：${t['Top-Down 總評']}`);
+          lines.push(`- **週線三要點**：${t['週線中多／中空三要點']}`);
+          lines.push(`- **季線／年線法則**：${t['60MA 斜率與季線法則']} ｜ 年線：${t['260MA 年線 3 日保衛戰']}`);
+          if (t['850 EMA 週期線'] && t['850 EMA 週期線'] !== '—') lines.push(`- **850 EMA 週期線**：${t['850 EMA 週期線']}`);
+          lines.push(`- **動能與 8 步曲**：${t['日動能 (KD/RSI/MACD)']} ｜ ${t['日進階 (CCI/WR/ADX/布林)']} ｜ 底 ${t['底部 8 步曲']} / 頭 ${t['頭部 8 步曲']} ｜ ${t['費波南西時間轉折']}`);
+        });
+        lines.push('');
+      }
+
+      if (document.getElementById('chkIncludeTimeline').checked && (d.classTimeline || []).length > 0) {
+        lines.push('## 四、 近期課程結構化索引（近 10 堂）');
+        d.classTimeline.slice(0, 10).forEach(c => {
+          lines.push(`- **${c['課程日期']}** [${c['美林象限']}] ${c['課程標題 / 備註'] || ''}：波浪「${c['大盤波浪位階'] || '-'}」｜頸線目標「${c['關鍵頸線與目標價'] || '-'}」｜關注：${c['重點關注標的'] || '-'}`);
+        });
+        lines.push('');
+      }
+
+      if (document.getElementById('chkIncludeNews').checked && (d.dailyNews || []).length > 0) {
+        lines.push('## 五、 近期重要財經新聞與 FOMC 四維度');
+        d.dailyNews.slice(0, 10).forEach(n => {
+          lines.push(`- **${n['日期']}** [${n['WMA 傳導分類']}] ${n['新聞標題與摘要']}（降息門檻：${n['降息門檻判定'] || '-'}｜事件窗：${n['事件時間窗'] || '無'}）`);
+        });
+        lines.push('');
+      }
+
+      return lines.join('\n');
+    }
+
+    function updateNeonMarkdownPreview() {
+      document.getElementById('neonPreviewArea').value = buildWarRoomMarkdown();
+    }
+
+    function renderRulesList() {
+      const q = (document.getElementById('rulesSearchInput').value || '').trim().toLowerCase();
+      const rules = (state.data.rules || []).filter(r => {
+        if (!q) return true;
+        return ((r['主題名稱'] || '') + ' ' + (r['核心規則全文'] || '') + ' ' + (r['適用場景 / 關鍵字'] || '')).toLowerCase().includes(q);
+      });
+      document.getElementById('rulesListGrid').innerHTML = rules.map(r => `
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3.5 space-y-1.5 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-amber-300">${escapeHtml(r['規則編號'])}｜${escapeHtml(r['主題名稱'])}</span>
+            <span class="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">${escapeHtml(r['所屬冊別'])}</span>
+          </div>
+          <p class="text-slate-300 whitespace-pre-line leading-relaxed">${escapeHtml(r['核心規則全文'])}</p>
+        </div>
+      `).join('') || '<div class="text-xs text-slate-500">查無符合之憲法規則</div>';
+    }
+
+    // =========================================================================
+    // 8. 分頁 3（課後更新箱）& 分頁 4（新聞過濾器）渲染
+    // =========================================================================
+    function renderClassBoxSide() {
+      const th = state.data.activeThesis;
+      const card = document.getElementById('activeThesisCard');
+      document.getElementById('thesisTimeBadge').textContent = th ? (th['版本時間'] || '') : '-';
+      if (!th) {
+        card.innerHTML = '<div class="text-slate-500">尚無作戰總綱紀錄</div>';
+      } else {
+        card.innerHTML = `
+          <div><span class="text-slate-400">位階：</span><strong class="text-white">${escapeHtml(th['現行美林象限與大盤位階'])}</strong></div>
+          <div><span class="text-slate-400">有效劇本：</span>${escapeHtml(th['有效劇本（多／空核心路徑）'])}</div>
+          <div><span class="text-slate-400">轉折與紅線：</span><span class="text-amber-300">${escapeHtml(th['最新觀點轉折與風險紅線'])}</span></div>
+          <div class="rounded-lg bg-slate-950/90 border border-slate-800 p-2.5 whitespace-pre-line text-slate-200">${escapeHtml(th['800 字作戰總綱全文'])}</div>
+        `;
+      }
+
+      const tl = state.data.classTimeline || [];
+      const tlWrap = document.getElementById('timelineList');
+      if (tl.length === 0) {
+        tlWrap.innerHTML = '<div class="rounded-xl bg-slate-900/60 border border-slate-800 p-4 text-center text-slate-500">尚未新增課程紀錄，請由左側表單送出第一堂課筆記</div>';
+      } else {
+        tlWrap.innerHTML = tl.map(c => `
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-white">${escapeHtml(c['課程日期'])}｜${escapeHtml(c['課程標題 / 備註'] || '課堂筆記')}</span>
+              <span class="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] text-indigo-300">${escapeHtml(c['美林象限'])}</span>
+            </div>
+            <div class="text-slate-400">波浪：${escapeHtml(c['大盤波浪位階'] || '-')} ｜ 目標：${escapeHtml(c['關鍵頸線與目標價'] || '-')}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function updateFomcLivePreview() {
+      const vals = ['fomcEco', 'fomcJob', 'fomcInf', 'fomcFin'].map(id => document.getElementById(id).value);
+      const dd = vals.filter(v => v === '↓↓').length;
+      const d = vals.filter(v => v === '↓' || v === '↓↓').length;
+      const badge = document.getElementById('fomcLiveBadge');
+      if (dd >= 2 || d >= 3) {
+        badge.className = 'rounded-full px-2.5 py-0.5 text-[11px] font-bold pill-bear';
+        badge.textContent = '🔔 達成實質降息門檻';
+      } else {
+        badge.className = 'rounded-full px-2.5 py-0.5 text-[11px] font-bold pill-mute';
+        badge.textContent = '尚未達標 (↓:' + d + ' / ↓↓:' + dd + ')';
+      }
+    }
+
+    function renderNewsList() {
+      const cat = document.getElementById('newsFilterCat').value;
+      const items = (state.data.dailyNews || []).filter(n => cat === 'ALL' || n['WMA 傳導分類'] === cat);
+      const wrap = document.getElementById('newsListContainer');
+      if (items.length === 0) {
+        wrap.innerHTML = '<div class="rounded-xl bg-slate-900/60 border border-slate-800 p-6 text-center text-slate-500">尚無歸檔新聞，請從左側輸入第一筆重要財經新聞</div>';
+        return;
+      }
+      wrap.innerHTML = items.map(n => `
+        <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-slate-400">${escapeHtml(n['日期'])}</span>
+              <span class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">${escapeHtml(n['WMA 傳導分類'])}</span>
+              ${n['事件時間窗'] && n['事件時間窗'] !== '無' ? '<span class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-300">' + escapeHtml(n['事件時間窗']) + '</span>' : ''}
+            </div>
+            <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${getLightClass(n['降息門檻判定'])}">${escapeHtml(n['降息門檻判定'] || '未評分')}</span>
+          </div>
+          <div class="text-slate-200 leading-relaxed">${escapeHtml(n['新聞標題與摘要'])}</div>
+          <div class="text-[11px] text-slate-400">FOMC：經濟 ${escapeHtml(n['FOMC-經濟'])} ｜ 就業 ${escapeHtml(n['FOMC-就業'])} ｜ 物價 ${escapeHtml(n['FOMC-物價'])} ｜ 金融 ${escapeHtml(n['FOMC-金融條件'])}</div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 9. 事件監聽綁定與啟動初始化
+    // =========================================================================
+    function copyTextSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('✅ 已複製戰情 Markdown，可直接貼入 Gemini 4 Neon！', 'success')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('✅ 已複製戰情 Markdown！', 'success'); } catch (e) { showToast('複製失敗，請手動全選預覽框複製', 'error'); }
+      ta.remove();
+    }
+
+    function initEvents() {
+      // 分頁切換
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          state.activeTab = tab;
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+          document.getElementById('tab-' + tab).classList.remove('hidden');
+          document.querySelectorAll('.nav-tab').forEach(b => {
+            if (b.dataset.tab === tab) {
+              b.classList.add('tab-btn-active');
+              b.classList.remove('text-slate-300', 'bg-slate-900/80');
+            } else {
+              b.classList.remove('tab-btn-active');
+              b.classList.add('text-slate-300');
+            }
+          });
+        });
+      });
+
+      // 分類過濾 & 搜尋
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeCategory = btn.dataset.cat;
+          document.querySelectorAll('.cat-btn').forEach(b => {
+            b.className = 'cat-btn rounded-lg px-2.5 py-1 text-xs font-semibold ' + (b === btn ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:text-white');
+          });
+          renderWatchlist();
+        });
+      });
+      document.getElementById('watchlistSearch').addEventListener('input', e => {
+        state.searchQuery = e.target.value;
+        renderWatchlist();
+      });
+
+      // 點擊標的卡片展開 K 線 Modal
+      document.getElementById('watchlistGrid').addEventListener('click', e => {
+        const card = e.target.closest('.ticker-card');
+        if (card && card.dataset.symbol) openChartModal(card.dataset.symbol);
+      });
+
+      // K 線 Modal 週期切換與關閉
+      document.querySelectorAll('.tf-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          state.modalTf = btn.dataset.tf;
+          updateTfButtonsUI();
+          await renderModalCharts();
+        });
+      });
+      document.getElementById('btnCloseChartModal').addEventListener('click', () => {
+        document.getElementById('chartModal').classList.add('hidden');
+        document.getElementById('chartModal').classList.remove('flex');
+        destroyTvCharts();
+      });
+      document.getElementById('btnModalExportPng').addEventListener('click', () => {
+        if (state.modalSymbol) exportThreeTimeframePng(state.modalSymbol);
+      });
+
+      // Ai分析打包互動
+      document.getElementById('neonTickerChecks').addEventListener('change', e => {
+        if (e.target.classList.contains('neon-sym-chk')) {
+          const sym = e.target.dataset.neonSym;
+          if (e.target.checked) state.selectedNeonTickers.add(sym); else state.selectedNeonTickers.delete(sym);
+          updateNeonMarkdownPreview();
+        }
+      });
+      document.getElementById('neonDriveFileChecks').addEventListener('change', e => {
+        if (e.target.classList.contains('neon-drive-chk')) {
+          const id = e.target.dataset.driveId;
+          if (e.target.checked) state.selectedDriveFiles.add(id); else state.selectedDriveFiles.delete(id);
+        }
+      });
+      ['chkIncludeMacro', 'chkIncludeThesis', 'chkIncludeTimeline', 'chkIncludeNews'].forEach(id => {
+        document.getElementById(id).addEventListener('change', updateNeonMarkdownPreview);
+      });
+      document.getElementById('btnSelectCore').addEventListener('click', () => {
+        state.selectedNeonTickers = new Set(['^TWII', '^SOX', '^GSPC', '^TNX', 'DX-Y.NYB', 'BZ=F', 'GC=F']);
+        renderNeonPackager();
+      });
+      document.getElementById('btnSelectAllTickers').addEventListener('click', () => {
+        state.selectedNeonTickers = new Set((state.data.watchlist || []).map(x => x['代碼 (Yahoo)']));
+        renderNeonPackager();
+      });
+      document.getElementById('btnClearTickers').addEventListener('click', () => {
+        state.selectedNeonTickers.clear();
+        renderNeonPackager();
+      });
+      document.getElementById('btnCopyMarkdown').addEventListener('click', () => {
+        copyTextSafe(document.getElementById('neonPreviewArea').value);
+      });
+      document.getElementById('btnDownloadFullMd').addEventListener('click', async () => {
+        let content = document.getElementById('neonPreviewArea').value;
+        const driveIds = Array.from(state.selectedDriveFiles);
+        if (driveIds.length > 0 && state.gasUrl) {
+          showToast('正在從 Google Drive 合併 ' + driveIds.length + ' 份完整純文字知識檔...', 'info');
+          for (const fid of driveIds) {
+            try {
+              const fRes = await gasGet('drive_file', { fileId: fid });
+              content += '\n\n---\n# 📚 附件全文：' + fRes.name + '\n\n' + fRes.content;
+            } catch (err) {
+              showToast('讀取 Drive 檔案失敗：' + err.message, 'error');
+            }
+          }
+        }
+        const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'CFD_啟富達戰情包_' + new Date().toISOString().slice(0, 10) + '.md';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('✅ 已下載完整 .md 戰情包，可直接拖進 Gemini 4 Neon！', 'success');
+      });
+      document.getElementById('btnExportThreePng').addEventListener('click', () => {
+        const sym = document.getElementById('pngSymbolSelect').value;
+        if (sym) exportThreeTimeframePng(sym);
+      });
+      document.getElementById('rulesSearchInput').addEventListener('input', renderRulesList);
+
+      // 課後更新箱
+      document.getElementById('chkUpdateThesis').addEventListener('change', e => {
+        document.getElementById('thesisFieldsWrap').classList.toggle('hidden', !e.target.checked);
+      });
+      document.getElementById('classNoteForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const payload = {
+          action: 'append_class_note',
+          date: document.getElementById('clsDate').value,
+          quadrant: document.getElementById('clsQuadrant').value,
+          focusTickers: document.getElementById('clsTickers').value,
+          title: document.getElementById('clsTitle').value,
+          wavePosition: document.getElementById('clsWave').value,
+          macroTone: document.getElementById('clsMacroTone').value,
+          keyLevels: document.getElementById('clsKeyLevels').value,
+          chartNotes: document.getElementById('clsChartNotes').value,
+          fullNotes: document.getElementById('clsFullNotes').value,
+          updateThesis: document.getElementById('chkUpdateThesis').checked,
+          activeScenario: document.getElementById('thScenario').value,
+          verifiedCalls: document.getElementById('thVerified').value,
+          pivotRisks: document.getElementById('thRisks').value,
+          thesisFullText: document.getElementById('thFullText').value
+        };
+        const btn = document.getElementById('btnSubmitClass');
+        btn.disabled = true;
+        try {
+          const res = await gasPost(payload);
+          showToast('✅ ' + (res.message || '已成功接龍寫入 Drive！'), 'success');
+          document.getElementById('classNoteForm').reset();
+          document.getElementById('clsDate').value = new Date().toISOString().slice(0, 10);
+          document.getElementById('thesisFieldsWrap').classList.add('hidden');
+          await loadDashboardFromGas(true);
+        } catch (err) {
+          showToast('送出失敗：' + err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // 新聞過濾器
+      document.querySelectorAll('.fomc-sel').forEach(s => s.addEventListener('change', updateFomcLivePreview));
+      document.getElementById('newsFilterCat').addEventListener('change', renderNewsList);
+      document.getElementById('newsFilterForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const payload = {
+          action: 'add_news',
+          date: document.getElementById('newsDate').value,
+          summary: document.getElementById('newsSummary').value,
+          wmaCategory: document.getElementById('newsWma').value,
+          fomcEconomy: document.getElementById('fomcEco').value,
+          fomcJobs: document.getElementById('fomcJob').value,
+          fomcInflation: document.getElementById('fomcInf').value,
+          fomcFinancial: document.getElementById('fomcFin').value,
+          eventWindow: document.getElementById('newsEvent').value,
+          sourceUrl: document.getElementById('newsUrl').value
+        };
+        const btn = document.getElementById('btnSubmitNews');
+        btn.disabled = true;
+        try {
+          await gasPost(payload);
+          showToast('✅ 已成功寫入 04_Daily_News！', 'success');
+          document.getElementById('newsFilterForm').reset();
+          document.getElementById('newsDate').value = new Date().toISOString().slice(0, 10);
+          updateFomcLivePreview();
+          await loadDashboardFromGas(true);
+        } catch (err) {
+          showToast('寫入失敗：' + err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // 設定 Modal 與同步按鈕
+      const openSettings = () => {
+        document.getElementById('cfgGasUrl').value = state.gasUrl;
+        document.getElementById('cfgApiToken').value = state.apiToken;
+        document.getElementById('cfgGeminiKey').value = state.geminiKey;
+        document.getElementById('settingsModal').classList.remove('hidden');
+        document.getElementById('settingsModal').classList.add('flex');
+      };
+      const closeSettings = () => {
+        document.getElementById('settingsModal').classList.add('hidden');
+        document.getElementById('settingsModal').classList.remove('flex');
+      };
+      document.getElementById('btnOpenSettings').addEventListener('click', openSettings);
+      document.getElementById('btnBannerSetup').addEventListener('click', openSettings);
+      document.getElementById('btnCloseSettings').addEventListener('click', closeSettings);
+
+      document.getElementById('btnSaveSettings').addEventListener('click', async () => {
+        state.gasUrl = document.getElementById('cfgGasUrl').value.trim();
+        state.apiToken = document.getElementById('cfgApiToken').value.trim();
+        state.geminiKey = document.getElementById('cfgGeminiKey').value.trim();
+        safeStorageSet('cfd_gas_url', state.gasUrl);
+        safeStorageSet('cfd_api_token', state.apiToken);
+        safeStorageSet('cfd_gemini_key', state.geminiKey);
+        closeSettings();
+        if (state.gasUrl) {
+          await loadDashboardFromGas(false);
+        } else {
+          state.data = JSON.parse(JSON.stringify(SNAPSHOT_DATA));
+          renderAll();
+        }
+      });
+
+      document.getElementById('btnResetDemo').addEventListener('click', () => {
+        state.gasUrl = '';
+        safeStorageSet('cfd_gas_url', '');
+        state.data = JSON.parse(JSON.stringify(SNAPSHOT_DATA));
+        closeSettings();
+        renderAll();
+        showToast('已切換回 2026-12-11 範例快照模式', 'info');
+      });
+
+      document.getElementById('btnRefreshMarket').addEventListener('click', async () => {
+        if (!state.gasUrl) { openSettings(); return; }
+        await loadDashboardFromGas(false);
+      });
+
+      document.getElementById('btnTriggerGasRefresh').addEventListener('click', async () => {
+        const urlInput = document.getElementById('cfgGasUrl').value.trim();
+        if (!urlInput) { showToast('請先填入 GAS /exec 網址', 'error'); return; }
+        state.gasUrl = urlInput;
+        safeStorageSet('cfd_gas_url', state.gasUrl);
+        showToast('已通知 GAS 重新抓取 21 檔三週期行情（約需 20 秒）...', 'info');
+        try {
+          await gasGet('refresh');
+          await loadDashboardFromGas(false);
+          closeSettings();
+        } catch (err) {
+          showToast('更新失敗：' + err.message, 'error');
+        }
+      });
+    }
+
+    // 啟動
+    window.addEventListener('DOMContentLoaded', () => {
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('clsDate').value = today;
+      document.getElementById('newsDate').value = today;
+
+      state.gasUrl = safeStorageGet('cfd_gas_url', '');
+      state.apiToken = safeStorageGet('cfd_api_token', '');
+      state.geminiKey = safeStorageGet('cfd_gemini_key', '');
+
+      initEvents();
+      renderAll();
+      if (state.gasUrl) loadDashboardFromGas(true);
+    });
+  </script>
+</body>
+</html>
