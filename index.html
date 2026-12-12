@@ -120,12 +120,57 @@
 
     <!-- ==================== 分頁 1：戰場雷達 ==================== -->
     <section id="tab-radar" class="tab-panel space-y-6">
+      <!-- 🧭 啟富達核心總圖：景氣 全球股/債/匯投資邏輯架構（即時數據連動版） -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4 border-indigo-500/35">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-lg bg-indigo-600/25 border border-indigo-400/40 px-2.5 py-1 text-xs font-extrabold text-indigo-200">🧭 景氣：全球股／債／匯投資邏輯架構</span>
+            <button type="button" data-guide="section:master_map" class="guide-link inline-flex items-center gap-1 rounded-full bg-indigo-500/15 hover:bg-indigo-500/30 border border-indigo-400/35 px-2.5 py-0.5 text-[10px] font-semibold text-indigo-200 transition">ⓘ 說明與現況</button>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] font-bold text-slate-300">
+            <span class="rounded bg-slate-800 px-2 py-0.5 text-cyan-300">總經</span>
+            <span class="text-slate-500">➔</span>
+            <span class="rounded bg-slate-800 px-2 py-0.5 text-amber-300">個經</span>
+            <span class="text-slate-500">➔</span>
+            <span class="rounded bg-slate-800 px-2 py-0.5 text-emerald-300">股／債／匯</span>
+          </div>
+        </div>
+
+        <!-- 總圖核心傳導鏈（左：美國經濟與利率 → 右：股/債/匯三市場） -->
+        <div id="masterLogicMapBody" class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch text-xs"></div>
+
+        <!-- 底部：1. 數據分類 ｜ 2. 每月時序（月初 ─ 月中 ─ 月底） -->
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span class="font-bold text-slate-300">📅 總經數據每月時序軸（月初 ── 月中 ── 月底）</span>
+            <span class="text-slate-500">點擊上方任一節點可看即時現況或直達對應市場分類</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+            <div class="rounded-lg bg-slate-900/90 border border-slate-800 px-3 py-2">
+              <div class="font-bold text-cyan-300 mb-0.5">月初（1～10日）</div>
+              <div class="text-slate-400">美國 ISM 製造業 PMI、非農就業、失業率、工資年增率</div>
+            </div>
+            <div class="rounded-lg bg-slate-900/90 border border-slate-800 px-3 py-2">
+              <div class="font-bold text-amber-300 mb-0.5">月中（11～20日）</div>
+              <div class="text-slate-400">美國 CPI / PPI 通膨、FOMC 利率決議、零售銷售</div>
+            </div>
+            <div class="rounded-lg bg-slate-900/90 border border-slate-800 px-3 py-2">
+              <div class="font-bold text-indigo-300 mb-0.5">月底（21～31日）</div>
+              <div class="text-slate-400">美國 PCE 物價、GDP 數據、台灣 M1B-M2 資金剪刀差</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 改版美林時鐘＋低頻總經 -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">改版美林時鐘羅盤</span>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">改版美林時鐘羅盤</span>
+                <button type="button" data-guide="section:merrill" class="guide-link inline-flex items-center gap-1 rounded-full bg-indigo-500/15 hover:bg-indigo-500/30 border border-indigo-400/35 px-2 py-0.5 text-[10px] font-semibold text-indigo-200 transition">ⓘ 說明與現況</button>
+              </div>
               <span id="clockBasis" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] text-slate-300">PMI:↑ / CPI:↓</span>
             </div>
             <div class="mt-3 flex items-baseline gap-3">
@@ -147,10 +192,11 @@
 
         <!-- 低頻總經面板 6 指標 -->
         <div class="lg:col-span-7 glass-card rounded-2xl p-5">
-          <div class="flex items-center justify-between mb-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div class="flex items-center gap-2">
               <i data-lucide="gauge" class="h-4 w-4 text-cyan-400"></i>
               <h2 class="text-sm font-bold text-white">低頻總經面板（05_Macro_Panel）</h2>
+              <button type="button" data-guide="section:macro" class="guide-link inline-flex items-center gap-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-400/35 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 transition">ⓘ 說明與現況</button>
             </div>
             <span class="text-[11px] text-slate-400">每月手動更新 1 次</span>
           </div>
@@ -160,10 +206,11 @@
 
       <!-- 六大跨市場核心比值預警 -->
       <div class="space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <i data-lucide="activity" class="h-4 w-4 text-indigo-400"></i>
             <h2 class="text-sm font-bold text-white">六大跨市場核心比值與預警燈號</h2>
+            <button type="button" data-guide="section:ratios" class="guide-link inline-flex items-center gap-1 rounded-full bg-indigo-500/15 hover:bg-indigo-500/30 border border-indigo-400/35 px-2 py-0.5 text-[10px] font-semibold text-indigo-200 transition">ⓘ 說明與現況</button>
           </div>
           <span class="text-[11px] text-slate-400">GAS 每日自動運算</span>
         </div>
@@ -173,18 +220,20 @@
       <!-- 追蹤標的 [月][週][日] 三燈並排雷達 -->
       <div class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <i data-lucide="layers" class="h-4 w-4 text-emerald-400"></i>
             <h2 class="text-sm font-bold text-white">Top-Down 多週期看盤雷達</h2>
             <span id="watchlistCountBadge" class="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">0 檔</span>
+            <button type="button" data-guide="section:radar" class="guide-link inline-flex items-center gap-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/35 px-2 py-0.5 text-[10px] font-semibold text-emerald-200 transition">ⓘ 說明與現況</button>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <div id="catFilterBar" class="flex flex-wrap items-center gap-1">
-              <button data-cat="ALL" class="cat-btn rounded-lg bg-indigo-600 text-white px-2.5 py-1 text-xs font-semibold">全部</button>
-              <button data-cat="股市" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">股市</button>
-              <button data-cat="利率與風險" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">利率與風險</button>
-              <button data-cat="匯率與商品" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">匯率與商品</button>
-              <button data-cat="自選台股ETF" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">自選台股ETF</button>
+              <button data-cat="ALL" class="cat-btn rounded-lg bg-indigo-600 text-white px-2.5 py-1 text-xs font-semibold">全部分組</button>
+              <button data-cat="1. 殖利率和美元" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">1. 殖利率和美元</button>
+              <button data-cat="2. 匯市" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">2. 匯市</button>
+              <button data-cat="3. 股市" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">3. 股市</button>
+              <button data-cat="4. 大宗商品" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">4. 大宗商品</button>
+              <button data-cat="5. 其他（關注標的）" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">5. 其他</button>
             </div>
             <div class="relative">
               <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400"></i>
@@ -192,7 +241,7 @@
             </div>
           </div>
         </div>
-        <div id="watchlistGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        <div id="watchlistGrid" class="space-y-5"></div>
       </div>
     </section>
 
@@ -447,14 +496,13 @@
               <input id="newsDate" type="date" required class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100" />
             </div>
             <div>
-              <label class="block text-slate-400 mb-1">WMA 傳導分類（AI 自動選）</label>
+              <label class="block text-slate-400 mb-1">老師五大分類（AI 自動選）</label>
               <select id="newsWma" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100">
-                <option value="利率/央行">利率/央行</option>
-                <option value="通膨/能源">通膨/能源</option>
-                <option value="景氣/PMI">景氣/PMI</option>
-                <option value="信用/流動性">信用/流動性</option>
-                <option value="匯率/地緣">匯率/地緣</option>
-                <option value="產業/半導體">產業/半導體</option>
+                <option value="1. 殖利率和美元">1. 殖利率和美元</option>
+                <option value="2. 匯市">2. 匯市</option>
+                <option value="3. 股市">3. 股市</option>
+                <option value="4. 大宗商品">4. 大宗商品</option>
+                <option value="5. 其他（關注標的）">5. 其他（關注標的）</option>
               </select>
             </div>
           </div>
@@ -525,7 +573,7 @@
         <!-- 右側新聞紀錄清單（直接依六大 WMA 傳導鏈自動分組） -->
         <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-white">📰 近期歸檔新聞（自動依六大類分組）</h3>
+            <h3 class="text-sm font-bold text-white">📰 近期歸檔新聞（依老師五大分類自動分組）</h3>
             <span id="newsTotalBadge" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] text-slate-300">0 則</span>
           </div>
           <div id="newsCatPills" class="flex flex-wrap gap-1.5 text-[11px]"></div>
@@ -636,6 +684,42 @@
           <button id="btnTriggerGasRefresh" class="rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 px-3 py-2 text-xs font-semibold text-emerald-200 transition">強制重抓行情</button>
           <button id="btnSaveSettings" class="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-bold text-white shadow-md shadow-indigo-600/25 transition">儲存並連線</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 📘 區塊說明與即時現況 Modal ==================== -->
+  <div id="guideModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3">
+    <div class="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+        <div>
+          <span id="guideTag" class="inline-block rounded-full bg-indigo-500/20 border border-indigo-400/30 px-2.5 py-0.5 text-[10px] font-bold text-indigo-300 mb-1">啟富達工具書定義</span>
+          <h3 id="guideTitle" class="text-base sm:text-lg font-extrabold text-white">指標說明</h3>
+        </div>
+        <button type="button" id="btnCloseGuideModal" class="rounded-lg bg-slate-800 hover:bg-slate-700 p-1.5 text-slate-300 hover:text-white transition" aria-label="關閉">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs leading-relaxed">
+        <div class="rounded-xl bg-indigo-500/10 border border-indigo-500/30 p-3.5 space-y-1.5">
+          <div class="font-bold text-indigo-300 flex items-center gap-1.5">📘 工具書／講義定義</div>
+          <div id="guideDef" class="text-slate-200 whitespace-pre-line"></div>
+        </div>
+
+        <div class="rounded-xl bg-cyan-500/10 border border-cyan-500/30 p-3.5 space-y-1.5">
+          <div class="font-bold text-cyan-300 flex items-center gap-1.5">💬 白話文說明（這個區塊在做什麼？）</div>
+          <div id="guidePlain" class="text-slate-200 whitespace-pre-line"></div>
+        </div>
+
+        <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/35 p-3.5 space-y-1.5">
+          <div class="font-bold text-emerald-300 flex items-center gap-1.5">📊 根據目前即時數據的現況判讀</div>
+          <div id="guideLive" class="text-slate-100 whitespace-pre-line"></div>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button type="button" id="btnGuideOk" class="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-bold text-white transition">了解了</button>
       </div>
     </div>
   </div>
@@ -836,6 +920,181 @@
     }
 
     // =========================================================================
+    // 4.5 啟富達工具書定義 ＋ 白話文 ＋ 即時數據現況引擎
+    // =========================================================================
+    function buildGuideContent(guideKey) {
+      const d = state.data || {};
+      const mc = d.merrillClock || {};
+      const macros = d.macroIndicators || [];
+      const ratios = d.crossRatios || [];
+      const list = d.watchlist || [];
+
+      if (guideKey === 'section:master_map') {
+        const findT = (sym) => list.find(x => x['代碼 (Yahoo)'] === sym) || {};
+        const oil = findT('BZ=F'), tnx = findT('^TNX'), dxy = findT('DX-Y.NYB'), twii = findT('^TWII'), gspc = findT('^GSPC');
+        const cpi = macros.find(m => String(m.name || '').includes('CPI')) || {};
+        const pmi = macros.find(m => String(m.name || '').includes('PMI')) || {};
+        return {
+          tag: '啟富達核心總圖｜全球股債匯投資邏輯架構',
+          title: '景氣：全球股／債／匯投資邏輯架構',
+          def: '啟富達最核心的 Top-Down 思考總圖：\n• 主軸順序：總經 ➔ 個經 ➔ 股／債／匯\n• 美國經濟與利率傳導鏈：(4) 油價 ➔ (2) 通膨 ➔ (3) 利率，加上 (1) GDP = C + G + I + (5)(X-M) 共同牽動利率方向。\n• 利率向三大市場發散：\n  1. 股：美股與全球股市成正相關\n  2. 債：利率與債券價格成負相關\n  3. 匯：美金與各國貨幣成反比\n• 並搭配「數據分類」與「每月時序（月初／月中／月底）」追蹤最新數據。',
+          plain: '這張圖就是你的「看盤總開關」：先看油價跟經濟（GDP/PMI）有沒有推升通膨，通膨會決定利率往上還是往下，最後利率就會像水龍頭一樣同時影響股市、債市跟匯率。照這個順序往下看，就不會被單一新聞牽著鼻子走。',
+          live: `目前整條傳導鏈的即時現況：\n• (4) 油價（布蘭特原油）：${oil['最新收盤'] || '-'}（日 ${oil['日線燈號'] || '-'} / 週 ${oil['週線燈號'] || '-'}）\n• (2) 通膨（美國 CPI）：${cpi.value || '-'} ${cpi.direction || ''}（${cpi.note || '-'}）\n• (1) 景氣（美國 PMI）：${pmi.value || '-'} ${pmi.direction || ''}\n• (3) 利率（美債 10Y）：${tnx['最新收盤'] || '-'}%（週 ${tnx['週線燈號'] || '-'}）｜美元 DXY：${dxy['最新收盤'] || '-'}（月週日 ${dxy['月線燈號'] || ''}${dxy['週線燈號'] || ''}${dxy['日線燈號'] || ''}）\n• 傳導至市場：美股 S&P500（${gspc['週線燈號'] || '-'}）／台股（${twii['週線燈號'] || '-'}），目前美林象限【${mc.quadrant || '-'}】，但短中期技術面仍須留意美元強勢帶來的壓力。`
+        };
+      }
+
+      if (guideKey === 'section:merrill') {
+        return {
+          tag: 'Part 1 總經框架｜P1-01 核心羅盤',
+          title: '改版美林時鐘羅盤',
+          def: '《CFD 啟富達》以「美國 ISM 製造業 PMI (MA12)」衡量經濟增長動能、以「美國 CPI 同比 (MA12)」衡量通膨壓力，將景氣循環分為四大象限：\n• 再通脹（PMI↓ / CPI↓）：超配美債、成長股、黃金\n• 復甦（PMI↑ / CPI↓）：低利率＋業績修復（戴維斯雙擊），超配股票、原油、金屬\n• 過熱（PMI↑ / CPI↑）：超配大宗商品、股票\n• 滯漲（PMI↓ / CPI↑）：經濟下行但通膨黏著，現金為王或空倉避險。',
+          plain: '這就是投資世界的「季節指南針」。就像出門要先看現在是春夏秋冬哪一季才決定穿什麼衣服，看盤前先看美林時鐘，才知道大資金順風吹往股票、債券、商品還是現金，避免逆著大景氣方向硬做。',
+          live: `目前羅盤定位在【${mc.quadrant || '待確認'}】象限（依據：${mc.basis || '-'}）。\n• 核心邏輯：${mc.logic || '-'}\n• 順風超配：${mc.overweight || '-'}\n• 建議避開／低配：${mc.avoid || '-'}\n⚠️ 操作提醒：總經象限代表「大方向配置」，實際進場時機仍須對照下方「Top-Down 多週期看盤雷達」，若月週日技術面仍在空頭共振，不可只看總經就盲目接刀。`
+        };
+      }
+
+      if (guideKey === 'section:macro') {
+        const redCount = macros.filter(m => String(m.note || '').includes('🔴')).length;
+        const yelCount = macros.filter(m => String(m.note || '').includes('🟡')).length;
+        const grnCount = macros.filter(m => String(m.note || '').includes('🟢')).length;
+        const alerts = macros.filter(m => String(m.note || '').includes('🔴') || String(m.note || '').includes('🟡')).map(m => `• ${m.name}：${m.value} ${m.direction}（${m.note}）`);
+        return {
+          tag: 'Part 1 總經框架｜每月低頻校準',
+          title: '低頻總經面板（05_Macro_Panel）',
+          def: '整合美國景氣（ISM PMI）、通膨（CPI）、就業（失業率與續請失業金）、工資（私人部門工資年增率）及台灣專屬資金與估值指標（M1B-M2 剪刀差、台股 PB 分位數），作為改版美林時鐘與中長線風險評估的底層依據。',
+          plain: '這 6 個指標就像是總體經濟的「年度健檢報告」。它們不會每天劇烈跳動，每個月只需更新 1 次，用來幫我們判斷經濟是不是真的轉好、通膨有沒有退燒、以及台股現在是便宜還是太貴。',
+          live: `目前 6 項低頻指標分布：🟢 偏正向 ${grnCount} 項、🟡 警戒 ${yelCount} 項、🔴 紅燈 ${redCount} 項。\n${alerts.length ? '目前需特別留意的警戒／紅燈項目：\n' + alerts.join('\n') : '目前 6 項低頻總經指標皆處於相對穩健區間。'}`
+        };
+      }
+
+      if (guideKey === 'section:ratios') {
+        const reds = ratios.filter(r => String(r.light || '').includes('🔴') || String(r.light || '').includes('🚨'));
+        const yels = ratios.filter(r => String(r.light || '').includes('🟡') || String(r.light || '').includes('⚠️'));
+        const lines = ratios.map(r => `• ${r.name}：${r.value}（${r.light}）`);
+        return {
+          tag: 'Part 1 & 2 跨市場聯動預警',
+          title: '六大跨市場核心比值與預警燈號',
+          def: '《CFD 啟富達》強調不能只看單一股市，必須透過股、債、匯、商品之間的比值與年增率（銅金比、金銀比 Z-Score、DXY YoY +10% 危機紅線、美元原油共振、科技股擁擠度、10Y-2Y 美債利差）提早偵測系統性風險與資金流向轉折。',
+          plain: '股市有時候會騙人，但債市、匯率和大宗商品合在一起看很難作假。這 6 個燈號就是每天自動幫你把關的「火災警報器」，用來提早發現美元流動性緊縮、經濟衰退或科技股過熱。',
+          live: `目前 6 大跨市場燈號中，🔴 紅燈 ${reds.length} 項、🟡 警戒 ${yels.length} 項。\n現況總覽：\n${lines.join('\n')}`
+        };
+      }
+
+      if (guideKey === 'section:radar') {
+        const bull = list.filter(x => String(x['Top-Down 總評'] || '').includes('🟢')).length;
+        const bear = list.filter(x => String(x['Top-Down 總評'] || '').includes('🔴') || String(x['Top-Down 總評'] || '').includes('⚠️')).length;
+        const neu = list.length - bull - bear;
+        const bearNames = list.filter(x => String(x['Top-Down 總評'] || '').includes('🔴')).slice(0, 6).map(x => x['名稱']).join('、');
+        return {
+          tag: 'Part 3 技術進退｜P3-01 Top-Down 鐵律',
+          title: 'Top-Down 多週期看盤雷達',
+          def: '啟富達技術分析第一鐵律「由大看小」：先看月線大格局（5M/10M/20M/60M）→ 再看週線中趨勢（中多／中空三要點：10W、週KD、週MACD）→ 最後看日線進退點（60MA 季線法則、260MA 年線 3 日保衛戰、850 EMA 半導體 3.5 年週期、頭底部 8 步曲）。月週線空頭時，日線買訊一律定調為空頭反彈。',
+          plain: '這區把全球 17 檔核心指標加上你的自選台股全部排開，用「月／週／日」三顆紅黃綠燈讓你 3 秒看出趨勢有沒有站同一邊。點任一張卡片就能看互動 K 線圖，點卡片上的「ⓘ 說明與現況」則會直接白話翻譯那檔現在該怎麼處理。',
+          live: `目前追蹤共 ${list.length} 檔標的：\n• 🟢 多頭共振：${bull} 檔\n• 🟡 週期分歧整理：${neu} 檔\n• 🔴 偏空／警戒：${bear} 檔${bearNames ? '（包含：' + bearNames + ' 等）' : ''}\n👉 整體判讀：${bear > list.length / 2 ? '目前多數核心市場處於偏空或防守格局，操作以嚴控持股、忌盲目接刀為原則。' : (bull > list.length / 2 ? '多數市場呈現多頭順風，可沿 20MA／週線 10W 順勢操作。' : '目前各市場走勢分歧，建議只挑選月週日共振偏多的強勢標的，弱勢股逢反彈減碼。')}`
+        };
+      }
+
+      if (guideKey.startsWith('macro:')) {
+        const idx = parseInt(guideKey.split(':')[1], 10);
+        const m = macros[idx];
+        if (!m) return null;
+        const name = String(m.name || '');
+        let def = '《CFD 啟富達》Part 1 總經框架之核心低頻總經監測指標，用於校準景氣循環與中長期資金水位。';
+        let plain = '用來觀察總體經濟基本面與資金環境的長期趨勢，每月更新一次即可掌握大方向。';
+        if (name.includes('PMI')) {
+          def = '以美國 ISM 製造業採購經理人指數之 12 個月移動平均（MA12）衡量經濟增長方向；50 為榮枯線，方向向上代表景氣修復或擴張，向下代表收縮，是「改版美林時鐘」的橫軸依據。';
+          plain = '代表美國工廠老闆們對未來景氣的信心指數。只要趨勢持續往上走（↑），代表製造業訂單正在回溫，對股市與原物料較有利。';
+        } else if (name.includes('CPI')) {
+          def = '以美國消費者物價指數年增率之 12 個月移動平均（MA12）衡量通膨趨勢，是「改版美林時鐘」的縱軸依據；CPI 向下代表通膨緩解，有助聯準會維持寬鬆或降息空間。';
+          plain = '就是大家最有感的「物價漲幅」。物價漲勢趨緩（↓），央行就不用急著升息壓市場，股市和債市壓力都會小很多。';
+        } else if (name.includes('失業')) {
+          def = '追蹤美國失業率與初領／續請失業金人數，作為判斷就業市場是否實質惡化、以及聯準會 FOMC 降息四維度中「就業市場」的核心依據。';
+          plain = '看美國找工作的人多不多、被裁員的人有沒有突然暴增。就業穩健代表經濟還沒衰退，但若失業人數急升，往往是景氣轉折警訊。';
+        } else if (name.includes('工資')) {
+          def = '追蹤美國私人部門工資年增率；歷史經驗顯示工資年增率見頂急降常對應經濟步入衰退前緣，亦影響核心通膨黏著度。';
+          plain = '看美國上班族加薪速度快不快。加薪太快會讓通膨壓不下來，加薪突然熄火則代表企業開始縮手，容易引發衰退疑慮。';
+        } else if (name.includes('M1B')) {
+          def = '台灣貨幣供給 M1B 年增率減去 M2 年增率之剪刀差；M1B 代表活期資金動能，M1B-M2 下行或轉負代表市場活水偏緊，須待剪刀差翻正才有利台股長多資金行情。';
+          plain = '看台灣股市裡的「活錢」多不多。剪刀差是負數代表資金比較緊、大家把錢放定存不急著衝進股市，大盤上漲會比較吃力。';
+        } else if (name.includes('PB')) {
+          def = '《CFD 啟富達》P1-05 台股專屬規則：當台股大盤股價淨值比（PB）處於歷史 70% 以上高分位，且搭配 M1B-M2 資金動能下行時，未來 2 年預期報酬趨近於 0，須嚴防估值修正。';
+          plain = '衡量台股現在整體「貴不貴」的溫度計（0% 最便宜、100% 最貴）。超過 70% 代表台股已經在高檔區，這時若資金又偏緊，追高風險會大幅拉高。';
+        }
+        return {
+          tag: '低頻總經面板｜單項解讀',
+          title: m.name,
+          def,
+          plain,
+          live: `目前最新數值：${m.value}（趨勢：${m.direction}｜前值：${m.prev || '-'}｜更新：${m.updated || '-'}）。\n系統狀態判讀：${m.note || '-'}`
+        };
+      }
+
+      if (guideKey.startsWith('ratio:')) {
+        const idx = parseInt(guideKey.split(':')[1], 10);
+        const r = ratios[idx];
+        if (!r) return null;
+        const name = String(r.name || '');
+        let def = '《CFD 啟富達》跨市場核心比值監控指標，透過不同資產間的相對強弱提早偵測景氣與風險轉折。';
+        let plain = '透過兩個市場的比值變化，提前看出大資金正在追逐風險還是躲進避風港。';
+        if (name.includes('銅金比')) {
+          def = '銅期貨（HG=F）除以黃金期貨（GC=F）×1000。因銅代表工業景氣、黃金代表避險與通膨，兩者相除可剔除美元匯率干擾，與全球製造業 PMI 及美國 10 年期公債殖利率高度同步。';
+          plain = '「銅博士」代表經濟好不好，「黃金」代表市場怕不怕。銅比黃金強（比值往上）代表大家看好經濟；比值往下代表市場轉趨保守避險。';
+        } else if (name.includes('金銀比')) {
+          def = '黃金期貨除以白銀期貨，並計算近 2 年 Z-Score（標準差倍數）。當 Z-Score 突破 ±2SD 極端值時，代表避險極端恐慌或貴金屬嚴重失衡，常伴隨重要轉折點。';
+          plain = '衡量市場恐慌程度與白銀是否被嚴重低估。通常落在中間常態區間代表市場正常；一旦衝破 +2 倍標準差，往往是市場極度恐慌的時候。';
+        } else if (name.includes('美元指數年增率')) {
+          def = '《CFD 啟富達》P2-04 鐵律：計算美元指數（DXY）相較 252 個交易日前的年增率（YoY）。一旦突破 +10% 系統性危機紅線，代表全球美元流動性急遽收緊，歷史上高度對應全球或新興市場金融危機。';
+          plain = '美元是全世界的借錢貨幣。如果美元一年內暴漲超過 10%，代表全世界的錢都在往美國回流、資金變得很乾，股市和新興市場很容易出大事。';
+        } else if (name.includes('美元與原油')) {
+          def = '監測美元指數（DXY 20MA）與布蘭特原油（BZ=F 20MA）是否「同步走強」。正常情況兩者呈反向關係；若出現罕見的雙雙走強共振，代表「強美元吸金＋高油價推升通膨」雙重絞殺，對股市殺傷力極大。';
+          plain = '平常美元漲、油價會跌；如果兩個人居然同時大漲，代表市場一邊缺錢、一邊又面臨通膨壓力，對股市是最不友善的組合。';
+        } else if (name.includes('科技股擁擠度')) {
+          def = '計算納斯達克／道瓊（IXIC/DJI）與費半／道瓊（SOX/DJI）相對強弱比值，對照《CFD 啟富達》2000 年科網泡沫三階段復盤，用來監控資金是否過度抱團科技股、面臨高位反轉風險。';
+          plain = '看市場資金是不是全部擠在科技股與半導體裡。比值衝到歷史極高檔時，代表車上太擠了，一旦風向轉變，科技股的回檔力道會比傳產股猛烈很多。';
+        } else if (name.includes('美債長短利差')) {
+          def = '美國 10 年期公債殖利率減去 2 年期公債殖利率（10Y - 2Y）。利差負值（倒掛）代表經濟衰退預警；而歷史上「由深度倒掛急遽翻正」的瞬間，往往對應實體經濟衰退正式來臨的臨界點。';
+          plain = '正常來說借 10 年的利息應該比借 2 年高（正利差）。如果變成負數（倒掛）代表大家擔心未來景氣；而當它從負數快速翻正時，更要提高警覺防範衰退落地。';
+        }
+        return {
+          tag: '六大跨市場預警｜單項解讀',
+          title: r.name,
+          def,
+          plain,
+          live: `目前數值：${r.value}｜狀態燈號：${r.light}\n參考基準：${r.benchmark || '-'}\n即時判讀：${r.desc || '-'}`
+        };
+      }
+
+      if (guideKey.startsWith('ticker:')) {
+        const sym = guideKey.slice('ticker:'.length);
+        const t = list.find(x => x['代碼 (Yahoo)'] === sym);
+        if (!t) return null;
+        const has850 = t['850 EMA 週期線'] && t['850 EMA 週期線'] !== '—';
+        return {
+          tag: `${t['類別'] || '標的'}｜Top-Down 即時白話解讀`,
+          title: `${t['名稱']} (${sym})`,
+          def: '依《CFD 啟富達》Top-Down 多週期架構判讀：\n1. 月線定大格局（長線多空）\n2. 週線看中趨勢（站上/跌破 10W、週KD、週MACD 三要點）\n3. 日線看 60MA 季線斜率與 3 日法則、260MA 年線 3 日保衛戰、以及頭底部領先 8 步曲計分' + (has850 ? '（台股與費半加看 850 EMA 3.5 年半導體週期線：站上 850 但未站回 260 一律定調為反彈非反轉）。' : '。'),
+          plain: '不用自己死背一堆均線數字，直接看三顆燈有沒有同方向：三顆都偏綠代表大中小趨勢一起往上最順風；只要月線或週線亮紅燈，日線就算短線反彈也先當「逃命／減碼點」看待，不要輕易接刀。',
+          live: `最新收盤：${t['最新收盤']}（日漲跌：${t['日漲跌幅(%)']}%）\n• 三週期燈號：月 ${t['月線燈號']} ｜ 週 ${t['週線燈號']} ｜ 日 ${t['日線燈號']}\n• Top-Down 總評：${t['Top-Down 總評']}\n• 週線三要點：${t['週線中多／中空三要點']}\n• 季線法則：${t['60MA 斜率與季線法則']}\n• 年線保衛戰：${t['260MA 年線 3 日保衛戰']}${has850 ? '\n• 850 EMA 週期線：' + t['850 EMA 週期線'] : ''}\n• 頭底部 8 步曲：底部 ${t['底部 8 步曲'] || '-'} ｜ 頭部 ${t['頭部 8 步曲'] || '-'}\n• 費波南西時間窗：${t['費波南西時間轉折'] || '-'}`
+        };
+      }
+      return null;
+    }
+
+    function openGuideModal(guideKey) {
+      const info = buildGuideContent(guideKey);
+      if (!info) return;
+      document.getElementById('guideTag').textContent = info.tag;
+      document.getElementById('guideTitle').textContent = info.title;
+      document.getElementById('guideDef').textContent = info.def;
+      document.getElementById('guidePlain').textContent = info.plain;
+      document.getElementById('guideLive').textContent = info.live;
+      const modal = document.getElementById('guideModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
     // 5. 全畫面渲染引擎
     // =========================================================================
     function renderAll() {
@@ -854,6 +1113,7 @@
       const syncTime = state.data.generatedAt ? String(state.data.generatedAt).replace('T', ' ').slice(0, 16) : '-';
       document.getElementById('lastSyncLabel').textContent = '更新：' + syncTime;
 
+      renderMasterLogicMap();
       renderMerrillAndMacro();
       renderCrossRatios();
       renderWatchlist();
@@ -862,6 +1122,132 @@
       renderClassBoxSide();
       renderNewsList();
       if (window.lucide) lucide.createIcons();
+    }
+
+    const TEACHER_CATS = [
+      { key: '1. 殖利率和美元', icon: '💵', desc: '美債 10Y / 2Y、美元指數 DXY、VIX、高收益債 HYG' },
+      { key: '2. 匯市', icon: '💱', desc: '美元兌台幣、美元兌日圓（美金與各國貨幣成反比）' },
+      { key: '3. 股市', icon: '📈', desc: '台股加權、費半、S&P500、道瓊、納斯達克（美股與全球股市成正相關）' },
+      { key: '4. 大宗商品', icon: '🛢️', desc: '布蘭特原油、黃金、白銀、銅、CRB 商品代理' },
+      { key: '5. 其他（關注標的）', icon: '⭐', desc: '目前關注的個股、台股 ETF 或其他自選投資商品' }
+    ];
+
+    function mapTickerToTeacherCat(item) {
+      const sym = String(item['代碼 (Yahoo)'] || '').toUpperCase();
+      const rawCat = String(item['類別'] || '');
+      if (['^TNX', '2YY=F', 'DX-Y.NYB', '^VIX', 'HYG'].includes(sym)) return '1. 殖利率和美元';
+      if (['TWD=X', 'JPY=X'].includes(sym) || sym.endsWith('=X')) return '2. 匯市';
+      if (['^TWII', '^SOX', '^GSPC', '^DJI', '^IXIC'].includes(sym) || rawCat === '股市') return '3. 股市';
+      if (['BZ=F', 'CL=F', 'GC=F', 'SI=F', 'HG=F', 'DBC'].includes(sym) || sym.endsWith('=F')) return '4. 大宗商品';
+      return '5. 其他（關注標的）';
+    }
+
+    function mapNewsToTeacherCat(rawCat) {
+      const s = String(rawCat || '').trim();
+      const exact = TEACHER_CATS.find(c => c.key === s);
+      if (exact) return exact.key;
+      if (s.includes('殖利率') || s.includes('美元') || s.includes('利率') || s.includes('央行') || s.includes('信用') || s.includes('債')) return '1. 殖利率和美元';
+      if (s.includes('匯')) return '2. 匯市';
+      if (s.includes('股') || s.includes('半導體') || s.includes('產業') || s.includes('PMI') || s.includes('景氣')) return '3. 股市';
+      if (s.includes('商品') || s.includes('油') || s.includes('能源') || s.includes('通膨') || s.includes('金') || s.includes('銅')) return '4. 大宗商品';
+      return '5. 其他（關注標的）';
+    }
+
+    function renderMasterLogicMap() {
+      const wrap = document.getElementById('masterLogicMapBody');
+      if (!wrap) return;
+      const list = state.data.watchlist || [];
+      const macros = state.data.macroIndicators || [];
+      const findT = (sym) => list.find(x => x['代碼 (Yahoo)'] === sym) || {};
+      const findM = (kw) => macros.find(m => String(m.name || '').includes(kw)) || {};
+
+      const oil = findT('BZ=F');
+      const tnx = findT('^TNX');
+      const y2 = findT('2YY=F');
+      const dxy = findT('DX-Y.NYB');
+      const twd = findT('TWD=X');
+      const jpy = findT('JPY=X');
+      const gspc = findT('^GSPC');
+      const sox = findT('^SOX');
+      const twii = findT('^TWII');
+      const hyg = findT('HYG');
+      const cpi = findM('CPI');
+      const pmi = findM('PMI');
+      const job = findM('失業');
+
+      wrap.innerHTML = `
+        <!-- 左側：美國經濟和利率傳導引擎 -->
+        <div class="lg:col-span-7 rounded-xl bg-slate-900/90 border border-slate-800 p-3.5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-amber-300">🇺🇸 美國經濟和利率（核心驅動源）</span>
+            <span class="text-[10px] text-slate-400">油價 ➔ 通膨 ➔ 利率 ＋ GDP 牽動</span>
+          </div>
+
+          <!-- (4) 油價 -> (2) 通膨 -> (3) 利率 -->
+          <div class="grid grid-cols-1 sm:grid-cols-11 gap-2 items-center">
+            <button type="button" data-jump-cat="4. 大宗商品" class="jump-cat-btn sm:col-span-3 rounded-xl bg-slate-950 hover:border-amber-400/60 border border-slate-700 p-2.5 text-left transition">
+              <div class="text-[10px] font-bold text-amber-300">(4) 油價</div>
+              <div class="mt-0.5 tabular-nums text-sm font-extrabold text-white">${escapeHtml(oil['最新收盤'] || '-')}</div>
+              <div class="text-[10px] text-slate-400">布蘭特 ${escapeHtml(oil['週線燈號'] || '')}</div>
+            </button>
+            <div class="hidden sm:flex sm:col-span-1 justify-center text-slate-500 font-bold">➔</div>
+            <button type="button" data-guide="macro:1" class="guide-link sm:col-span-3 rounded-xl bg-slate-950 hover:border-cyan-400/60 border border-slate-700 p-2.5 text-left transition">
+              <div class="text-[10px] font-bold text-cyan-300">(2) 通膨 CPI</div>
+              <div class="mt-0.5 tabular-nums text-sm font-extrabold text-white">${escapeHtml(cpi.value || '-')} <span class="text-xs text-indigo-300">${escapeHtml(cpi.direction || '')}</span></div>
+              <div class="text-[10px] text-slate-400 truncate">點看 CPI 說明</div>
+            </button>
+            <div class="hidden sm:flex sm:col-span-1 justify-center text-slate-500 font-bold">➔</div>
+            <button type="button" data-jump-cat="1. 殖利率和美元" class="jump-cat-btn sm:col-span-3 rounded-xl bg-indigo-950/60 hover:border-indigo-400 border border-indigo-500/50 p-2.5 text-left transition">
+              <div class="text-[10px] font-bold text-indigo-300">(3) 利率 10Y / 2Y</div>
+              <div class="mt-0.5 tabular-nums text-sm font-extrabold text-white">${escapeHtml(tnx['最新收盤'] || '-')}% / ${escapeHtml(y2['最新收盤'] || '-')}%</div>
+              <div class="text-[10px] text-indigo-200">美元 DXY ${escapeHtml(dxy['最新收盤'] || '-')}</div>
+            </button>
+          </div>
+
+          <!-- (1) GDP = C + G + I + (5)(X-M) -->
+          <div class="rounded-xl bg-slate-950/90 border border-slate-800 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-emerald-300">(1) GDP = C + G + I + (5)(X - M)</span>
+              <span class="ml-1.5 text-[11px] text-slate-400">↗ 共同影響利率與景氣循環</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+              <button type="button" data-guide="macro:0" class="guide-link rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 px-2 py-0.5 text-slate-200">PMI ${escapeHtml(pmi.value || '-')} ${escapeHtml(pmi.direction || '')}</button>
+              <button type="button" data-guide="macro:2" class="guide-link rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 px-2 py-0.5 text-slate-200">失業 ${escapeHtml(job.value || '-')}</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側：利率發散至 股 / 債 / 匯 三大市場 -->
+        <div class="lg:col-span-5 rounded-xl bg-slate-900/90 border border-slate-800 p-3.5 flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-emerald-300">➔ 股／債／匯連動方向（點擊直達分類）</span>
+          </div>
+
+          <button type="button" data-jump-cat="3. 股市" class="jump-cat-btn w-full rounded-xl bg-slate-950 hover:border-emerald-400/60 border border-slate-800 px-3 py-2 text-left transition flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-white">📈 股 — 美股與全球股市成正相關</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">S&amp;P500 ${escapeHtml(gspc['週線燈號'] || '-')} ｜ 費半 ${escapeHtml(sox['週線燈號'] || '-')} ｜ 台股 ${escapeHtml(twii['週線燈號'] || '-')}</div>
+            </div>
+            <span class="text-indigo-400 text-xs font-bold shrink-0">看股市 →</span>
+          </button>
+
+          <button type="button" data-jump-cat="1. 殖利率和美元" class="jump-cat-btn w-full rounded-xl bg-slate-950 hover:border-indigo-400/60 border border-slate-800 px-3 py-2 text-left transition flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-white">💵 債 — 利率與債券價格成負相關</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">美債10Y ${escapeHtml(tnx['最新收盤'] || '-')}% (${escapeHtml(tnx['週線燈號'] || '-')}) ｜ HYG ${escapeHtml(hyg['週線燈號'] || '-')}</div>
+            </div>
+            <span class="text-indigo-400 text-xs font-bold shrink-0">看利率 →</span>
+          </button>
+
+          <button type="button" data-jump-cat="2. 匯市" class="jump-cat-btn w-full rounded-xl bg-slate-950 hover:border-cyan-400/60 border border-slate-800 px-3 py-2 text-left transition flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-white">💱 匯 — 美金與各國貨幣成反比</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">美元 ${escapeHtml(dxy['最新收盤'] || '-')} (${escapeHtml(dxy['週線燈號'] || '-')}) ｜ 台幣 ${escapeHtml(twd['最新收盤'] || '-')} ｜ 日圓 ${escapeHtml(jpy['最新收盤'] || '-')}</div>
+            </div>
+            <span class="text-indigo-400 text-xs font-bold shrink-0">看匯市 →</span>
+          </button>
+        </div>
+      `;
     }
 
     function renderMerrillAndMacro() {
@@ -877,13 +1263,16 @@
 
       const grid = document.getElementById('macroGrid');
       const items = state.data.macroIndicators || [];
-      grid.innerHTML = items.map(m => `
-        <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2.5 flex flex-col justify-between gap-1">
+      grid.innerHTML = items.map((m, idx) => `
+        <div class="rounded-xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40 p-2.5 flex flex-col justify-between gap-1.5 transition">
           <div class="flex items-center justify-between gap-2">
             <span class="font-semibold text-slate-200 truncate">${escapeHtml(m.name)}</span>
             <span class="shrink-0 tabular-nums font-bold text-white">${escapeHtml(m.value)} <span class="text-indigo-400">${escapeHtml(m.direction)}</span></span>
           </div>
-          <div class="text-[11px] text-slate-400 leading-snug">${escapeHtml(m.note)}</div>
+          <div class="flex items-end justify-between gap-2">
+            <div class="text-[11px] text-slate-400 leading-snug">${escapeHtml(m.note)}</div>
+            <button type="button" data-guide="macro:${idx}" class="guide-link shrink-0 text-[10px] font-semibold text-cyan-300 hover:text-cyan-200 underline underline-offset-2">ⓘ 說明</button>
+          </div>
         </div>
       `).join('');
     }
@@ -891,7 +1280,7 @@
     function renderCrossRatios() {
       const grid = document.getElementById('crossRatiosGrid');
       const ratios = state.data.crossRatios || [];
-      grid.innerHTML = ratios.map(r => `
+      grid.innerHTML = ratios.map((r, idx) => `
         <div class="glass-card rounded-2xl p-4 flex flex-col justify-between gap-2">
           <div class="flex items-start justify-between gap-2">
             <div class="text-xs font-bold text-slate-200 leading-snug">${escapeHtml(r.name)}</div>
@@ -901,7 +1290,10 @@
             <span class="tabular-nums text-lg font-extrabold text-white">${escapeHtml(r.value)}</span>
             <span class="text-[11px] text-slate-400 truncate">${escapeHtml(r.benchmark)}</span>
           </div>
-          <p class="text-[11px] text-slate-400 leading-relaxed">${escapeHtml(r.desc)}</p>
+          <div class="flex items-end justify-between gap-2">
+            <p class="text-[11px] text-slate-400 leading-relaxed">${escapeHtml(r.desc)}</p>
+            <button type="button" data-guide="ratio:${idx}" class="guide-link shrink-0 text-[10px] font-semibold text-indigo-300 hover:text-indigo-200 underline underline-offset-2">ⓘ 說明</button>
+          </div>
         </div>
       `).join('');
     }
@@ -911,19 +1303,21 @@
       const all = state.data.watchlist || [];
       const q = state.searchQuery.trim().toLowerCase();
       const filtered = all.filter(item => {
-        const catOk = state.activeCategory === 'ALL' || item['類別'] === state.activeCategory;
-        const txt = ((item['名稱'] || '') + ' ' + (item['代碼 (Yahoo)'] || '')).toLowerCase();
+        const tCat = mapTickerToTeacherCat(item);
+        const catOk = state.activeCategory === 'ALL' || tCat === state.activeCategory;
+        const txt = ((item['名稱'] || '') + ' ' + (item['代碼 (Yahoo)'] || '') + ' ' + tCat).toLowerCase();
         return catOk && (!q || txt.includes(q));
       });
       document.getElementById('watchlistCountBadge').textContent = filtered.length + ' 檔';
 
       if (filtered.length === 0) {
-        grid.innerHTML = '<div class="col-span-full rounded-2xl border border-slate-800 bg-slate-900/50 p-8 text-center text-xs text-slate-400">找不到符合條件的追蹤標的</div>';
+        grid.innerHTML = '<div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-8 text-center text-xs text-slate-400">找不到符合條件的追蹤標的</div>';
         return;
       }
 
-      grid.innerHTML = filtered.map(item => {
+      const renderTickerCard = (item) => {
         const sym = item['代碼 (Yahoo)'] || '';
+        const tCat = mapTickerToTeacherCat(item);
         const chg = parseFloat(item['日漲跌幅(%)']);
         const chgColor = isNaN(chg) ? 'text-slate-400' : (chg > 0 ? 'text-rose-400' : (chg < 0 ? 'text-emerald-400' : 'text-slate-300'));
         const chgPrefix = (!isNaN(chg) && chg > 0) ? '+' : '';
@@ -933,7 +1327,7 @@
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
-                  <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">${escapeHtml(item['類別'])}</span>
+                  <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">${escapeHtml(tCat.replace(/^\d+\.\s*/, ''))}</span>
                   <h3 class="truncate text-sm font-bold text-white">${escapeHtml(item['名稱'])}</h3>
                 </div>
                 <div class="text-[11px] font-mono text-slate-400 mt-0.5">${escapeHtml(sym)}</div>
@@ -955,11 +1349,36 @@
 
             <div class="flex flex-wrap items-center justify-between gap-1 pt-2 border-t border-slate-800/90 text-[10px] text-slate-400">
               <span>底 <strong class="text-emerald-300">${escapeHtml(item['底部 8 步曲'] || '-')}</strong> ｜ 頭 <strong class="text-rose-300">${escapeHtml(item['頭部 8 步曲'] || '-')}</strong></span>
-              ${has850 ? '<span class="rounded bg-rose-500/15 border border-rose-500/30 px-1.5 py-0.5 text-rose-300 font-semibold">含 850 EMA</span>' : '<span class="text-indigo-400 font-semibold">點擊展開 K 線 →</span>'}
+              <div class="flex items-center gap-2">
+                <button type="button" data-guide="ticker:${escapeHtml(sym)}" class="guide-link rounded bg-indigo-500/15 hover:bg-indigo-500/30 border border-indigo-400/30 px-1.5 py-0.5 font-semibold text-indigo-200 transition">ⓘ 說明與現況</button>
+                ${has850 ? '<span class="rounded bg-rose-500/15 border border-rose-500/30 px-1.5 py-0.5 text-rose-300 font-semibold">850 EMA</span>' : '<span class="text-indigo-400 font-semibold">K線 →</span>'}
+              </div>
             </div>
           </article>
         `;
-      }).join('');
+      };
+
+      if (state.activeCategory === 'ALL') {
+        const groups = TEACHER_CATS.map(c => ({
+          meta: c,
+          items: filtered.filter(item => mapTickerToTeacherCat(item) === c.key)
+        })).filter(g => g.items.length > 0);
+
+        grid.innerHTML = groups.map(g => `
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-extrabold text-white">${g.meta.icon} ${escapeHtml(g.meta.key)}</span>
+                <span class="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-300">${g.items.length} 檔</span>
+              </div>
+              <span class="text-[11px] text-slate-400">${escapeHtml(g.meta.desc)}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">${g.items.map(renderTickerCard).join('')}</div>
+          </div>
+        `).join('');
+      } else {
+        grid.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">' + filtered.map(renderTickerCard).join('') + '</div>';
+      }
     }
 
     // =========================================================================
@@ -1501,11 +1920,9 @@
     }
 
     function renderNewsList() {
-      const NEWS_CATS = ['利率/央行', '通膨/能源', '景氣/PMI', '信用/流動性', '匯率/地緣', '產業/半導體'];
-      const CAT_ICONS = {
-        '利率/央行': '🏦', '通膨/能源': '⛽', '景氣/PMI': '🏭',
-        '信用/流動性': '💧', '匯率/地緣': '🌐', '產業/半導體': '💻'
-      };
+      const NEWS_CATS = TEACHER_CATS.map(c => c.key);
+      const CAT_ICONS = {};
+      TEACHER_CATS.forEach(c => { CAT_ICONS[c.key] = c.icon; });
       const allNews = state.data.dailyNews || [];
       document.getElementById('newsTotalBadge').textContent = allNews.length + ' 則';
 
@@ -1513,7 +1930,7 @@
       const counts = { ALL: allNews.length };
       NEWS_CATS.forEach(c => { counts[c] = 0; });
       allNews.forEach(n => {
-        const c = n['WMA 傳導分類'] || '其他';
+        const c = mapNewsToTeacherCat(n['WMA 傳導分類']);
         counts[c] = (counts[c] || 0) + 1;
       });
 
@@ -1555,10 +1972,10 @@
         // 依六大類直接分組顯示（含其他未預期分類）
         const groups = [];
         NEWS_CATS.forEach(cat => {
-          const list = allNews.filter(n => n['WMA 傳導分類'] === cat);
+          const list = allNews.filter(n => mapNewsToTeacherCat(n['WMA 傳導分類']) === cat);
           if (list.length > 0) groups.push({ cat, list });
         });
-        const others = allNews.filter(n => !NEWS_CATS.includes(n['WMA 傳導分類']));
+        const others = allNews.filter(n => !NEWS_CATS.includes(mapNewsToTeacherCat(n['WMA 傳導分類'])));
         if (others.length > 0) groups.push({ cat: '其他分類', list: others });
 
         wrap.innerHTML = groups.map(g => `
@@ -1571,7 +1988,7 @@
           </div>
         `).join('');
       } else {
-        const filtered = allNews.filter(n => n['WMA 傳導分類'] === state.activeNewsCategory);
+        const filtered = allNews.filter(n => mapNewsToTeacherCat(n['WMA 傳導分類']) === state.activeNewsCategory);
         if (filtered.length === 0) {
           wrap.innerHTML = '<div class="rounded-xl bg-slate-900/60 border border-slate-800 p-6 text-center text-slate-500">【' + escapeHtml(state.activeNewsCategory) + '】目前尚無歸檔新聞</div>';
         } else {
@@ -1632,8 +2049,40 @@
         renderWatchlist();
       });
 
+      // 全域監聽所有「ⓘ 說明與現況」小連結（優先攔截，不觸發卡片 K 線）
+      document.addEventListener('click', e => {
+        const btn = e.target.closest('.guide-link');
+        if (btn && btn.dataset.guide) {
+          e.preventDefault();
+          e.stopPropagation();
+          openGuideModal(btn.dataset.guide);
+          return;
+        }
+        const jumpBtn = e.target.closest('.jump-cat-btn');
+        if (jumpBtn && jumpBtn.dataset.jumpCat) {
+          const targetCat = jumpBtn.dataset.jumpCat;
+          state.activeCategory = targetCat;
+          document.querySelectorAll('.cat-btn').forEach(b => {
+            b.className = 'cat-btn rounded-lg px-2.5 py-1 text-xs font-semibold ' + (b.dataset.cat === targetCat ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:text-white');
+          });
+          renderWatchlist();
+          document.getElementById('watchlistGrid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+      const closeGuideModal = () => {
+        const gm = document.getElementById('guideModal');
+        gm.classList.add('hidden');
+        gm.classList.remove('flex');
+      };
+      document.getElementById('btnCloseGuideModal').addEventListener('click', closeGuideModal);
+      document.getElementById('btnGuideOk').addEventListener('click', closeGuideModal);
+      document.getElementById('guideModal').addEventListener('click', e => {
+        if (e.target.id === 'guideModal') closeGuideModal();
+      });
+
       // 點擊標的卡片展開 K 線 Modal
       document.getElementById('watchlistGrid').addEventListener('click', e => {
+        if (e.target.closest('.guide-link')) return;
         const card = e.target.closest('.ticker-card');
         if (card && card.dataset.symbol) openChartModal(card.dataset.symbol);
       });
@@ -1879,7 +2328,7 @@
         '```cfd-news-json',
         '{',
         '  "date": "YYYY-MM-DD（新聞日期，若未知留空）",',
-        '  "wmaCategory": "利率/央行 或 通膨/能源 或 景氣/PMI 或 信用/流動性 或 匯率/地緣 或 產業/半導體",',
+        '  "wmaCategory": "1. 殖利率和美元 或 2. 匯市 或 3. 股市 或 4. 大宗商品 或 5. 其他（關注標的）",',
         '  "summary": "新聞標題與 2-4 句關鍵數據及傳導鏈解讀",',
         '  "fomcEconomy": "- 或 ↑ 或 → 或 ↓ 或 ↓↓",',
         '  "fomcJobs": "- 或 ↑ 或 → 或 ↓ 或 ↓↓",',
@@ -1921,10 +2370,8 @@
           if (/^\d{4}-\d{2}-\d{2}$/.test(String(parsed.date || '').trim())) {
             document.getElementById('newsDate').value = parsed.date.trim();
           }
-          const validCats = ['利率/央行', '通膨/能源', '景氣/PMI', '信用/流動性', '匯率/地緣', '產業/半導體'];
           const catRaw = String(parsed.wmaCategory || '').trim();
-          const matchedCat = validCats.find(c => catRaw.includes(c) || c.split('/').some(p => catRaw.includes(p)));
-          if (matchedCat) document.getElementById('newsWma').value = matchedCat;
+          if (catRaw) document.getElementById('newsWma').value = mapNewsToTeacherCat(catRaw);
 
           const sumVal = String(parsed.summary || '').trim() || proseBody;
           document.getElementById('newsSummary').value = sumVal;
