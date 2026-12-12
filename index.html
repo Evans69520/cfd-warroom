@@ -1203,6 +1203,24 @@
 
       let list = Array.isArray(store[key]) ? store[key].slice() : [];
       let isSeededOnly = false;
+      let isFredOfficial = false;
+
+      // 優先讀取後端 GAS 自動抓取之 20 年 FRED 官方總經歷史
+      const mh = state.data.macroHistory || null;
+      if (mh) {
+        let fredArr = null;
+        if (key.includes('CPI') && Array.isArray(mh.cpiYoY) && mh.cpiYoY.length > 0) fredArr = mh.cpiYoY;
+        else if (key.includes('失業') && Array.isArray(mh.unrate) && mh.unrate.length > 0) fredArr = mh.unrate;
+        else if (key.includes('工資') && Array.isArray(mh.wageYoY) && mh.wageYoY.length > 0) fredArr = mh.wageYoY;
+        if (fredArr) {
+          isFredOfficial = true;
+          const mergedMap = new Map();
+          fredArr.forEach(p => mergedMap.set(p.ym, { ym: p.ym, v: p.v, est: false, src: 'FRED' }));
+          list.forEach(p => { if (!p.est) mergedMap.set(p.ym, p); });
+          list = Array.from(mergedMap.values()).sort((a, b) => a.ym.localeCompare(b.ym));
+        }
+      }
+
       if (list.length === 0) {
         isSeededOnly = true;
         // 根據試算表「前值 → 最新值」建立基準軌跡（並標示為待累積／可補登）
@@ -1227,7 +1245,7 @@
         store[key] = list;
         saveMacroHistoryStore(store);
       }
-      return { list, isSeededOnly };
+      return { list, isSeededOnly, isFredOfficial };
     }
 
     function destroyMacroTrendChart() {
@@ -1259,12 +1277,14 @@
     function renderMacroTrendBody(m) {
       destroyMacroTrendChart();
       const meta = getMacroMeta(m.name);
-      const { list, isSeededOnly } = getOrInitMacroSeries(m);
+      const { list, isSeededOnly, isFredOfficial } = getOrInitMacroSeries(m);
       const hasEst = list.some(p => p.est);
 
       const notice = document.getElementById('macroTrendNotice');
-      if (hasEst || isSeededOnly) {
-        notice.innerHTML = '💡 <strong>資料說明</strong>：你的試算表 <code class="text-cyan-300">05_Macro_Panel</code> 目前僅存「前值」與「最新值」兩期（下方標示 <span class="text-emerald-300">實測</span>）；更早 4 個月暫以虛線趨勢示意（標示 <span class="text-slate-400">推估</span>）。你可直接在下方補登真實歷史月份，之後每月更新試算表也會自動累積真實軌跡！';
+      if (isFredOfficial) {
+        notice.innerHTML = '🏛️ <strong>官方歷史數據（FRED 美國聯準會資料庫）</strong>：已自動載入近 <strong>' + list.length + ' 個月（約 ' + (list.length / 12).toFixed(1) + ' 年）</strong>真實歷史曲線，可直接縮放檢視過去多次景氣循環！';
+      } else if (hasEst || isSeededOnly) {
+        notice.innerHTML = '💡 <strong>資料說明</strong>：你的試算表 <code class="text-cyan-300">05_Macro_Panel</code> 目前僅存「前值」與「最新值」兩期（下方標示 <span class="text-emerald-300">實測</span>）；更早 4 個月暫以趨勢示意（標示 <span class="text-slate-400">推估</span>）。你可直接在下方補登真實歷史月份，之後每月更新試算表也會自動累積！';
       } else {
         notice.innerHTML = '✅ <strong>已顯示你的真實月度歷史軌跡</strong>（共 ' + list.length + ' 個月份）；可隨時在下方新增或修正任一月份數值。';
       }
