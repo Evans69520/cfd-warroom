@@ -667,14 +667,14 @@
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
               <i data-lucide="clipboard-list" class="h-3.5 w-3.5 text-indigo-400"></i>
-              <span>啟富達六大診斷指標明細</span>
+              <span>啟富達技術分析五步驟診斷（1.波浪 → 2.型態 → 3.均線 → 4.指標 → 5.成交量）</span>
             </div>
             <label class="inline-flex items-center gap-1.5 rounded-lg bg-slate-950/90 border border-slate-700/80 px-2.5 py-1 text-[11px] text-sky-300 cursor-pointer select-none hover:border-sky-500/60 transition">
               <input id="chkDetailExplain" type="checkbox" checked class="h-3.5 w-3.5 accent-sky-500 rounded cursor-pointer">
               <span>顯示白話說明與即時判讀</span>
             </label>
           </div>
-          <div id="modalDetailsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+          <div id="modalDetailsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
         </div>
       </div>
     </div>
@@ -1181,11 +1181,11 @@
         if (!t) return null;
         const has850 = t['850 EMA 週期線'] && t['850 EMA 週期線'] !== '—';
         return {
-          tag: `${t['類別'] || '標的'}｜Top-Down 即時白話解讀`,
+          tag: `${t['類別'] || '標的'}｜啟富達技術分析五步驟`,
           title: `${t['名稱']} (${sym})`,
-          def: '依《CFD 啟富達》Top-Down 多週期架構判讀：\n1. 月線定大格局（長線多空）\n2. 週線看中趨勢（站上/跌破 10W、週KD、週MACD 三要點）\n3. 日線看 60MA 季線斜率與 3 日法則、260MA 年線 3 日保衛戰、以及頭底部領先 8 步曲計分' + (has850 ? '（台股與費半加看 850 EMA 3.5 年半導體週期線：站上 850 但未站回 260 一律定調為反彈非反轉）。' : '。'),
-          plain: '不用自己死背一堆均線數字，直接看三顆燈有沒有同方向：三顆都偏綠代表大中小趨勢一起往上最順風；只要月線或週線亮紅燈，日線就算短線反彈也先當「逃命／減碼點」看待，不要輕易接刀。',
-          live: `最新收盤：${t['最新收盤']}（日漲跌：${t['日漲跌幅(%)']}%）\n• 三週期燈號：月 ${t['月線燈號']} ｜ 週 ${t['週線燈號']} ｜ 日 ${t['日線燈號']}\n• Top-Down 總評：${t['Top-Down 總評']}\n• 週線三要點：${t['週線中多／中空三要點']}\n• 季線法則：${t['60MA 斜率與季線法則']}\n• 年線保衛戰：${t['260MA 年線 3 日保衛戰']}${has850 ? '\n• 850 EMA 週期線：' + t['850 EMA 週期線'] : ''}\n• 頭底部 8 步曲：底部 ${t['底部 8 步曲'] || '-'} ｜ 頭部 ${t['頭部 8 步曲'] || '-'}\n• 費波南西時間窗：${t['費波南西時間轉折'] || '-'}`
+          def: '依《CFD 啟富達》使用技術分析的標準五步驟順序觀察：\n1. 波浪 — 不懂波浪，您對股價、基金淨值沒概念（先看月線波段高低與費波南西時間窗）\n2. 型態 — 今日的型態，明日的行情，後天的新聞（3% 真突破與頭底部 8 步曲）\n3. 均線 — 會買的是徒弟，會賣的是師父，會換的是師公（月／週均線、60MA 季線、260MA 年線' + (has850 ? '、850 EMA 週期線' : '') + '）\n4. 指標 — 贏家看趨勢，輸家看漲跌（週線三要點、KD/MACD/RSI/ADX/布林）\n5. 成交量 — 大量往往是支撐與壓力所在（點開「K線 →」即時計算近 60 根最大量支撐壓力區）',
+          plain: '看盤一定要按「1.波浪 → 2.型態 → 3.均線 → 4.指標 → 5.成交量」由大到小檢查，並搭配月週日三顆燈：只要月線或週線亮紅燈，日線短線反彈先當減碼或換股機會，不要輕易接刀。',
+          live: `最新收盤：${t['最新收盤']}（日漲跌：${t['日漲跌幅(%)']}%）\n• Top-Down 三週期：月 ${t['月線燈號']} ｜ 週 ${t['週線燈號']} ｜ 日 ${t['日線燈號']}\n• 總評：${t['Top-Down 總評']}\n\n【1. 波浪】月線波段：${t['月線波段高低點'] || '-'} ｜ 費波南西窗：${t['費波南西時間轉折'] || '-'}\n【2. 型態】箱體突破：${t['真突破檢核'] || '-'} ｜ 底部 ${t['底部 8 步曲'] || '-'} ／ 頭部 ${t['頭部 8 步曲'] || '-'}\n【3. 均線】季線：${t['60MA 斜率與季線法則'] || '-'} ｜ 年線：${t['260MA 年線 3 日保衛戰'] || '-'}${has850 ? ' ｜ 850EMA：' + t['850 EMA 週期線'] : ''}\n【4. 指標】週線三要點：${t['週線中多／中空三要點'] || '-'} ｜ 日動能：${t['日動能 (KD/RSI/MACD)'] || '-'} ｜ 進階：${t['日進階 (CCI/WR/ADX/布林)'] || '-'}\n【5. 成交量】請點擊卡片右下角「K線 →」，系統會依目前切換的月／週／日線自動標示近 60 根最大量 K 棒的支撐與壓力區間。`
         };
       }
       return null;
@@ -1809,220 +1809,253 @@
       });
     }
 
-    async function openChartModal(symbol) {
-      const item = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === symbol);
+    function fmtVolumeHuman(v) {
+      const n = Number(v);
+      if (!isFinite(n) || n <= 0) return '0';
+      if (n >= 1e8) return (n / 1e8).toFixed(2) + ' 億';
+      if (n >= 1e4) return (n / 1e4).toFixed(1) + ' 萬';
+      return Math.round(n).toLocaleString('zh-TW');
+    }
+
+    function renderModalDiagnosticCards(item, bars, tf) {
       if (!item) return;
-      state.modalSymbol = symbol;
-      state.modalTf = 'D';
-
-      document.getElementById('modalTickerTitle').textContent = item['名稱'] + ' (' + symbol + ')';
-      const chg = parseFloat(item['日漲跌幅(%)']);
-      const badge = document.getElementById('modalPriceBadge');
-      badge.textContent = item['最新收盤'] + ' (' + (chg > 0 ? '+' : '') + item['日漲跌幅(%)'] + '%)';
-      badge.className = 'tabular-nums text-sm font-bold ' + (chg > 0 ? 'text-rose-400' : (chg < 0 ? 'text-emerald-400' : 'text-slate-300'));
-      document.getElementById('modalVerdictLine').textContent = item['Top-Down 總評'] || '';
-
-      // 填充完整診斷卡片（含清楚中文標籤、工具書白話說明與即時數據判讀）
       const closeVal = parseFloat(item['最新收盤']);
       const parseSlashNums = (str) => String(str || '').split('/').map(s => parseFloat(s.trim()));
       const mMAs = parseSlashNums(item['月均線 (5M/10M/20M/60M)']);
       const wMAs = parseSlashNums(item['週均線 (5W/10W/20W/60W)']);
       const dSMAs = parseSlashNums(item['日 SMA (5/10/20/60/120/260)']);
       const dEMAs = parseSlashNums(item['日 EMA (5/10/20/60/120/260)']);
+      const tfLabel = tf === 'M' ? '月線' : (tf === 'W' ? '週線' : '日線');
 
-      // 1. 月線即時判讀
-      const mIndRaw = String(item['月 KD / MACD'] || '');
-      const mKMatch = mIndRaw.match(/K:([\-0-9.]+)/);
-      const mDMatch = mIndRaw.match(/D:([\-0-9.]+)/);
-      const mOscMatch = mIndRaw.match(/OSC:([\-0-9.]+)/);
-      const mK = mKMatch ? parseFloat(mKMatch[1]) : NaN;
-      const mD = mDMatch ? parseFloat(mDMatch[1]) : NaN;
-      const mOsc = mOscMatch ? parseFloat(mOscMatch[1]) : NaN;
-      const mJudgeParts = [];
-      if (!isNaN(mMAs[0]) && !isNaN(mMAs[1])) {
-        mJudgeParts.push(mMAs[0] >= mMAs[1] ? '5M 在 10M 之上（短月線多頭排列）' : '5M 低於 10M（上方月均線形成反壓）');
-      }
-      if (!isNaN(closeVal) && !isNaN(mMAs[2])) {
-        mJudgeParts.push(closeVal >= mMAs[2] ? '現價守在 20M 長線防線之上' : '現價跌破 20M，長線結構轉弱');
-      }
-      if (!isNaN(mK) && !isNaN(mD)) {
-        mJudgeParts.push(mK >= mD ? '月 KD 黃金交叉向上' : '月 KD 死亡交叉向下修正');
-      }
-      if (!isNaN(mOsc)) {
-        mJudgeParts.push(mOsc >= 0 ? '月 MACD 柱體為正（多方動能）' : '月 MACD 柱體翻負（空方佔優）');
-      }
-      const mJudge = (item['月線燈號'] ? item['月線燈號'] + '｜' : '') + (mJudgeParts.join('；') || '觀察月線收盤與均線相對位置。');
-
-      // 2. 週線即時判讀
-      const wRuleRaw = String(item['週線中多／中空三要點'] || '');
-      const wIndRaw = String(item['週 KD / MACD'] || '');
-      const wKMatch = wIndRaw.match(/K:([\-0-9.]+)/);
-      const wDMatch = wIndRaw.match(/D:([\-0-9.]+)/);
-      let wJudge = '';
-      if (wRuleRaw.includes('中多三要點全達')) {
-        wJudge = '🟢 中期多頭格局確立（三要點全達），回測 10W 均線（' + (isNaN(wMAs[1]) ? '-' : wMAs[1]) + '）可觀察支撐。';
-      } else if (wRuleRaw.includes('中空三要點全達')) {
-        wJudge = '🔴 中期空頭格局確立（三要點全破），反彈靠近 10W 均線（' + (isNaN(wMAs[1]) ? '-' : wMAs[1]) + '）易遇壓，不宜急著接刀。';
-      } else if (wRuleRaw.includes('偏多')) {
-        wJudge = '🟡 中期偏多但尚未三點齊發，以 10W 均線（' + (isNaN(wMAs[1]) ? '-' : wMAs[1]) + '）為防守樞紐，等動能完全翻多。';
-      } else if (wRuleRaw.includes('偏空')) {
-        wJudge = '🟡 中期偏弱整理，尚未站回 10W 均線（' + (isNaN(wMAs[1]) ? '-' : wMAs[1]) + '）前先以保守看待。';
-      } else {
-        wJudge = '🟡 週線處於中性整理，關注 10W（' + (isNaN(wMAs[1]) ? '-' : wMAs[1]) + '）與週 KD' + (wKMatch && wDMatch ? '（' + wKMatch[1] + '/' + wDMatch[1] + '）' : '') + '表態方向。';
-      }
-
-      // 3. 季線 60MA 即時判讀
-      const ma60Raw = String(item['60MA 斜率與季線法則'] || '');
-      const ma60Val = !isNaN(dSMAs[3]) ? dSMAs[3] : null;
-      const ema60Val = !isNaN(dEMAs[3]) ? dEMAs[3] : null;
-      let ma60Judge = '';
-      if (ma60Raw.includes('恐修正3個月') || ma60Raw.includes('死叉下彎')) {
-        ma60Judge = '🔴 已跌破生命線 3 日以上且季線下彎，符合《啟富達》中期修正警訊，操作應嚴控部位、反彈先看季線壓力。';
-      } else if (ma60Raw.includes('跌破')) {
-        ma60Judge = '🟡 目前在季線下方，先觀察 3 個交易日內能否迅速站回，避免演變成中期下彎反壓。';
-      } else if (ma60Raw.includes('站上') && ma60Raw.includes('斜率 -')) {
-        ma60Judge = '🟡 雖已站上季線，但季線斜率仍略下彎，屬於築底反彈初期，需時間把季線走平翻揚。';
-      } else if (ma60Raw.includes('站上')) {
-        ma60Judge = '🟢 股價穩守季線上方且斜率偏多，中期生命線支撐有效，拉回季線附近屬偏多觀察區。';
-      } else {
-        ma60Judge = '觀察收盤價與 60MA 的距離及斜率變化。';
-      }
-
-      // 4. 年線 260MA & 850 EMA 即時判讀
-      const ma260Raw = String(item['260MA 年線 3 日保衛戰'] || '');
-      const ema850Raw = String(item['850 EMA 週期線'] || '');
-      const ma260Val = !isNaN(dSMAs[5]) ? dSMAs[5] : null;
-      let ma260Judge = '';
-      if (ma260Raw.includes('確認轉空')) {
-        ma260Judge = '🔴 跌破年線已達 3 日以上，長線牛熊分界失守，依工具書紀律反彈宜減碼控風險。';
-      } else if (ma260Raw.includes('保衛戰中')) {
-        ma260Judge = '🟡 正處於年線 3 日保衛關鍵期！若連續 3 日無法站回年線，長線將確認轉空。';
-      } else if (ma260Raw.includes('站上')) {
-        ma260Judge = '🟢 穩居年線（260MA）之上，長線仍屬多頭架構，年線為長期重要防線。';
-      } else {
-        ma260Judge = '持續追蹤收盤價是否守住 260MA 年線。';
-      }
-      if (ema850Raw && ema850Raw !== '—') {
-        if (ema850Raw.includes('定調反彈')) {
-          ma260Judge += ' 目前雖在 850 EMA 週期線之上，但尚未重返年線，先定調為「反彈」而非回升。';
-        } else if (ema850Raw.includes('跌破')) {
-          ma260Judge += ' 已逼近或跌破 850 EMA 景氣循環大底線，屬極端長線風險／超跌觀察區。';
-        }
-      }
-
-      // 5. 日線動能與進階指標即時判讀
-      const dMomRaw = String(item['日動能 (KD/RSI/MACD)'] || '');
-      const dAdvRaw = String(item['日進階 (CCI/WR/ADX/布林)'] || '');
-      const dKdM = dMomRaw.match(/KD\(([\-0-9.]+)\/([\-0-9.]+)\)/);
-      const dRsiM = dMomRaw.match(/RSI\(([\-0-9.]+)\/([\-0-9.]+)\)/);
-      const dOscM = dMomRaw.match(/OSC:([\-0-9.]+)/);
-      const dCciM = dAdvRaw.match(/CCI:([\-0-9.]+)/);
-      const dAdxM = dAdvRaw.match(/ADX:([\-0-9.]+)/);
-      const dJudgeParts = [];
-      if (dKdM) {
-        const dk = parseFloat(dKdM[1]), dd = parseFloat(dKdM[2]);
-        if (dk < 20) dJudgeParts.push('日 KD 進入超賣區(<20)，短線殺低風險大、留意技術反彈');
-        else if (dk > 80) dJudgeParts.push('日 KD 進入超買高檔(>80)，忌過度追價');
-        else dJudgeParts.push(dk >= dd ? '日 KD 金叉偏多' : '日 KD 死叉偏弱');
-      }
-      if (dRsiM) {
-        const r6 = parseFloat(dRsiM[1]);
-        if (r6 < 30) dJudgeParts.push('短線 RSI(' + r6 + ') 偏超賣');
-        else if (r6 > 70) dJudgeParts.push('短線 RSI(' + r6 + ') 偏過熱');
-      }
-      if (dOscM) {
-        const dosc = parseFloat(dOscM[1]);
-        dJudgeParts.push(dosc >= 0 ? '日 MACD 柱體偏多' : '日 MACD 柱體偏空');
-      }
-      if (dAdvRaw.includes('布林縮口')) {
-        dJudgeParts.push('🔔 布林通道已壓縮，近期隨時可能出現大方向表態');
-      }
-      if (dAdvRaw.includes('ADX>40反轉下彎')) {
-        dJudgeParts.push('⚠️ ADX 自 40 以上反轉下彎，原趨勢動能恐進入尾聲');
-      } else if (dAdxM && parseFloat(dAdxM[1]) >= 25) {
-        dJudgeParts.push('ADX=' + dAdxM[1] + '(>25) 代表目前趨勢力道明確');
-      }
-      if (dCciM) {
-        const cci = parseFloat(dCciM[1]);
-        if (cci <= -100) dJudgeParts.push('CCI<-100 處於空方極端乖離');
-        else if (cci >= 100) dJudgeParts.push('CCI>100 處於多方強勢區');
-      }
-      const dJudge = dJudgeParts.join('；') || '短線指標處於中性區間，等待方向明朗。';
-
-      // 6. 真突破／費波南西／8步曲即時判讀
-      const brkRaw = String(item['真突破檢核'] || '-');
+      // --- 1. 波浪 ---
+      const waveRaw = String(item['月線波段高低點'] || '-');
       const fibRaw = String(item['費波南西時間轉折'] || '-');
+      const mLight = String(item['月線燈號'] || '');
+      const waveJudgeParts = [];
+      if (mLight.includes('多') || mLight.includes('🟢')) {
+        waveJudgeParts.push('🟢 月線大波浪仍維持多頭格局，留意回檔不破前波低點');
+      } else if (mLight.includes('空') || mLight.includes('🔴')) {
+        waveJudgeParts.push('🔴 月線大波浪處於空頭修正結構，反彈先看前波高點壓力');
+      } else {
+        waveJudgeParts.push('🟡 月線大波浪處於高檔或箱體震盪整理，等待突破前高或跌破前低表態');
+      }
+      if (fibRaw.includes('命中Fib')) {
+        waveJudgeParts.push('🔔 今日正好落在費波南西時間變盤窗，高度留意波浪轉折 K 棒');
+      } else if (fibRaw && fibRaw !== '-') {
+        waveJudgeParts.push('費波南西窗：' + fibRaw);
+      }
+      const waveJudge = waveJudgeParts.join('；') + '。';
+
+      // --- 2. 型態 ---
+      const brkRaw = String(item['真突破檢核'] || '-');
       const botRaw = String(item['底部 8 步曲'] || '0/8');
       const topRaw = String(item['頭部 8 步曲'] || '0/8');
       const botScore = parseInt(botRaw, 10) || 0;
       const topScore = parseInt(topRaw, 10) || 0;
-      const pJudgeParts = [];
-      if (topScore >= 4) pJudgeParts.push('🔴 頭部 8 步曲已達 ' + topScore + '/8，高檔反轉／空頭結構訊號偏強，務必嚴守停損');
-      else if (botScore >= 4) pJudgeParts.push('🟢 底部 8 步曲已達 ' + botScore + '/8，築底轉強條件陸續到位，可分批觀察');
-      else pJudgeParts.push('目前底(' + botScore + '/8)與頭(' + topScore + '/8)皆未達高警戒門檻，尚未出現強烈大轉折');
-      if (brkRaw.includes('真突破')) pJudgeParts.push('已達 3% 有效突破門檻');
-      else if (brkRaw.includes('試探')) pJudgeParts.push('正在測試箱體邊緣，尚未達 3% 真突破標準');
-      if (fibRaw.includes('命中Fib')) pJudgeParts.push('🔔 今日落在費波南西時間變盤窗，留意轉折 K 棒');
-      const pJudge = pJudgeParts.join('；') + '。';
+      const patJudgeParts = [];
+      if (topScore >= 4) {
+        patJudgeParts.push('🔴 頭部 8 步曲已達 ' + topScore + '/8，高檔做頭／空頭型態訊號偏強，務必嚴守頸線與停損');
+      } else if (botScore >= 4) {
+        patJudgeParts.push('🟢 底部 8 步曲已達 ' + botScore + '/8，築底轉強型態陸續到位，可分批觀察');
+      } else {
+        patJudgeParts.push('目前底(' + botScore + '/8)與頭(' + topScore + '/8)皆未達 4 分警戒門檻，尚未出現強烈大反轉型態');
+      }
+      if (brkRaw.includes('真突破')) {
+        patJudgeParts.push('已達 3% 有效真突破門檻，型態表態成立');
+      } else if (brkRaw.includes('試探')) {
+        patJudgeParts.push('正測試箱體邊緣，尚未達 3% 真突破標準，提防假突破');
+      }
+      const patJudge = patJudgeParts.join('；') + '。';
+
+      // --- 3. 均線 ---
+      const ma60Raw = String(item['60MA 斜率與季線法則'] || '-');
+      const ma260Raw = String(item['260MA 年線 3 日保衛戰'] || '-');
+      const ema850Raw = String(item['850 EMA 週期線'] || '');
+      const ma60Val = !isNaN(dSMAs[3]) ? dSMAs[3] : null;
+      const ema60Val = !isNaN(dEMAs[3]) ? dEMAs[3] : null;
+      const ma260Val = !isNaN(dSMAs[5]) ? dSMAs[5] : null;
+      const maJudgeParts = [];
+      if (!isNaN(closeVal) && !isNaN(mMAs[2])) {
+        maJudgeParts.push(closeVal >= mMAs[2] ? '守穩 20M 長線防線' : '跌破 20M 月線長線轉弱');
+      }
+      if (ma60Raw.includes('恐修正3個月') || ma60Raw.includes('死叉下彎')) {
+        maJudgeParts.push('🔴 季線 60MA 跌破 3 日且下彎，中期進入修正，反彈遇季線先減碼／換股');
+      } else if (ma60Raw.includes('跌破')) {
+        maJudgeParts.push('🟡 股價在季線下方，觀察 3 日內能否站回');
+      } else if (ma60Raw.includes('站上') && ma60Raw.includes('斜率 -')) {
+        maJudgeParts.push('🟡 站上季線但斜率仍下彎，屬築底初期需時間走平');
+      } else if (ma60Raw.includes('站上')) {
+        maJudgeParts.push('🟢 穩守季線上方且斜率偏多，中期生命線支撐有效');
+      }
+      if (ma260Raw.includes('確認轉空')) {
+        maJudgeParts.push('🔴 年線 260MA 跌破 3 日確認轉空');
+      } else if (ma260Raw.includes('保衛戰中')) {
+        maJudgeParts.push('🟡 正處年線 3 日保衛關鍵期');
+      } else if (ma260Raw.includes('站上')) {
+        maJudgeParts.push('🟢 穩居年線之上');
+      }
+      if (ema850Raw && ema850Raw !== '—') {
+        if (ema850Raw.includes('定調反彈')) {
+          maJudgeParts.push('雖在 850 EMA 之上但未過年線，先定調為「反彈」非反轉');
+        } else if (ema850Raw.includes('跌破')) {
+          maJudgeParts.push('已逼近或跌破 850 EMA 景氣大底線');
+        }
+      }
+      const maJudge = maJudgeParts.join('；') + '。';
+
+      // --- 4. 指標 ---
+      const wRuleRaw = String(item['週線中多／中空三要點'] || '-');
+      const wIndRaw = String(item['週 KD / MACD'] || '-');
+      const mIndRaw = String(item['月 KD / MACD'] || '-');
+      const dMomRaw = String(item['日動能 (KD/RSI/MACD)'] || '-');
+      const dAdvRaw = String(item['日進階 (CCI/WR/ADX/布林)'] || '-');
+      const indJudgeParts = [];
+      if (wRuleRaw.includes('中多三要點全達')) {
+        indJudgeParts.push('🟢 週線中多三要點全達（中期趨勢明確偏多）');
+      } else if (wRuleRaw.includes('中空三要點全達')) {
+        indJudgeParts.push('🔴 週線中空三要點全破（中期趨勢偏空，忌逆勢接刀）');
+      } else if (wRuleRaw.includes('偏多')) {
+        indJudgeParts.push('🟡 週線偏多但未全達，守 10W（' + (isNaN(wMAs[1]) ? '-' : wMAs[1]) + '）觀察');
+      } else if (wRuleRaw.includes('偏空')) {
+        indJudgeParts.push('🟡 週線偏弱，未站回 10W（' + (isNaN(wMAs[1]) ? '-' : wMAs[1]) + '）前先保守');
+      } else {
+        indJudgeParts.push('🟡 週線指標中性整理');
+      }
+      const dKdM = dMomRaw.match(/KD\(([\-0-9.]+)\/([\-0-9.]+)\)/);
+      const dRsiM = dMomRaw.match(/RSI\(([\-0-9.]+)\/([\-0-9.]+)\)/);
+      const dAdxM = dAdvRaw.match(/ADX:([\-0-9.]+)/);
+      if (dKdM) {
+        const dk = parseFloat(dKdM[1]), dd = parseFloat(dKdM[2]);
+        if (dk < 20) indJudgeParts.push('日 KD 超賣(<20)留意技術反彈');
+        else if (dk > 80) indJudgeParts.push('日 KD 超買(>80)忌過度追價');
+        else indJudgeParts.push(dk >= dd ? '日 KD 金叉偏多' : '日 KD 死叉偏弱');
+      }
+      if (dRsiM) {
+        const r6 = parseFloat(dRsiM[1]);
+        if (r6 < 30) indJudgeParts.push('RSI(' + r6 + ')偏超賣');
+        else if (r6 > 70) indJudgeParts.push('RSI(' + r6 + ')偏過熱');
+      }
+      if (dAdvRaw.includes('布林縮口')) {
+        indJudgeParts.push('🔔 布林縮口隨時可能大方向表態');
+      }
+      if (dAdvRaw.includes('ADX>40反轉下彎')) {
+        indJudgeParts.push('⚠️ ADX>40 下彎，原趨勢恐入尾聲');
+      } else if (dAdxM && parseFloat(dAdxM[1]) >= 25) {
+        indJudgeParts.push('ADX=' + dAdxM[1] + '(>25)趨勢力道明確');
+      }
+      const indJudge = indJudgeParts.join('；') + '。';
+
+      // --- 5. 成交量（依目前 K 線週期 bars 即時計算） ---
+      let volLines = [];
+      let volJudge = '';
+      if (!Array.isArray(bars) || bars.length === 0) {
+        volLines = ['量能狀態：載入 ' + tfLabel + ' K 線量能資料中...'];
+        volJudge = '正在讀取歷史成交量序列，完成後將自動標示近 60 根最大量支撐與壓力區。';
+      } else {
+        const recent60 = bars.slice(-60);
+        const nonZero60 = recent60.filter(b => Number(b.v) > 0);
+        if (nonZero60.length < 3) {
+          volLines = [
+            '目前檢視週期：' + tfLabel + '（無公開成交量報價）',
+            '說明：此標的屬利率／匯率／無量指數'
+          ];
+          volJudge = '此標的屬利率、匯率或無成交量報價之指數商品，無法以成交量定位支撐壓力，請依「1.波浪 → 2.型態 → 3.均線 → 4.指標」四步驟判讀。';
+        } else {
+          const lastBar = bars[bars.length - 1];
+          const lastV = Number(lastBar.v) || 0;
+          const recent20 = bars.slice(-20).filter(b => Number(b.v) > 0);
+          const avg20 = recent20.length > 0 ? (recent20.reduce((acc, b) => acc + Number(b.v), 0) / recent20.length) : 0;
+          const ratio = avg20 > 0 ? (lastV / avg20) : 0;
+          let maxBar = nonZero60[0];
+          for (let i = 1; i < nonZero60.length; i++) {
+            if (Number(nonZero60[i].v) > Number(maxBar.v)) maxBar = nonZero60[i];
+          }
+          const maxLow = Number(maxBar.l);
+          const maxHigh = Number(maxBar.h);
+          const curC = Number(lastBar.c);
+          volLines = [
+            '目前週期 (' + tfLabel + ') 最新量：' + fmtVolumeHuman(lastV) + ' ｜ 20均量：' + fmtVolumeHuman(avg20) + '（量比 ' + ratio.toFixed(2) + 'x）',
+            '近 60 根最大量 K 棒：' + maxBar.t + '（量 ' + fmtVolumeHuman(maxBar.v) + '）',
+            '大量支撐／壓力區間：' + maxLow.toFixed(2) + ' ～ ' + maxHigh.toFixed(2)
+          ];
+          const volParts = [];
+          if (curC > maxHigh) {
+            volParts.push('🟢 現價（' + curC.toFixed(2) + '）穩站近 60 根最大量區間（' + maxLow.toFixed(2) + '～' + maxHigh.toFixed(2) + '）之上，該大量區轉為下方重要支撐');
+          } else if (curC < maxLow) {
+            volParts.push('🔴 現價（' + curC.toFixed(2) + '）跌破近 60 根最大量區間（' + maxLow.toFixed(2) + '～' + maxHigh.toFixed(2) + '）之下，該大量套牢區成為上方沉重壓力');
+          } else {
+            volParts.push('🟡 現價（' + curC.toFixed(2) + '）正落在近 60 根最大量區間（' + maxLow.toFixed(2) + '～' + maxHigh.toFixed(2) + '）內激烈換手，區間上緣看壓力、下緣看支撐');
+          }
+          if (ratio >= 1.5) {
+            volParts.push('本期明顯放量（' + ratio.toFixed(2) + 'x 均量），留意方向表態或主力換手');
+          } else if (ratio > 0 && ratio <= 0.65) {
+            volParts.push('本期量縮觀望（' + ratio.toFixed(2) + 'x 均量），追價動能偏弱');
+          } else {
+            volParts.push('本期量能溫和（' + ratio.toFixed(2) + 'x 均量）');
+          }
+          volJudge = volParts.join('；') + '。';
+        }
+      }
 
       const details = [
         {
-          k: '1. 月線架構 (大格局)',
+          k: '1. 波浪',
+          motto: '不懂波浪，您對股價、基金淨值沒概念',
           lines: [
-            '均線 (5M/10M/20M/60M)：' + (item['月均線 (5M/10M/20M/60M)'] || '-'),
-            '動能 (KD / MACD柱)：' + (item['月 KD / MACD'] || '-'),
-            '波段轉折 (年-月)：' + (item['月線波段高低點'] || '-')
+            '月線大格局：' + (mLight || '-'),
+            '波段高低轉折 (年-月)：' + waveRaw,
+            '費波南西時間窗：' + fibRaw
           ],
-          explain: 'Top-Down 第一步看月線定大方向：5M/10M 看近期壓撐、20M/60M 看長線防線，波段高低點看「底底高或頭頭低」大結構。',
-          judge: mJudge
+          explain: '技術分析第一步先定「波浪位階」：看月線波段高低點確認大結構是「底底高（多頭）」還是「頭頭低（空頭）」，並用費波南西數列（5/8/13/21/34/55）抓轉折時間窗。',
+          judge: waveJudge,
+          highlight: false
         },
         {
-          k: '2. 週線中多／中空三要點',
+          k: '2. 型態',
+          motto: '今日的型態，明日的行情，後天的新聞',
           lines: [
-            '三要點檢核：' + (item['週線中多／中空三要點'] || '-'),
-            '均線 (5W/10W/20W/60W)：' + (item['週均線 (5W/10W/20W/60W)'] || '-'),
-            '動能 (KD / MACD柱)：' + (item['週 KD / MACD'] || '-')
+            '箱體突破 (3%法則)：' + brkRaw,
+            '底部 8 步曲：' + botRaw,
+            '頭部 8 步曲：' + topRaw
           ],
-          explain: '中期波段濾網：需同時滿足「站上 10W ＋ 週 KD 偏多 ＋ 週 MACD 翻正」才算真中多，反之全破為中空。',
-          judge: wJudge
+          explain: '型態永遠領先新聞。突破箱體達 3% 才算真突破；底部／頭部 8 步曲累計達 4 項以上代表型態反轉訊號明顯升高。',
+          judge: patJudge,
+          highlight: false
         },
         {
-          k: '3. 季線 60MA 法則 (生命線)',
+          k: '3. 均線',
+          motto: '會買的是徒弟，會賣的是師父，會換的是師公',
           lines: [
-            '季線狀態：' + (item['60MA 斜率與季線法則'] || '-'),
-            '參考價位：60SMA ' + (ma60Val !== null ? ma60Val : '-') + ' ｜ 60EMA ' + (ema60Val !== null ? ema60Val : '-')
-          ],
-          explain: '60MA 是中期多空生命線；季線上揚時回測易有支撐，若跌破達 3 日且季線死叉下彎，常伴隨約 3 個月修正。',
-          judge: ma60Judge
-        },
-        {
-          k: '4. 年線 260MA 三日保衛戰',
-          lines: [
-            '年線狀態：' + (item['260MA 年線 3 日保衛戰'] || '-'),
-            '年線參考價：260SMA ' + (ma260Val !== null ? ma260Val : '-'),
+            '月均線 (5/10/20/60M)：' + (item['月均線 (5M/10M/20M/60M)'] || '-'),
+            '週均線 (5/10/20/60W)：' + (item['週均線 (5W/10W/20W/60W)'] || '-'),
+            '季線 60MA：' + ma60Raw + '（60SMA ' + (ma60Val !== null ? ma60Val : '-') + ' / 60EMA ' + (ema60Val !== null ? ema60Val : '-') + '）',
+            '年線 260MA：' + ma260Raw + '（260SMA ' + (ma260Val !== null ? ma260Val : '-') + '）',
             ...(ema850Raw && ema850Raw !== '—' ? ['850 EMA 週期線：' + ema850Raw] : [])
           ],
-          explain: '260MA 是長線牛熊分界線，需連續跌破 3 日才確認轉空；850 EMA 為景氣大底線，站上但未過年線僅先定調反彈。',
-          judge: ma260Judge
+          explain: '均線用來執行買、賣與換股紀律：月線守 20M/60M、週線看 10W、季線 60MA 是中期生命線（破 3 日下彎恐修 3 個月）、年線 260MA 是牛熊分界。',
+          judge: maJudge,
+          highlight: false
         },
         {
-          k: '5. 日線動能與進階指標',
+          k: '4. 指標',
+          motto: '贏家看趨勢，輸家看漲跌',
           lines: [
-            '短線動能：' + (item['日動能 (KD/RSI/MACD)'] || '-'),
-            '進階濾網：' + (item['日進階 (CCI/WR/ADX/布林)'] || '-')
+            '月動能 (KD/MACD)：' + mIndRaw,
+            '週線三要點：' + wRuleRaw + '（' + wIndRaw + '）',
+            '日動能 (KD/RSI/MACD)：' + dMomRaw,
+            '日進階 (CCI/WR/ADX/布林)：' + dAdvRaw
           ],
-          explain: 'KD/RSI 看短線超買(>80)或超賣(<20)；CCI/WR 抓極端乖離；ADX>25 表示趨勢明確；布林縮口預告即將變盤。',
-          judge: dJudge
+          explain: '指標重點在確認「趨勢方向」而非猜單日漲跌：先看週線三要點（10W＋週KD＋週MACD），再以日線 KD/RSI 看過熱過冷、ADX>25 看趨勢力道、布林縮口抓變盤。',
+          judge: indJudge,
+          highlight: false
         },
         {
-          k: '6. 真突破／費波南西／8步曲',
-          lines: [
-            '箱體突破：' + brkRaw,
-            '費波南西時間窗：' + fibRaw,
-            '反轉計分：底 ' + botRaw + ' ｜ 頭 ' + topRaw
-          ],
-          explain: '突破箱體達 3% 才屬真突破；費波南西數列天數(5/8/13/21/34/55)抓變盤窗；底／頭部 8 步曲達 4 項以上代表轉折風險升高。',
-          judge: pJudge
+          k: '5. 成交量',
+          motto: '大量往往是支撐與壓力所在',
+          lines: volLines,
+          explain: '量是價的先行指標，也是籌碼換手成本區：近 60 根 K 棒的最大量區間在現價下方為「重要支撐」，在現價上方則成為「套牢壓力」。切換上方月／週／日線可即時重算。',
+          judge: volJudge,
+          highlight: true
         }
       ];
 
@@ -2034,13 +2067,19 @@
       const showExplain = chkExplain ? chkExplain.checked : true;
 
       document.getElementById('modalDetailsGrid').innerHTML = details.map((d, idx) => `
-        <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3 flex flex-col justify-between gap-2">
+        <div class="rounded-xl p-3 flex flex-col justify-between gap-2 ${d.highlight ? 'bg-amber-950/20 border-2 border-amber-500/70 md:col-span-2 lg:col-span-2' : 'bg-slate-950/90 border border-slate-800'}">
           <div>
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <div class="text-[11px] font-bold text-indigo-400">${escapeHtml(d.k)}</div>
+            <div class="flex items-start justify-between gap-2 mb-1">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-extrabold ${d.highlight ? 'text-amber-300' : 'text-indigo-400'}">${escapeHtml(d.k)}</span>
+                  ${d.highlight ? '<span class="rounded bg-amber-500/20 border border-amber-400/40 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">⭐ 關鍵支撐壓力</span>' : ''}
+                </div>
+                <div class="text-[10px] italic ${d.highlight ? 'text-amber-200/80' : 'text-slate-400'} mt-0.5">「${escapeHtml(d.motto)}」</div>
+              </div>
               <button type="button" data-card-toggle="${idx}" class="text-[10px] text-sky-400 hover:text-sky-300 underline underline-offset-2 shrink-0">${showExplain ? '收合說明' : 'ⓘ 說明與判讀'}</button>
             </div>
-            <div class="text-slate-200 space-y-0.5 leading-relaxed tabular-nums">
+            <div class="text-slate-200 space-y-0.5 leading-relaxed tabular-nums mt-1.5">
               ${d.lines.map(l => `<div>${escapeHtml(l)}</div>`).join('')}
             </div>
           </div>
@@ -2072,6 +2111,23 @@
           document.querySelectorAll('[data-card-toggle]').forEach(btn => { btn.textContent = on ? '收合說明' : 'ⓘ 說明與判讀'; });
         };
       }
+    }
+
+    async function openChartModal(symbol) {
+      const item = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === symbol);
+      if (!item) return;
+      state.modalSymbol = symbol;
+      state.modalTf = 'D';
+
+      document.getElementById('modalTickerTitle').textContent = item['名稱'] + ' (' + symbol + ')';
+      const chg = parseFloat(item['日漲跌幅(%)']);
+      const badge = document.getElementById('modalPriceBadge');
+      badge.textContent = item['最新收盤'] + ' (' + (chg > 0 ? '+' : '') + item['日漲跌幅(%)'] + '%)';
+      badge.className = 'tabular-nums text-sm font-bold ' + (chg > 0 ? 'text-rose-400' : (chg < 0 ? 'text-emerald-400' : 'text-slate-300'));
+      document.getElementById('modalVerdictLine').textContent = item['Top-Down 總評'] || '';
+
+      // 先以 5 步驟架構渲染診斷卡片（步驟 5 成交量會在 K 線載入後即時重算）
+      renderModalDiagnosticCards(item, null, state.modalTf);
 
       const modal = document.getElementById('chartModal');
       modal.classList.remove('hidden');
@@ -2114,6 +2170,10 @@
 
       const barMap = new Map();
       bars.forEach(b => barMap.set(b.t, b));
+
+      // 依目前切換的週期 (M/W/D) 即時更新五步驟診斷卡片（含步驟 5 成交量支撐／壓力區間）
+      const curWatchItem = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === state.modalSymbol);
+      if (curWatchItem) renderModalDiagnosticCards(curWatchItem, bars, state.modalTf);
 
       const commonOpts = {
         layout: { background: { color: '#020617' }, textColor: '#94a3b8', fontSize: 11 },
@@ -2500,7 +2560,7 @@
       lines.push('# ⚡ CFD 啟富達個人投資戰情簡報（供 Gemini 4 Neon 深度討論）');
       lines.push('> 產出時間：' + new Date().toLocaleString('zh-TW') + '｜資料基準：' + (d.generatedAt || '-'));
       lines.push('');
-      lines.push('**請嚴格依據《CFD 啟富達》三冊憲法規則（改版美林時鐘、Top-Down 月週日大格局壓制小格局、850 EMA 半導體週期、60/260MA 3 日法則、頭底部 8 步曲）為我進行深度盤勢研判與操作策略推演：**');
+      lines.push('**請嚴格依據《CFD 啟富達》三冊憲法規則（改版美林時鐘、Top-Down 月週日大格局壓制小格局），且每檔標的之技術分析務必嚴格按照「1. 波浪 → 2. 型態 → 3. 均線 → 4. 指標 → 5. 成交量（大量支撐與壓力）」五步驟順序逐項分類研判：**');
       lines.push('');
 
       if (document.getElementById('chkIncludeMacro').checked) {
@@ -2526,15 +2586,16 @@
 
       const chosen = (d.watchlist || []).filter(x => state.selectedNeonTickers.has(x['代碼 (Yahoo)']));
       if (chosen.length > 0) {
-        lines.push('## 三、 選定追蹤標的 Top-Down 三週期量化快照（共 ' + chosen.length + ' 檔）');
+        lines.push('## 三、 選定追蹤標的技術分析五步驟快照（共 ' + chosen.length + ' 檔）');
         chosen.forEach(t => {
+          const has850 = t['850 EMA 週期線'] && t['850 EMA 週期線'] !== '—';
           lines.push(`### ${t['名稱']} (${t['代碼 (Yahoo)']}) — 收盤 ${t['最新收盤']} (${t['日漲跌幅(%)']}%)`);
-          lines.push(`- **三週期燈號**：月 ${t['月線燈號']} ｜ 週 ${t['週線燈號']} ｜ 日 ${t['日線燈號']}`);
-          lines.push(`- **Top-Down 總評**：${t['Top-Down 總評']}`);
-          lines.push(`- **週線三要點**：${t['週線中多／中空三要點']}`);
-          lines.push(`- **季線／年線法則**：${t['60MA 斜率與季線法則']} ｜ 年線：${t['260MA 年線 3 日保衛戰']}`);
-          if (t['850 EMA 週期線'] && t['850 EMA 週期線'] !== '—') lines.push(`- **850 EMA 週期線**：${t['850 EMA 週期線']}`);
-          lines.push(`- **動能與 8 步曲**：${t['日動能 (KD/RSI/MACD)']} ｜ ${t['日進階 (CCI/WR/ADX/布林)']} ｜ 底 ${t['底部 8 步曲']} / 頭 ${t['頭部 8 步曲']} ｜ ${t['費波南西時間轉折']}`);
+          lines.push(`- **Top-Down 三週期總評**：月 ${t['月線燈號']} ｜ 週 ${t['週線燈號']} ｜ 日 ${t['日線燈號']} → ${t['Top-Down 總評']}`);
+          lines.push(`- **1. 波浪（位階與時間窗）**：月線波段 ${t['月線波段高低點'] || '-'} ｜ 費波南西時間窗 ${t['費波南西時間轉折'] || '-'}`);
+          lines.push(`- **2. 型態（突破與反轉）**：箱體突破 ${t['真突破檢核'] || '-'} ｜ 底部 8 步曲 ${t['底部 8 步曲'] || '-'} ／ 頭部 8 步曲 ${t['頭部 8 步曲'] || '-'}`);
+          lines.push(`- **3. 均線（買賣與換股紀律）**：月均線 ${t['月均線 (5M/10M/20M/60M)'] || '-'} ｜ 週均線 ${t['週均線 (5W/10W/20W/60W)'] || '-'} ｜ 季線 ${t['60MA 斜率與季線法則'] || '-'} ｜ 年線 ${t['260MA 年線 3 日保衛戰'] || '-'}${has850 ? ' ｜ 850 EMA ' + t['850 EMA 週期線'] : ''}`);
+          lines.push(`- **4. 指標（趨勢與動能）**：月動能 ${t['月 KD / MACD'] || '-'} ｜ 週線三要點 ${t['週線中多／中空三要點'] || '-'}（${t['週 KD / MACD'] || '-'}） ｜ 日動能 ${t['日動能 (KD/RSI/MACD)'] || '-'} ｜ 進階 ${t['日進階 (CCI/WR/ADX/布林)'] || '-'}`);
+          lines.push(`- **5. 成交量（支撐與壓力）**：請結合近期大量區間判讀量價結構與支撐／壓力位（無量之利率／匯率指數請標註略過量能）。`);
         });
         lines.push('');
       }
