@@ -676,6 +676,18 @@
           </div>
           <div id="modalDetailsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
         </div>
+
+        <!-- 📐 支撐與壓力五法（直接接在五步驟下方一起看） -->
+        <div class="space-y-2.5 pt-2 border-t border-slate-800/80">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+              <i data-lucide="compass" class="h-3.5 w-3.5 text-emerald-400"></i>
+              <span>啟富達判斷支撐與壓力五法（1.型態 ｜ 2.均線 ｜ 3.黃金切割／對稱 ｜ 4.前波高低點 ｜ 5.大量區）</span>
+            </div>
+            <span id="srTfBadge" class="rounded-md bg-emerald-950/70 border border-emerald-700/60 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">日線即時試算</span>
+          </div>
+          <div id="modalSupportResGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -2113,6 +2125,279 @@
       }
     }
 
+
+    function calcLocalSwingPivots(bars, lookback) {
+      const k = lookback || 3;
+      const highs = [];
+      const lows = [];
+      if (!Array.isArray(bars) || bars.length < k * 2 + 1) return { highs, lows };
+      for (let i = k; i < bars.length - k; i++) {
+        let isH = true, isL = true;
+        const hi = Number(bars[i].h), lo = Number(bars[i].l);
+        for (let j = i - k; j <= i + k; j++) {
+          if (j === i) continue;
+          if (Number(bars[j].h) > hi) isH = false;
+          if (Number(bars[j].l) < lo) isL = false;
+          if (!isH && !isL) break;
+        }
+        if (isH) highs.push({ price: hi, date: bars[i].t });
+        if (isL) lows.push({ price: lo, date: bars[i].t });
+      }
+      return { highs, lows };
+    }
+
+    function renderSupportResistanceCards(item, bars, tf, chartData) {
+      const gridEl = document.getElementById('modalSupportResGrid');
+      const badgeEl = document.getElementById('srTfBadge');
+      if (!gridEl || !item) return;
+
+      const tfLabel = tf === 'M' ? '月線' : (tf === 'W' ? '週線' : '日線');
+      if (badgeEl) badgeEl.textContent = tfLabel + '即時試算';
+
+      const fmtP = (v) => (v !== null && v !== undefined && isFinite(v)) ? (Math.abs(v) >= 1000 ? v.toFixed(1) : v.toFixed(2)) : '-';
+      const fmtDist = (target, base) => {
+        if (!isFinite(target) || !isFinite(base) || base === 0) return '';
+        const pct = ((target - base) / base) * 100;
+        return (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%';
+      };
+
+      const hasBars = Array.isArray(bars) && bars.length >= 5;
+      const curC = hasBars ? Number(bars[bars.length - 1].c) : parseFloat(item['最新收盤']);
+
+      // --- 1. 型態（箱體頸線與 3% 門檻） ---
+      const brkRaw = String(item['真突破檢核'] || '-');
+      let m1Lines = [], m1Judge = '';
+      if (!hasBars) {
+        m1Lines = ['正在載入 ' + tfLabel + ' K 線箱體資料...'];
+        m1Judge = '載入完成後將自動標示近期箱體上下緣與 3% 真突破門檻。';
+      } else {
+        const b20 = bars.slice(-20);
+        const b60 = bars.slice(-60);
+        const hi20 = Math.max(...b20.map(b => Number(b.h)));
+        const lo20 = Math.min(...b20.map(b => Number(b.l)));
+        const hi60 = Math.max(...b60.map(b => Number(b.h)));
+        const lo60 = Math.min(...b60.map(b => Number(b.l)));
+        const pos20 = hi20 > lo20 ? ((curC - lo20) / (hi20 - lo20)) * 100 : 50;
+        m1Lines = [
+          '近 20 根箱體：支撐 ' + fmtP(lo20) + ' ～ 壓力 ' + fmtP(hi20),
+          '3% 真突破參考：上破 ' + fmtP(hi20 * 1.03) + ' ｜ 下破 ' + fmtP(lo20 * 0.97),
+          '近 60 根大箱體：' + fmtP(lo60) + ' ～ ' + fmtP(hi60) + '（箱體檢核：' + brkRaw + '）'
+        ];
+        if (pos20 >= 85) {
+          m1Judge = '🟡 現價逼近近 20 根箱體上緣壓力（' + fmtP(hi20) + '，位階 ' + pos20.toFixed(0) + '%），站穩 ' + fmtP(hi20 * 1.03) + ' 才算有效真突破。';
+        } else if (pos20 <= 15) {
+          m1Judge = '🟡 現價貼近近 20 根箱體下緣支撐（' + fmtP(lo20) + '，位階 ' + pos20.toFixed(0) + '%），嚴防收盤跌破 ' + fmtP(lo20 * 0.97) + ' 確認破底。';
+        } else {
+          m1Judge = '現價位於近 20 根箱體中段（位階 ' + pos20.toFixed(0) + '%），上緣 ' + fmtP(hi20) + ' 看壓力、下緣 ' + fmtP(lo20) + ' 看支撐。';
+        }
+      }
+
+      // --- 2. 均線（多週期動態壓撐排序） ---
+      const parseSlash = (str) => String(str || '').split('/').map(s => parseFloat(s.trim()));
+      const mMAs = parseSlash(item['月均線 (5M/10M/20M/60M)']);
+      const wMAs = parseSlash(item['週均線 (5W/10W/20W/60W)']);
+      const dSMAs = parseSlash(item['日 SMA (5/10/20/60/120/260)']);
+      const ema850M = String(item['850 EMA 週期線'] || '').match(/^([0-9.]+)/);
+      const maCandidates = [
+        { label: '日20MA', val: dSMAs[2] },
+        { label: '日60MA(季)', val: dSMAs[3] },
+        { label: '日120MA(半年)', val: dSMAs[4] },
+        { label: '日260MA(年)', val: dSMAs[5] },
+        { label: '週10W', val: wMAs[1] },
+        { label: '週20W', val: wMAs[2] },
+        { label: '月20M', val: mMAs[2] },
+        { label: '月60M', val: mMAs[3] },
+        ...(ema850M ? [{ label: '850EMA', val: parseFloat(ema850M[1]) }] : [])
+      ].filter(x => isFinite(x.val) && x.val > 0);
+
+      const maRes = maCandidates.filter(x => x.val > curC).sort((a, b) => a.val - b.val);
+      const maSup = maCandidates.filter(x => x.val <= curC).sort((a, b) => b.val - a.val);
+      const m2Lines = [
+        '上方最近壓力均線：' + (maRes.length ? maRes.slice(0, 3).map(x => x.label + ' ' + fmtP(x.val) + '(' + fmtDist(x.val, curC) + ')').join('、') : '無（已站上全部主要均線）'),
+        '下方最近支撐均線：' + (maSup.length ? maSup.slice(0, 3).map(x => x.label + ' ' + fmtP(x.val) + '(' + fmtDist(x.val, curC) + ')').join('、') : '無（已跌破全部主要均線）')
+      ];
+      let m2Judge = '';
+      if (maRes.length === 0) {
+        m2Judge = '🟢 現價站穩所有主要均線之上，上方無均線反壓，回測最近支撐 ' + (maSup[0] ? maSup[0].label + '（' + fmtP(maSup[0].val) + '）' : '-') + ' 偏多觀察。';
+      } else if (maSup.length === 0) {
+        m2Judge = '🔴 現價落於所有主要均線下方，上方層層反壓，第一道反彈壓力先看 ' + maRes[0].label + '（' + fmtP(maRes[0].val) + '，' + fmtDist(maRes[0].val, curC) + '）。';
+      } else {
+        m2Judge = '短線夾在下方 ' + maSup[0].label + '（' + fmtP(maSup[0].val) + '，' + fmtDist(maSup[0].val, curC) + '）與上方 ' + maRes[0].label + '（' + fmtP(maRes[0].val) + '，' + fmtDist(maRes[0].val, curC) + '）之間，看哪一邊先有效表態。';
+      }
+
+      // --- 3. 黃金切割率／百分比試算法／型態對稱法 ---
+      let m3Lines = [], m3Judge = '';
+      if (!hasBars) {
+        m3Lines = ['正在依 ' + tfLabel + ' 波段計算黃金切割與對稱目標...'];
+        m3Judge = '載入完成後將自動試算 0.382 / 0.500 / 0.618 與等幅對稱目標價。';
+      } else {
+        const win = bars.slice(-60);
+        let hiBar = win[0], loBar = win[0], hiIdx = 0, loIdx = 0;
+        for (let i = 1; i < win.length; i++) {
+          if (Number(win[i].h) > Number(hiBar.h)) { hiBar = win[i]; hiIdx = i; }
+          if (Number(win[i].l) < Number(loBar.l)) { loBar = win[i]; loIdx = i; }
+        }
+        const H = Number(hiBar.h), L = Number(loBar.l), R = H - L;
+        const isUpWave = loIdx < hiIdx;
+        const f236 = isUpWave ? H - 0.236 * R : L + 0.236 * R;
+        const f382 = isUpWave ? H - 0.382 * R : L + 0.382 * R;
+        const f500 = isUpWave ? H - 0.500 * R : L + 0.500 * R;
+        const f618 = isUpWave ? H - 0.618 * R : L + 0.618 * R;
+        const symUp = H + R;
+        const symDn = Math.max(0, L - R);
+
+        m3Lines = [
+          '近 60 根波段（' + (isUpWave ? '漲勢回檔試算' : '跌勢反彈試算') + '）：低 ' + fmtP(L) + ' (' + loBar.t.slice(2) + ') ～ 高 ' + fmtP(H) + ' (' + hiBar.t.slice(2) + ')',
+          '黃金切割：0.236=' + fmtP(f236) + ' ｜ 0.382=' + fmtP(f382) + ' ｜ 0.50=' + fmtP(f500) + ' ｜ 0.618=' + fmtP(f618),
+          '型態等幅 (1倍對稱)：向上滿足 ' + fmtP(symUp) + ' ｜ 向下滿足 ' + fmtP(symDn)
+        ];
+        if (isUpWave) {
+          if (curC >= f382) m3Judge = '🟢 屬強勢整理（守穩 0.382 支撐 ' + fmtP(f382) + ' 之上），續攻突破 ' + fmtP(H) + ' 後等幅對稱目標看 ' + fmtP(symUp) + '。';
+          else if (curC >= f500) m3Judge = '🟡 回檔測試 0.500 中軸支撐（' + fmtP(f500) + '），守住仍有再攻前高機會。';
+          else if (curC >= f618) m3Judge = '⚠️ 已回測 0.618 黃金防線（' + fmtP(f618) + '），此處為多頭最後重要支撐區。';
+          else m3Judge = '🔴 已跌破 0.618 深幅防線（' + fmtP(f618) + '），原漲勢結構明顯轉弱，防範回測前低 ' + fmtP(L) + '。';
+        } else {
+          if (curC <= f382) m3Judge = '🔴 仍在弱勢反彈區（受制於 0.382 壓力 ' + fmtP(f382) + ' 下方），反彈遇壓宜保守。';
+          else if (curC <= f500) m3Judge = '🟡 反彈進入 0.382～0.500 壓力帶（' + fmtP(f382) + '～' + fmtP(f500) + '），觀察能否帶量站上中軸。';
+          else if (curC <= f618) m3Judge = '🟡 反彈挑戰 0.618 強壓力位（' + fmtP(f618) + '），突破才有機會扭轉空頭結構。';
+          else m3Judge = '🟢 已強勢收復 0.618 壓力（' + fmtP(f618) + '），跌勢反轉訊號增強，上方看前高 ' + fmtP(H) + '。';
+        }
+      }
+
+      // --- 4. 前波高低點 ---
+      let m4Lines = [], m4Judge = '';
+      if (!hasBars) {
+        m4Lines = ['正在定位 ' + tfLabel + ' 前波高低點...'];
+        m4Judge = '載入完成後將條列最近前波高點壓力與前波低點支撐。';
+      } else {
+        let pHighs = [], pLows = [];
+        const rawPivots = tf === 'M' ? (chartData && chartData.pivotsM) : (tf === 'D' ? (chartData && chartData.pivotsD) : null);
+        if (Array.isArray(rawPivots) && rawPivots.length >= 2) {
+          pHighs = rawPivots.filter(p => p.type === 'H').map(p => ({ price: Number(p.price), date: String(p.date || '') }));
+          pLows = rawPivots.filter(p => p.type === 'L').map(p => ({ price: Number(p.price), date: String(p.date || '') }));
+        }
+        if (pHighs.length === 0 || pLows.length === 0) {
+          const local = calcLocalSwingPivots(bars.slice(-120), tf === 'M' ? 2 : 3);
+          if (pHighs.length === 0) pHighs = local.highs;
+          if (pLows.length === 0) pLows = local.lows;
+        }
+        const aboveHighs = pHighs.filter(p => p.price >= curC).sort((a, b) => a.price - b.price);
+        const belowLows = pLows.filter(p => p.price <= curC).sort((a, b) => b.price - a.price);
+        const recentH = pHighs.slice(-3).reverse();
+        const recentL = pLows.slice(-3).reverse();
+
+        m4Lines = [
+          '上方前波高點壓力：' + (aboveHighs.length ? aboveHighs.slice(0, 2).map(p => fmtP(p.price) + ' (' + p.date.slice(2) + ', ' + fmtDist(p.price, curC) + ')').join('、') : (recentH.length ? '已突破近期前高 ' + fmtP(recentH[0].price) : '尚無明顯上方前高')),
+          '下方前波低點支撐：' + (belowLows.length ? belowLows.slice(0, 2).map(p => fmtP(p.price) + ' (' + p.date.slice(2) + ', ' + fmtDist(p.price, curC) + ')').join('、') : (recentL.length ? '已跌破近期前低 ' + fmtP(recentL[0].price) : '尚無明顯下方前低'))
+        ];
+        if (aboveHighs.length && belowLows.length) {
+          m4Judge = '目前前波關鍵壓力看 ' + fmtP(aboveHighs[0].price) + '（' + fmtDist(aboveHighs[0].price, curC) + '），前波關鍵支撐守 ' + fmtP(belowLows[0].price) + '（' + fmtDist(belowLows[0].price, curC) + '）。';
+        } else if (!aboveHighs.length && belowLows.length) {
+          m4Judge = '🟢 現價已創近期波段新高、上方無前波套牢高點，防守支撐直接看前低 ' + fmtP(belowLows[0].price) + '。';
+        } else if (aboveHighs.length && !belowLows.length) {
+          m4Judge = '🔴 現價處於近期波段新低附近、下方無前波支撐參考，反彈壓力先看 ' + fmtP(aboveHighs[0].price) + '，切忌盲目摸底。';
+        } else {
+          m4Judge = '觀察下一個明確波段轉折高低點成形位置。';
+        }
+      }
+
+      // --- 5. 大量區（近 60 根前兩大爆量 K 棒成本帶） ---
+      let m5Lines = [], m5Judge = '';
+      if (!hasBars) {
+        m5Lines = ['正在分析 ' + tfLabel + ' 爆量區間...'];
+        m5Judge = '載入完成後將標示近 60 根前兩大大量 K 棒支撐壓力區。';
+      } else {
+        const nonZero60 = bars.slice(-60).filter(b => Number(b.v) > 0);
+        if (nonZero60.length < 3) {
+          m5Lines = [tfLabel + ' 無公開成交量報價（利率／匯率／無量指數）'];
+          m5Judge = '此標的無成交量資料，請改以前面 1～4 法（型態、均線、黃金切割、前波高低點）定位支撐與壓力。';
+        } else {
+          const sortedVol = nonZero60.slice().sort((a, b) => Number(b.v) - Number(a.v));
+          const top1 = sortedVol[0];
+          const top2 = sortedVol.find(b => b.t !== top1.t) || null;
+          m5Lines = [
+            '第一大量區 (' + top1.t + '，量 ' + fmtVolumeHuman(top1.v) + ')：' + fmtP(Number(top1.l)) + ' ～ ' + fmtP(Number(top1.h)),
+            ...(top2 ? ['第二大量區 (' + top2.t + '，量 ' + fmtVolumeHuman(top2.v) + ')：' + fmtP(Number(top2.l)) + ' ～ ' + fmtP(Number(top2.h))] : [])
+          ];
+          if (curC > Number(top1.h)) {
+            m5Judge = '🟢 現價穩站最大量成本區（' + fmtP(Number(top1.l)) + '～' + fmtP(Number(top1.h)) + '）之上，拉回該區間屬強支撐觀察帶。';
+          } else if (curC < Number(top1.l)) {
+            m5Judge = '🔴 現價跌破最大量成本區（' + fmtP(Number(top1.l)) + '～' + fmtP(Number(top1.h)) + '）之下，反彈至該區容易遭遇解套賣壓。';
+          } else {
+            m5Judge = '🟡 現價正處於最大量成本區（' + fmtP(Number(top1.l)) + '～' + fmtP(Number(top1.h)) + '）內部多空激戰，跌破下緣轉弱、站穩上緣轉強。';
+          }
+        }
+      }
+
+      const srCards = [
+        {
+          k: '1. 型態（箱體與頸線）',
+          lines: m1Lines,
+          explain: '箱體上下緣與頭底頸線是最直覺的多空分界；收盤有效突破 3% 視為壓力轉支撐，跌破 3% 則支撐轉壓力。',
+          judge: m1Judge
+        },
+        {
+          k: '2. 均線（多週期成本線）',
+          lines: m2Lines,
+          explain: '均線代表市場平均持倉成本：位於現價下方提供支撐，位於現價上方形成反壓（特別留意 60MA 季線與 260MA 年線）。',
+          judge: m2Judge
+        },
+        {
+          k: '3. 黃金切割／百分比／型態對稱',
+          lines: m3Lines,
+          explain: '以近期波段高低點試算 0.382／0.500／0.618 黃金切割位預估回檔或反彈點，並用型態 1 倍等幅對稱估算滿足目標價。',
+          judge: m3Judge,
+          wide: true
+        },
+        {
+          k: '4. 前波高低點',
+          lines: m4Lines,
+          explain: '前波高點累積歷史套牢賣壓、前波低點留下承接買盤足跡，是市場最具共識的靜態水平防線。',
+          judge: m4Judge
+        },
+        {
+          k: '5. 大量區（籌碼換手帶）',
+          lines: m5Lines,
+          explain: '爆大量 K 棒的高低點即主力換手成本區：現價站上為重要支撐，跌破則成為上方沉重壓力。',
+          judge: m5Judge,
+          wide: true
+        }
+      ];
+
+      const chkExplain = document.getElementById('chkDetailExplain');
+      const showExplain = chkExplain ? chkExplain.checked : true;
+
+      gridEl.innerHTML = srCards.map((d, idx) => `
+        <div class="rounded-xl p-3 flex flex-col justify-between gap-2 bg-slate-950/90 border border-emerald-900/60 ${d.wide ? 'md:col-span-2 lg:col-span-1' : ''}">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="text-[11px] font-bold text-emerald-300">${escapeHtml(d.k)}</div>
+              <button type="button" data-card-toggle="sr-${idx}" class="text-[10px] text-sky-400 hover:text-sky-300 underline underline-offset-2 shrink-0">${showExplain ? '收合說明' : 'ⓘ 說明與判讀'}</button>
+            </div>
+            <div class="text-slate-200 space-y-0.5 leading-relaxed tabular-nums">
+              ${d.lines.map(l => `<div>${escapeHtml(l)}</div>`).join('')}
+            </div>
+          </div>
+          <div data-card-explain="sr-${idx}" class="${showExplain ? '' : 'hidden'} rounded-lg bg-slate-900/90 border border-slate-800/90 p-2 space-y-1 text-[11px] leading-relaxed">
+            <div class="text-slate-400"><span class="font-semibold text-sky-300">📖 說明：</span>${escapeHtml(d.explain)}</div>
+            <div class="text-slate-200"><span class="font-semibold text-amber-300">🧭 判讀：</span>${escapeHtml(d.judge)}</div>
+          </div>
+        </div>
+      `).join('');
+
+      // 綁定本區單卡收合按鈕
+      gridEl.querySelectorAll('[data-card-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-card-toggle');
+          const box = gridEl.querySelector(`[data-card-explain="${id}"]`);
+          if (!box) return;
+          const willShow = box.classList.contains('hidden');
+          box.classList.toggle('hidden', !willShow);
+          btn.textContent = willShow ? '收合說明' : 'ⓘ 說明與判讀';
+        });
+      });
+    }
+
     async function openChartModal(symbol) {
       const item = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === symbol);
       if (!item) return;
@@ -2128,6 +2413,7 @@
 
       // 先以 5 步驟架構渲染診斷卡片（步驟 5 成交量會在 K 線載入後即時重算）
       renderModalDiagnosticCards(item, null, state.modalTf);
+      renderSupportResistanceCards(item, null, state.modalTf, null);
 
       const modal = document.getElementById('chartModal');
       modal.classList.remove('hidden');
@@ -2173,7 +2459,10 @@
 
       // 依目前切換的週期 (M/W/D) 即時更新五步驟診斷卡片（含步驟 5 成交量支撐／壓力區間）
       const curWatchItem = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === state.modalSymbol);
-      if (curWatchItem) renderModalDiagnosticCards(curWatchItem, bars, state.modalTf);
+      if (curWatchItem) {
+        renderModalDiagnosticCards(curWatchItem, bars, state.modalTf);
+        renderSupportResistanceCards(curWatchItem, bars, state.modalTf, chartData);
+      }
 
       const commonOpts = {
         layout: { background: { color: '#020617' }, textColor: '#94a3b8', fontSize: 11 },
@@ -2596,6 +2885,7 @@
           lines.push(`- **3. 均線（買賣與換股紀律）**：月均線 ${t['月均線 (5M/10M/20M/60M)'] || '-'} ｜ 週均線 ${t['週均線 (5W/10W/20W/60W)'] || '-'} ｜ 季線 ${t['60MA 斜率與季線法則'] || '-'} ｜ 年線 ${t['260MA 年線 3 日保衛戰'] || '-'}${has850 ? ' ｜ 850 EMA ' + t['850 EMA 週期線'] : ''}`);
           lines.push(`- **4. 指標（趨勢與動能）**：月動能 ${t['月 KD / MACD'] || '-'} ｜ 週線三要點 ${t['週線中多／中空三要點'] || '-'}（${t['週 KD / MACD'] || '-'}） ｜ 日動能 ${t['日動能 (KD/RSI/MACD)'] || '-'} ｜ 進階 ${t['日進階 (CCI/WR/ADX/布林)'] || '-'}`);
           lines.push(`- **5. 成交量（支撐與壓力）**：請結合近期大量區間判讀量價結構與支撐／壓力位（無量之利率／匯率指數請標註略過量能）。`);
+          lines.push(`- **支撐與壓力五法彙整要求**：完成上述五步驟後，請依啟富達「1.型態、2.均線、3.黃金切割率／百分比試算法／型態對稱法、4.前波高低點、5.大量區」明確列出具體支撐區與壓力區價位。`);
         });
         lines.push('');
       }
