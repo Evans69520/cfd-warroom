@@ -162,6 +162,33 @@
         </div>
       </div>
 
+      <!-- 追蹤標的 [月][週][日] 三燈並排雷達 -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <i data-lucide="layers" class="h-4 w-4 text-emerald-400"></i>
+            <h2 class="text-sm font-bold text-white">Top-Down 多週期看盤雷達</h2>
+            <span id="watchlistCountBadge" class="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">0 檔</span>
+            <button type="button" data-guide="section:radar" class="guide-link inline-flex items-center gap-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/35 px-2 py-0.5 text-[10px] font-semibold text-emerald-200 transition">ⓘ 說明與現況</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="catFilterBar" class="flex flex-wrap items-center gap-1">
+              <button data-cat="ALL" class="cat-btn rounded-lg bg-indigo-600 text-white px-2.5 py-1 text-xs font-semibold">全部分組</button>
+              <button data-cat="1. 殖利率和美元" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">1. 殖利率和美元</button>
+              <button data-cat="2. 匯市" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">2. 匯市</button>
+              <button data-cat="3. 股市" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">3. 股市</button>
+              <button data-cat="4. 大宗商品" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">4. 大宗商品</button>
+              <button data-cat="5. 其他（關注標的）" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">5. 其他</button>
+            </div>
+            <div class="relative">
+              <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400"></i>
+              <input id="watchlistSearch" type="text" placeholder="搜尋名稱或代碼..." class="w-40 sm:w-48 rounded-lg bg-slate-900 border border-slate-700 pl-8 pr-3 py-1 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+        <div id="watchlistGrid" class="space-y-5"></div>
+      </div>
+
       <!-- 改版美林時鐘＋低頻總經 -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col justify-between">
@@ -217,32 +244,6 @@
         <div id="crossRatiosGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       </div>
 
-      <!-- 追蹤標的 [月][週][日] 三燈並排雷達 -->
-      <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <i data-lucide="layers" class="h-4 w-4 text-emerald-400"></i>
-            <h2 class="text-sm font-bold text-white">Top-Down 多週期看盤雷達</h2>
-            <span id="watchlistCountBadge" class="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">0 檔</span>
-            <button type="button" data-guide="section:radar" class="guide-link inline-flex items-center gap-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/35 px-2 py-0.5 text-[10px] font-semibold text-emerald-200 transition">ⓘ 說明與現況</button>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <div id="catFilterBar" class="flex flex-wrap items-center gap-1">
-              <button data-cat="ALL" class="cat-btn rounded-lg bg-indigo-600 text-white px-2.5 py-1 text-xs font-semibold">全部分組</button>
-              <button data-cat="1. 殖利率和美元" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">1. 殖利率和美元</button>
-              <button data-cat="2. 匯市" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">2. 匯市</button>
-              <button data-cat="3. 股市" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">3. 股市</button>
-              <button data-cat="4. 大宗商品" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">4. 大宗商品</button>
-              <button data-cat="5. 其他（關注標的）" class="cat-btn rounded-lg bg-slate-800 text-slate-300 hover:text-white px-2.5 py-1 text-xs font-semibold">5. 其他</button>
-            </div>
-            <div class="relative">
-              <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400"></i>
-              <input id="watchlistSearch" type="text" placeholder="搜尋名稱或代碼..." class="w-40 sm:w-48 rounded-lg bg-slate-900 border border-slate-700 pl-8 pr-3 py-1 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
-            </div>
-          </div>
-        </div>
-        <div id="watchlistGrid" class="space-y-5"></div>
-      </div>
     </section>
 
     <!-- ==================== 分頁 2：策略指令與 Ai分析打包 ==================== -->
@@ -674,6 +675,42 @@
             </label>
           </div>
           <div id="modalDetailsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ⭐ 搜尋並新增關注標的 Modal ==================== -->
+  <div id="addTickerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3">
+    <div class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-white flex items-center gap-2">⭐ 新增關注標的至「5. 其他（關注標的）」</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">搜尋並加入後，系統會自動寫入 Google Sheets 並即時抓取最大歷史 K 線與技術指標</p>
+        </div>
+        <button id="btnCloseAddTicker" type="button" class="rounded-lg bg-slate-800 hover:bg-slate-700 p-1.5 text-slate-300"><i data-lucide="x" class="h-4 w-4"></i></button>
+      </div>
+
+      <!-- 搜尋列 -->
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-slate-200">步驟 1：搜尋台股代號、美股代碼或公司名稱</label>
+        <div class="flex gap-2">
+          <input id="tickerSearchInput" type="text" placeholder="例如：2317、00878、鴻海、NVDA、AAPL、BTC-USD..." class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+          <button id="btnRunTickerSearch" type="button" class="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-bold text-white transition shrink-0">🔍 搜尋</button>
+        </div>
+        <div id="tickerSearchStatus" class="text-[11px] text-slate-400">支援自動補齊台股 .TW（上市）與 .TWO（上櫃）代碼。</div>
+      </div>
+
+      <!-- 搜尋結果清單 -->
+      <div id="tickerSearchResults" class="space-y-2 max-h-60 overflow-y-auto"></div>
+
+      <!-- 直接手動輸入代碼備援 -->
+      <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3.5 space-y-2.5">
+        <div class="text-xs font-bold text-slate-300">或直接輸入 Yahoo 代碼加入（已知代碼時最快）</div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <input id="manualTickerSym" type="text" placeholder="Yahoo 代碼（如 2317.TW）" class="sm:col-span-5 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs font-mono text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none" />
+          <input id="manualTickerName" type="text" placeholder="顯示名稱（如 鴻海）" class="sm:col-span-4 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none" />
+          <button id="btnManualAddTicker" type="button" class="sm:col-span-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition">＋ 直接加入</button>
         </div>
       </div>
     </div>
@@ -1409,6 +1446,7 @@
     function mapTickerToTeacherCat(item) {
       const sym = String(item['代碼 (Yahoo)'] || '').toUpperCase();
       const rawCat = String(item['類別'] || '');
+      if (rawCat.includes('其他') || rawCat.includes('自選') || rawCat.includes('關注')) return '5. 其他（關注標的）';
       if (['^TNX', '2YY=F', 'DX-Y.NYB', '^VIX', 'HYG'].includes(sym)) return '1. 殖利率和美元';
       if (['TWD=X', 'JPY=X'].includes(sym) || sym.endsWith('=X')) return '2. 匯市';
       if (['^TWII', '^SOX', '^GSPC', '^DJI', '^IXIC'].includes(sym) || rawCat === '股市') return '3. 股市';
@@ -1587,7 +1625,7 @@
       });
       document.getElementById('watchlistCountBadge').textContent = filtered.length + ' 檔';
 
-      if (filtered.length === 0) {
+      if (filtered.length === 0 && state.activeCategory !== '5. 其他（關注標的）') {
         grid.innerHTML = '<div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-8 text-center text-xs text-slate-400">找不到符合條件的追蹤標的</div>';
         return;
       }
@@ -1626,7 +1664,8 @@
 
             <div class="flex flex-wrap items-center justify-between gap-1 pt-2 border-t border-slate-800/90 text-[10px] text-slate-400">
               <span>底 <strong class="text-emerald-300">${escapeHtml(item['底部 8 步曲'] || '-')}</strong> ｜ 頭 <strong class="text-rose-300">${escapeHtml(item['頭部 8 步曲'] || '-')}</strong></span>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1.5">
+                ${tCat === '5. 其他（關注標的）' ? `<button type="button" data-remove-ticker="${escapeHtml(sym)}" data-remove-name="${escapeHtml(item['名稱'] || sym)}" class="remove-ticker-btn rounded bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 px-1.5 py-0.5 font-semibold text-rose-300 transition" title="從關注清單移除此標的">🗑 刪除</button>` : ''}
                 <button type="button" data-guide="ticker:${escapeHtml(sym)}" class="guide-link rounded bg-indigo-500/15 hover:bg-indigo-500/30 border border-indigo-400/30 px-1.5 py-0.5 font-semibold text-indigo-200 transition">ⓘ 說明與現況</button>
                 ${has850 ? '<span class="rounded bg-rose-500/15 border border-rose-500/30 px-1.5 py-0.5 text-rose-300 font-semibold">850 EMA</span>' : '<span class="text-indigo-400 font-semibold">K線 →</span>'}
               </div>
@@ -1639,20 +1678,38 @@
         const groups = TEACHER_CATS.map(c => ({
           meta: c,
           items: filtered.filter(item => mapTickerToTeacherCat(item) === c.key)
-        })).filter(g => g.items.length > 0);
+        })).filter(g => g.items.length > 0 || (!q && g.meta.key === '5. 其他（關注標的）'));
 
-        grid.innerHTML = groups.map(g => `
+        grid.innerHTML = groups.map(g => {
+          const isOther = g.meta.key === '5. 其他（關注標的）';
+          return `
           <div class="space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-1.5">
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <span class="text-sm font-extrabold text-white">${g.meta.icon} ${escapeHtml(g.meta.key)}</span>
                 <span class="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-300">${g.items.length} 檔</span>
+                ${isOther ? '<button type="button" class="open-add-ticker-btn inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white shadow transition">＋ 搜尋並新增標的</button>' : ''}
               </div>
               <span class="text-[11px] text-slate-400">${escapeHtml(g.meta.desc)}</span>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">${g.items.map(renderTickerCard).join('')}</div>
-          </div>
-        `).join('');
+            ${g.items.length > 0
+              ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">${g.items.map(renderTickerCard).join('')}</div>`
+              : '<div class="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 p-6 text-center text-xs text-slate-400">目前尚無自選關注標的，點上方「＋ 搜尋並新增標的」即可加入追蹤</div>'}
+          </div>`;
+        }).join('');
+      } else if (state.activeCategory === '5. 其他（關注標的）') {
+        const headerBar = `
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-extrabold text-white">⭐ 5. 其他（關注標的）</span>
+              <span class="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-300">${filtered.length} 檔</span>
+            </div>
+            <button type="button" class="open-add-ticker-btn inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white shadow transition">＋ 搜尋並新增標的</button>
+          </div>`;
+        const bodyHtml = filtered.length > 0
+          ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">' + filtered.map(renderTickerCard).join('') + '</div>'
+          : '<div class="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 p-8 text-center text-xs text-slate-400">目前尚無自選關注標的，點右上角「＋ 搜尋並新增標的」即可加入追蹤</div>';
+        grid.innerHTML = '<div class="space-y-3">' + headerBar + bodyHtml + '</div>';
       } else {
         grid.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">' + filtered.map(renderTickerCard).join('') + '</div>';
       }
@@ -2797,7 +2854,173 @@
       });
 
       // 點擊標的卡片展開 K 線 Modal
+      // 搜尋並新增關注標的 Modal 控制邏輯
+      const openAddTickerModal = () => {
+        const m = document.getElementById('addTickerModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        document.getElementById('tickerSearchInput').focus();
+      };
+      const closeAddTickerModal = () => {
+        const m = document.getElementById('addTickerModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      };
+      document.getElementById('btnCloseAddTicker').addEventListener('click', closeAddTickerModal);
+      document.getElementById('addTickerModal').addEventListener('click', e => {
+        if (e.target.id === 'addTickerModal') closeAddTickerModal();
+      });
+
+      async function executeAddTicker(symbol, displayName, triggerBtn) {
+        const sym = String(symbol || '').trim().toUpperCase();
+        const name = String(displayName || sym).trim();
+        if (!sym) { showToast('請輸入有效的 Yahoo 標的代碼', 'error'); return; }
+        if (!state.gasUrl) {
+          showToast('請先點右上角「連線設定」貼上你的 GAS /exec 網址，才能即時新增標的', 'error');
+          return;
+        }
+        const origText = triggerBtn ? triggerBtn.textContent : '';
+        if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = '抓取中...'; }
+        showToast('正在寫入 03_Watchlist 並抓取「' + name + ' (' + sym + ')」歷史 K 線與指標，約需 3~5 秒...', 'info');
+        try {
+          const res = await gasPost({
+            action: 'add_watchlist_ticker',
+            symbol: sym,
+            name: name,
+            category: '其他（關注標的）'
+          });
+          if (res.dashboard) {
+            res.dashboard.isDemo = false;
+            state.data = res.dashboard;
+            state.chartCache = {};
+            renderAll();
+          } else {
+            await loadDashboardFromGas(true);
+          }
+          showToast('✅ ' + (res.message || ('已新增 ' + name + ' (' + sym + ')')), 'success');
+          closeAddTickerModal();
+        } catch (err) {
+          showToast('新增失敗：' + err.message, 'error');
+        } finally {
+          if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = origText; }
+        }
+      }
+
+      async function executeRemoveTicker(symbol, displayName, triggerBtn) {
+        const sym = String(symbol || '').trim().toUpperCase();
+        // 頁內兩段式確認（避免原生 confirm() 在手機/內嵌視窗被擋）
+        if (triggerBtn && triggerBtn.dataset.armed !== '1') {
+          triggerBtn.dataset.armed = '1';
+          triggerBtn.textContent = '確定刪除？';
+          triggerBtn.className = 'remove-ticker-btn rounded bg-rose-600 hover:bg-rose-500 border border-rose-400 px-2 py-0.5 font-bold text-white transition';
+          showToast('再點一次「確定刪除？」即可移除 ' + displayName + ' (' + sym + ')', 'info');
+          setTimeout(() => {
+            if (triggerBtn && triggerBtn.dataset.armed === '1') {
+              triggerBtn.dataset.armed = '0';
+              triggerBtn.textContent = '🗑 刪除';
+              triggerBtn.className = 'remove-ticker-btn rounded bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 px-1.5 py-0.5 font-semibold text-rose-300 transition';
+            }
+          }, 4500);
+          return;
+        }
+        if (!state.gasUrl) {
+          showToast('請先點右上角「連線設定」貼上你的 GAS /exec 網址，才能刪除標的', 'error');
+          return;
+        }
+        if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = '刪除中...'; }
+        try {
+          const res = await gasPost({ action: 'remove_watchlist_ticker', symbol: sym });
+          if (res.dashboard) {
+            res.dashboard.isDemo = false;
+            state.data = res.dashboard;
+            delete state.chartCache[sym];
+            renderAll();
+          } else {
+            await loadDashboardFromGas(true);
+          }
+          showToast('🗑️ 已移除 ' + displayName + ' (' + sym + ')', 'success');
+        } catch (err) {
+          showToast('刪除失敗：' + err.message, 'error');
+          if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = '🗑 刪除'; }
+        }
+      }
+
+      async function runTickerSearch() {
+        const q = document.getElementById('tickerSearchInput').value.trim();
+        const statusEl = document.getElementById('tickerSearchStatus');
+        const listEl = document.getElementById('tickerSearchResults');
+        if (!q) { statusEl.textContent = '請輸入關鍵字或股票代號（如 2317、00878、NVDA）'; return; }
+        if (!state.gasUrl) {
+          statusEl.textContent = '⚠️ 尚未連線 GAS /exec 網址，無法執行即時搜尋；請先點右上角「連線設定」。';
+          return;
+        }
+        const btn = document.getElementById('btnRunTickerSearch');
+        btn.disabled = true;
+        btn.textContent = '搜尋中...';
+        statusEl.textContent = '正在透過 Yahoo Finance 搜尋「' + q + '」...';
+        listEl.innerHTML = '';
+        try {
+          const res = await gasGet('search_ticker', { q: q });
+          const items = res.results || [];
+          if (items.length === 0) {
+            statusEl.textContent = '找不到相符結果，可改用下方「直接輸入 Yahoo 代碼」加入（台股上市加 .TW、上櫃加 .TWO）。';
+            return;
+          }
+          statusEl.textContent = '找到 ' + items.length + ' 筆候選標的（可先修改顯示名稱再按「加入追蹤」）：';
+          listEl.innerHTML = items.map((it, idx) => `
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-950/90 border border-slate-800 px-3 py-2.5">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-extrabold text-indigo-300">${escapeHtml(it.symbol)}</span>
+                  <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">${escapeHtml(it.exchange || it.type || '')}</span>
+                </div>
+                <input type="text" data-result-name="${idx}" value="${escapeHtml(it.name || it.symbol)}" class="w-full rounded bg-slate-900 border border-slate-700/80 px-2 py-1 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none" />
+              </div>
+              <button type="button" data-add-sym="${escapeHtml(it.symbol)}" data-add-idx="${idx}" class="confirm-add-ticker-btn shrink-0 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition">＋ 加入追蹤</button>
+            </div>
+          `).join('');
+        } catch (err) {
+          statusEl.textContent = '搜尋失敗：' + err.message + '（請確認 Apps Script 已更新部署至最新版本）';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🔍 搜尋';
+        }
+      }
+
+      document.getElementById('btnRunTickerSearch').addEventListener('click', runTickerSearch);
+      document.getElementById('tickerSearchInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); runTickerSearch(); }
+      });
+      document.getElementById('tickerSearchResults').addEventListener('click', e => {
+        const btn = e.target.closest('.confirm-add-ticker-btn');
+        if (!btn) return;
+        const sym = btn.dataset.addSym;
+        const idx = btn.dataset.addIdx;
+        const nameInput = document.querySelector(`[data-result-name="${idx}"]`);
+        const customName = nameInput ? nameInput.value.trim() : sym;
+        executeAddTicker(sym, customName, btn);
+      });
+      document.getElementById('btnManualAddTicker').addEventListener('click', e => {
+        const sym = document.getElementById('manualTickerSym').value.trim();
+        const name = document.getElementById('manualTickerName').value.trim() || sym;
+        executeAddTicker(sym, name, e.currentTarget);
+      });
+
       document.getElementById('watchlistGrid').addEventListener('click', e => {
+        const addBtn = e.target.closest('.open-add-ticker-btn');
+        if (addBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          openAddTickerModal();
+          return;
+        }
+        const rmBtn = e.target.closest('.remove-ticker-btn');
+        if (rmBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          executeRemoveTicker(rmBtn.dataset.removeTicker, rmBtn.dataset.removeName, rmBtn);
+          return;
+        }
         if (e.target.closest('.guide-link')) return;
         const card = e.target.closest('.ticker-card');
         if (card && card.dataset.symbol) openChartModal(card.dataset.symbol);
