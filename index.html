@@ -662,7 +662,19 @@
         </div>
 
         <!-- 該標的完整啟富達診斷指標 -->
-        <div id="modalDetailsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="clipboard-list" class="h-3.5 w-3.5 text-indigo-400"></i>
+              <span>啟富達六大診斷指標明細</span>
+            </div>
+            <label class="inline-flex items-center gap-1.5 rounded-lg bg-slate-950/90 border border-slate-700/80 px-2.5 py-1 text-[11px] text-sky-300 cursor-pointer select-none hover:border-sky-500/60 transition">
+              <input id="chkDetailExplain" type="checkbox" checked class="h-3.5 w-3.5 accent-sky-500 rounded cursor-pointer">
+              <span>顯示白話說明與即時判讀</span>
+            </label>
+          </div>
+          <div id="modalDetailsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -1753,21 +1765,256 @@
       badge.className = 'tabular-nums text-sm font-bold ' + (chg > 0 ? 'text-rose-400' : (chg < 0 ? 'text-emerald-400' : 'text-slate-300'));
       document.getElementById('modalVerdictLine').textContent = item['Top-Down 總評'] || '';
 
-      // 填充完整診斷卡片
+      // 填充完整診斷卡片（含清楚中文標籤、工具書白話說明與即時數據判讀）
+      const closeVal = parseFloat(item['最新收盤']);
+      const parseSlashNums = (str) => String(str || '').split('/').map(s => parseFloat(s.trim()));
+      const mMAs = parseSlashNums(item['月均線 (5M/10M/20M/60M)']);
+      const wMAs = parseSlashNums(item['週均線 (5W/10W/20W/60W)']);
+      const dSMAs = parseSlashNums(item['日 SMA (5/10/20/60/120/260)']);
+      const dEMAs = parseSlashNums(item['日 EMA (5/10/20/60/120/260)']);
+
+      // 1. 月線即時判讀
+      const mIndRaw = String(item['月 KD / MACD'] || '');
+      const mKMatch = mIndRaw.match(/K:([\-0-9.]+)/);
+      const mDMatch = mIndRaw.match(/D:([\-0-9.]+)/);
+      const mOscMatch = mIndRaw.match(/OSC:([\-0-9.]+)/);
+      const mK = mKMatch ? parseFloat(mKMatch[1]) : NaN;
+      const mD = mDMatch ? parseFloat(mDMatch[1]) : NaN;
+      const mOsc = mOscMatch ? parseFloat(mOscMatch[1]) : NaN;
+      const mJudgeParts = [];
+      if (!isNaN(mMAs[0]) && !isNaN(mMAs[1])) {
+        mJudgeParts.push(mMAs[0] >= mMAs[1] ? '5M 在 10M 之上（短月線多頭排列）' : '5M 低於 10M（上方月均線形成反壓）');
+      }
+      if (!isNaN(closeVal) && !isNaN(mMAs[2])) {
+        mJudgeParts.push(closeVal >= mMAs[2] ? '現價守在 20M 長線防線之上' : '現價跌破 20M，長線結構轉弱');
+      }
+      if (!isNaN(mK) && !isNaN(mD)) {
+        mJudgeParts.push(mK >= mD ? '月 KD 黃金交叉向上' : '月 KD 死亡交叉向下修正');
+      }
+      if (!isNaN(mOsc)) {
+        mJudgeParts.push(mOsc >= 0 ? '月 MACD 柱體為正（多方動能）' : '月 MACD 柱體翻負（空方佔優）');
+      }
+      const mJudge = (item['月線燈號'] ? item['月線燈號'] + '｜' : '') + (mJudgeParts.join('；') || '觀察月線收盤與均線相對位置。');
+
+      // 2. 週線即時判讀
+      const wRuleRaw = String(item['週線中多／中空三要點'] || '');
+      const wIndRaw = String(item['週 KD / MACD'] || '');
+      const wKMatch = wIndRaw.match(/K:([\-0-9.]+)/);
+      const wDMatch = wIndRaw.match(/D:([\-0-9.]+)/);
+      let wJudge = '';
+      if (wRuleRaw.includes('中多三要點全達')) {
+        wJudge = '🟢 中期多頭格局確立（三要點全達），回測 10W 均線（' + (isNaN(wMAs[1]) ? '-' : wMAs[1]) + '）可觀察支撐。';
+      } else if (wRuleRaw.includes('中空三要點全達')) {
+        wJudge = '🔴 中期空頭格局確立（三要點全破），反彈靠近 10W 均線（' + (isNaN(wMAs[1]) ? '-' : wMAs[1]) + '）易遇壓，不宜急著接刀。';
+      } else if (wRuleRaw.includes('偏多')) {
+        wJudge = '🟡 中期偏多但尚未三點齊發，以 10W 均線（' + (isNaN(wMAs[1]) ? '-' : wMAs[1]) + '）為防守樞紐，等動能完全翻多。';
+      } else if (wRuleRaw.includes('偏空')) {
+        wJudge = '🟡 中期偏弱整理，尚未站回 10W 均線（' + (isNaN(wMAs[1]) ? '-' : wMAs[1]) + '）前先以保守看待。';
+      } else {
+        wJudge = '🟡 週線處於中性整理，關注 10W（' + (isNaN(wMAs[1]) ? '-' : wMAs[1]) + '）與週 KD' + (wKMatch && wDMatch ? '（' + wKMatch[1] + '/' + wDMatch[1] + '）' : '') + '表態方向。';
+      }
+
+      // 3. 季線 60MA 即時判讀
+      const ma60Raw = String(item['60MA 斜率與季線法則'] || '');
+      const ma60Val = !isNaN(dSMAs[3]) ? dSMAs[3] : null;
+      const ema60Val = !isNaN(dEMAs[3]) ? dEMAs[3] : null;
+      let ma60Judge = '';
+      if (ma60Raw.includes('恐修正3個月') || ma60Raw.includes('死叉下彎')) {
+        ma60Judge = '🔴 已跌破生命線 3 日以上且季線下彎，符合《啟富達》中期修正警訊，操作應嚴控部位、反彈先看季線壓力。';
+      } else if (ma60Raw.includes('跌破')) {
+        ma60Judge = '🟡 目前在季線下方，先觀察 3 個交易日內能否迅速站回，避免演變成中期下彎反壓。';
+      } else if (ma60Raw.includes('站上') && ma60Raw.includes('斜率 -')) {
+        ma60Judge = '🟡 雖已站上季線，但季線斜率仍略下彎，屬於築底反彈初期，需時間把季線走平翻揚。';
+      } else if (ma60Raw.includes('站上')) {
+        ma60Judge = '🟢 股價穩守季線上方且斜率偏多，中期生命線支撐有效，拉回季線附近屬偏多觀察區。';
+      } else {
+        ma60Judge = '觀察收盤價與 60MA 的距離及斜率變化。';
+      }
+
+      // 4. 年線 260MA & 850 EMA 即時判讀
+      const ma260Raw = String(item['260MA 年線 3 日保衛戰'] || '');
+      const ema850Raw = String(item['850 EMA 週期線'] || '');
+      const ma260Val = !isNaN(dSMAs[5]) ? dSMAs[5] : null;
+      let ma260Judge = '';
+      if (ma260Raw.includes('確認轉空')) {
+        ma260Judge = '🔴 跌破年線已達 3 日以上，長線牛熊分界失守，依工具書紀律反彈宜減碼控風險。';
+      } else if (ma260Raw.includes('保衛戰中')) {
+        ma260Judge = '🟡 正處於年線 3 日保衛關鍵期！若連續 3 日無法站回年線，長線將確認轉空。';
+      } else if (ma260Raw.includes('站上')) {
+        ma260Judge = '🟢 穩居年線（260MA）之上，長線仍屬多頭架構，年線為長期重要防線。';
+      } else {
+        ma260Judge = '持續追蹤收盤價是否守住 260MA 年線。';
+      }
+      if (ema850Raw && ema850Raw !== '—') {
+        if (ema850Raw.includes('定調反彈')) {
+          ma260Judge += ' 目前雖在 850 EMA 週期線之上，但尚未重返年線，先定調為「反彈」而非回升。';
+        } else if (ema850Raw.includes('跌破')) {
+          ma260Judge += ' 已逼近或跌破 850 EMA 景氣循環大底線，屬極端長線風險／超跌觀察區。';
+        }
+      }
+
+      // 5. 日線動能與進階指標即時判讀
+      const dMomRaw = String(item['日動能 (KD/RSI/MACD)'] || '');
+      const dAdvRaw = String(item['日進階 (CCI/WR/ADX/布林)'] || '');
+      const dKdM = dMomRaw.match(/KD\(([\-0-9.]+)\/([\-0-9.]+)\)/);
+      const dRsiM = dMomRaw.match(/RSI\(([\-0-9.]+)\/([\-0-9.]+)\)/);
+      const dOscM = dMomRaw.match(/OSC:([\-0-9.]+)/);
+      const dCciM = dAdvRaw.match(/CCI:([\-0-9.]+)/);
+      const dAdxM = dAdvRaw.match(/ADX:([\-0-9.]+)/);
+      const dJudgeParts = [];
+      if (dKdM) {
+        const dk = parseFloat(dKdM[1]), dd = parseFloat(dKdM[2]);
+        if (dk < 20) dJudgeParts.push('日 KD 進入超賣區(<20)，短線殺低風險大、留意技術反彈');
+        else if (dk > 80) dJudgeParts.push('日 KD 進入超買高檔(>80)，忌過度追價');
+        else dJudgeParts.push(dk >= dd ? '日 KD 金叉偏多' : '日 KD 死叉偏弱');
+      }
+      if (dRsiM) {
+        const r6 = parseFloat(dRsiM[1]);
+        if (r6 < 30) dJudgeParts.push('短線 RSI(' + r6 + ') 偏超賣');
+        else if (r6 > 70) dJudgeParts.push('短線 RSI(' + r6 + ') 偏過熱');
+      }
+      if (dOscM) {
+        const dosc = parseFloat(dOscM[1]);
+        dJudgeParts.push(dosc >= 0 ? '日 MACD 柱體偏多' : '日 MACD 柱體偏空');
+      }
+      if (dAdvRaw.includes('布林縮口')) {
+        dJudgeParts.push('🔔 布林通道已壓縮，近期隨時可能出現大方向表態');
+      }
+      if (dAdvRaw.includes('ADX>40反轉下彎')) {
+        dJudgeParts.push('⚠️ ADX 自 40 以上反轉下彎，原趨勢動能恐進入尾聲');
+      } else if (dAdxM && parseFloat(dAdxM[1]) >= 25) {
+        dJudgeParts.push('ADX=' + dAdxM[1] + '(>25) 代表目前趨勢力道明確');
+      }
+      if (dCciM) {
+        const cci = parseFloat(dCciM[1]);
+        if (cci <= -100) dJudgeParts.push('CCI<-100 處於空方極端乖離');
+        else if (cci >= 100) dJudgeParts.push('CCI>100 處於多方強勢區');
+      }
+      const dJudge = dJudgeParts.join('；') || '短線指標處於中性區間，等待方向明朗。';
+
+      // 6. 真突破／費波南西／8步曲即時判讀
+      const brkRaw = String(item['真突破檢核'] || '-');
+      const fibRaw = String(item['費波南西時間轉折'] || '-');
+      const botRaw = String(item['底部 8 步曲'] || '0/8');
+      const topRaw = String(item['頭部 8 步曲'] || '0/8');
+      const botScore = parseInt(botRaw, 10) || 0;
+      const topScore = parseInt(topRaw, 10) || 0;
+      const pJudgeParts = [];
+      if (topScore >= 4) pJudgeParts.push('🔴 頭部 8 步曲已達 ' + topScore + '/8，高檔反轉／空頭結構訊號偏強，務必嚴守停損');
+      else if (botScore >= 4) pJudgeParts.push('🟢 底部 8 步曲已達 ' + botScore + '/8，築底轉強條件陸續到位，可分批觀察');
+      else pJudgeParts.push('目前底(' + botScore + '/8)與頭(' + topScore + '/8)皆未達高警戒門檻，尚未出現強烈大轉折');
+      if (brkRaw.includes('真突破')) pJudgeParts.push('已達 3% 有效突破門檻');
+      else if (brkRaw.includes('試探')) pJudgeParts.push('正在測試箱體邊緣，尚未達 3% 真突破標準');
+      if (fibRaw.includes('命中Fib')) pJudgeParts.push('🔔 今日落在費波南西時間變盤窗，留意轉折 K 棒');
+      const pJudge = pJudgeParts.join('；') + '。';
+
       const details = [
-        { k: '月線架構 (10Y)', v: (item['月均線 (5M/10M/20M/60M)'] || '-') + '\n' + (item['月 KD / MACD'] || '') + '\n波段：' + (item['月線波段高低點'] || '-') },
-        { k: '週線中多／中空三要點', v: (item['週線中多／中空三要點'] || '-') + '\n均線：' + (item['週均線 (5W/10W/20W/60W)'] || '-') + '\n' + (item['週 KD / MACD'] || '') },
-        { k: '季線 60MA 法則', v: item['60MA 斜率與季線法則'] || '-' },
-        { k: '年線 260MA 三日保衛戰', v: (item['260MA 年線 3 日保衛戰'] || '-') + (item['850 EMA 週期線'] && item['850 EMA 週期線'] !== '—' ? '\n850 EMA：' + item['850 EMA 週期線'] : '') },
-        { k: '日線動能與進階指標', v: (item['日動能 (KD/RSI/MACD)'] || '-') + '\n' + (item['日進階 (CCI/WR/ADX/布林)'] || '-') },
-        { k: '真突破／費波南西／8步曲', v: '突破：' + (item['真突破檢核'] || '-') + '\n時間窗：' + (item['費波南西時間轉折'] || '-') + '\n底 ' + (item['底部 8 步曲'] || '-') + ' ｜ 頭 ' + (item['頭部 8 步曲'] || '-') }
+        {
+          k: '1. 月線架構 (大格局)',
+          lines: [
+            '均線 (5M/10M/20M/60M)：' + (item['月均線 (5M/10M/20M/60M)'] || '-'),
+            '動能 (KD / MACD柱)：' + (item['月 KD / MACD'] || '-'),
+            '波段轉折 (年-月)：' + (item['月線波段高低點'] || '-')
+          ],
+          explain: 'Top-Down 第一步看月線定大方向：5M/10M 看近期壓撐、20M/60M 看長線防線，波段高低點看「底底高或頭頭低」大結構。',
+          judge: mJudge
+        },
+        {
+          k: '2. 週線中多／中空三要點',
+          lines: [
+            '三要點檢核：' + (item['週線中多／中空三要點'] || '-'),
+            '均線 (5W/10W/20W/60W)：' + (item['週均線 (5W/10W/20W/60W)'] || '-'),
+            '動能 (KD / MACD柱)：' + (item['週 KD / MACD'] || '-')
+          ],
+          explain: '中期波段濾網：需同時滿足「站上 10W ＋ 週 KD 偏多 ＋ 週 MACD 翻正」才算真中多，反之全破為中空。',
+          judge: wJudge
+        },
+        {
+          k: '3. 季線 60MA 法則 (生命線)',
+          lines: [
+            '季線狀態：' + (item['60MA 斜率與季線法則'] || '-'),
+            '參考價位：60SMA ' + (ma60Val !== null ? ma60Val : '-') + ' ｜ 60EMA ' + (ema60Val !== null ? ema60Val : '-')
+          ],
+          explain: '60MA 是中期多空生命線；季線上揚時回測易有支撐，若跌破達 3 日且季線死叉下彎，常伴隨約 3 個月修正。',
+          judge: ma60Judge
+        },
+        {
+          k: '4. 年線 260MA 三日保衛戰',
+          lines: [
+            '年線狀態：' + (item['260MA 年線 3 日保衛戰'] || '-'),
+            '年線參考價：260SMA ' + (ma260Val !== null ? ma260Val : '-'),
+            ...(ema850Raw && ema850Raw !== '—' ? ['850 EMA 週期線：' + ema850Raw] : [])
+          ],
+          explain: '260MA 是長線牛熊分界線，需連續跌破 3 日才確認轉空；850 EMA 為景氣大底線，站上但未過年線僅先定調反彈。',
+          judge: ma260Judge
+        },
+        {
+          k: '5. 日線動能與進階指標',
+          lines: [
+            '短線動能：' + (item['日動能 (KD/RSI/MACD)'] || '-'),
+            '進階濾網：' + (item['日進階 (CCI/WR/ADX/布林)'] || '-')
+          ],
+          explain: 'KD/RSI 看短線超買(>80)或超賣(<20)；CCI/WR 抓極端乖離；ADX>25 表示趨勢明確；布林縮口預告即將變盤。',
+          judge: dJudge
+        },
+        {
+          k: '6. 真突破／費波南西／8步曲',
+          lines: [
+            '箱體突破：' + brkRaw,
+            '費波南西時間窗：' + fibRaw,
+            '反轉計分：底 ' + botRaw + ' ｜ 頭 ' + topRaw
+          ],
+          explain: '突破箱體達 3% 才屬真突破；費波南西數列天數(5/8/13/21/34/55)抓變盤窗；底／頭部 8 步曲達 4 項以上代表轉折風險升高。',
+          judge: pJudge
+        }
       ];
-      document.getElementById('modalDetailsGrid').innerHTML = details.map(d => `
-        <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3">
-          <div class="text-[11px] font-bold text-indigo-400 mb-1">${escapeHtml(d.k)}</div>
-          <div class="text-slate-200 whitespace-pre-line leading-relaxed">${escapeHtml(d.v)}</div>
+
+      const chkExplain = document.getElementById('chkDetailExplain');
+      const savedExplainPref = localStorage.getItem('cfd_show_detail_explain');
+      if (chkExplain) {
+        chkExplain.checked = savedExplainPref === null ? true : savedExplainPref === '1';
+      }
+      const showExplain = chkExplain ? chkExplain.checked : true;
+
+      document.getElementById('modalDetailsGrid').innerHTML = details.map((d, idx) => `
+        <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3 flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="text-[11px] font-bold text-indigo-400">${escapeHtml(d.k)}</div>
+              <button type="button" data-card-toggle="${idx}" class="text-[10px] text-sky-400 hover:text-sky-300 underline underline-offset-2 shrink-0">${showExplain ? '收合說明' : 'ⓘ 說明與判讀'}</button>
+            </div>
+            <div class="text-slate-200 space-y-0.5 leading-relaxed tabular-nums">
+              ${d.lines.map(l => `<div>${escapeHtml(l)}</div>`).join('')}
+            </div>
+          </div>
+          <div data-card-explain="${idx}" class="${showExplain ? '' : 'hidden'} rounded-lg bg-slate-900/90 border border-slate-800/90 p-2 space-y-1 text-[11px] leading-relaxed">
+            <div class="text-slate-400"><span class="font-semibold text-sky-300">📖 說明：</span>${escapeHtml(d.explain)}</div>
+            <div class="text-slate-200"><span class="font-semibold text-amber-300">🧭 判讀：</span>${escapeHtml(d.judge)}</div>
+          </div>
         </div>
       `).join('');
+
+      // 綁定單卡收合按鈕
+      document.querySelectorAll('[data-card-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = btn.getAttribute('data-card-toggle');
+          const box = document.querySelector(`[data-card-explain="${i}"]`);
+          if (!box) return;
+          const willShow = box.classList.contains('hidden');
+          box.classList.toggle('hidden', !willShow);
+          btn.textContent = willShow ? '收合說明' : 'ⓘ 說明與判讀';
+        });
+      });
+
+      // 綁定全域「顯示白話說明與即時判讀」勾選框
+      if (chkExplain) {
+        chkExplain.onchange = () => {
+          const on = chkExplain.checked;
+          localStorage.setItem('cfd_show_detail_explain', on ? '1' : '0');
+          document.querySelectorAll('[data-card-explain]').forEach(box => box.classList.toggle('hidden', !on));
+          document.querySelectorAll('[data-card-toggle]').forEach(btn => { btn.textContent = on ? '收合說明' : 'ⓘ 說明與判讀'; });
+        };
+      }
 
       const modal = document.getElementById('chartModal');
       modal.classList.remove('hidden');
