@@ -638,6 +638,14 @@
                 <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-sky-400"></span>60MA</span>
                 <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-purple-400"></span>260MA</span>
                 <span id="legend850" class="hidden inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-400"></span>850 EMA (3.5年週期)</span>
+                <label class="inline-flex items-center gap-1 text-yellow-300 cursor-pointer select-none border-l border-slate-700 pl-2.5">
+                  <input id="chkOverlayWave" type="checkbox" checked class="h-3 w-3 accent-yellow-400 rounded cursor-pointer">
+                  <span>波浪劃線</span>
+                </label>
+                <label class="inline-flex items-center gap-1 text-fuchsia-300 cursor-pointer select-none">
+                  <input id="chkOverlayEvents" type="checkbox" checked class="h-3 w-3 accent-fuchsia-400 rounded cursor-pointer">
+                  <span>費波南西＆事件標記</span>
+                </label>
               </div>
             </div>
             <div id="tvMainChart" class="relative h-64 sm:h-72 w-full"></div>
@@ -659,6 +667,71 @@
               <span class="text-slate-400"><span class="text-indigo-400">DIF</span> / <span class="text-amber-400">DEA</span> / 柱狀體</span>
             </div>
             <div id="tvMacdChart" class="relative h-32 sm:h-36 w-full"></div>
+          </div>
+        </div>
+
+        <!-- 🌊 波浪劃線判讀（月／週／日）× 老師講義整合 ＆ 費波南西時間轉折／重大事件 -->
+        <div id="waveAndTimePanel" class="rounded-xl bg-slate-950/90 border border-indigo-900/60 p-3.5 space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold text-yellow-300 flex items-center gap-1.5">
+              <i data-lucide="activity" class="h-3.5 w-3.5 text-yellow-400"></i>
+              <span>波浪自動劃線判讀（月／週／日）× 老師講義整合 ＆ 費波南西時間轉折</span>
+            </div>
+            <button id="btnToggleTeacherWaveForm" type="button" class="rounded-lg bg-indigo-600/90 hover:bg-indigo-500 px-2.5 py-1 text-[11px] font-bold text-white transition">✏️ 更新老師講義波浪</button>
+          </div>
+
+          <!-- 老師講義波浪輸入表單（預設收合，點按鈕展開） -->
+          <div id="teacherWaveFormWrap" class="hidden rounded-xl bg-slate-900/95 border border-indigo-500/50 p-3 space-y-2.5">
+            <div class="text-[11px] font-bold text-indigo-300">更新本標的「老師上課講義」最新波浪定位（儲存於本機，自動與系統數浪整合並帶入 Ai 分析打包）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">月線波浪定位</label>
+                <input id="twWaveM" type="text" placeholder="例：大第3浪主升 / 修正A浪" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">週線波浪定位</label>
+                <input id="twWaveW" type="text" placeholder="例：第4浪回檔 / B浪反彈" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">日線波浪定位</label>
+                <input id="twWaveD" type="text" placeholder="例：c-3主跌 / 第1浪起漲" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">講義日期</label>
+                <input id="twWaveDate" type="date" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[10px] text-slate-400 mb-1">老師講義關鍵頸線／目標價／備註</label>
+                <input id="twWaveNote" type="text" placeholder="例：守住21500看第5浪挑戰24500；跌破則轉C浪修正" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button id="btnClearTeacherWave" type="button" class="rounded-lg bg-slate-800 hover:bg-rose-900/70 px-3 py-1.5 text-[11px] font-semibold text-slate-300 transition">清除講義設定</button>
+              <button id="btnSaveTeacherWave" type="button" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-[11px] font-bold text-white transition">💾 儲存並重新整合</button>
+            </div>
+          </div>
+
+          <!-- 三欄：1. 系統自動數浪(月/週/日) ｜ 2. 老師講義定位 ｜ 3. 整合分析 -->
+          <div id="waveComparisonGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-2.5"></div>
+
+          <!-- 費波南西時間轉折（過去驗證 ＋ 未來預測）＆ 重大事件標記管理 -->
+          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-[11px] font-bold text-fuchsia-300 flex items-center gap-1.5">
+                <i data-lucide="calendar-clock" class="h-3.5 w-3.5 text-fuchsia-400"></i>
+                <span>費波南西時間轉折（過去驗證 ＋ 未來變盤窗）＆ 重大事件</span>
+              </div>
+              <span id="fibAnchorBadge" class="text-[10px] text-slate-400 tabular-nums"></span>
+            </div>
+            <div id="fibAndEventsContent" class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 text-[11px]"></div>
+            <!-- 新增自訂重大事件（過去或未來） -->
+            <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-800/80">
+              <input id="evtDateInput" type="date" class="rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-[11px] text-white focus:border-fuchsia-500 focus:outline-none" />
+              <input id="evtTitleInput" type="text" placeholder="新增重大事件（如：FOMC利率決議、美國CPI、台積電法說、央行年會）" class="flex-1 min-w-[180px] rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1 text-[11px] text-white placeholder-slate-500 focus:border-fuchsia-500 focus:outline-none" />
+              <button id="btnAddMajorEvent" type="button" class="rounded-lg bg-fuchsia-600/90 hover:bg-fuchsia-500 px-3 py-1 text-[11px] font-bold text-white transition shrink-0">＋ 標記事件</button>
+            </div>
           </div>
         </div>
 
@@ -2429,6 +2502,411 @@
       });
     }
 
+
+    // =========================================================================
+    // 🌊 波浪自動劃線、三週期數浪、老師講義整合 ＆ 費波南西時間轉折／重大事件引擎
+    // =========================================================================
+    const TEACHER_WAVE_KEY = 'cfd_teacher_waves_v1';
+    const MAJOR_EVENTS_KEY = 'cfd_major_events_v1';
+
+    function loadTeacherWavesMap() {
+      try { return JSON.parse(localStorage.getItem(TEACHER_WAVE_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function saveTeacherWavesMap(map) {
+      try { localStorage.setItem(TEACHER_WAVE_KEY, JSON.stringify(map)); } catch (e) {}
+    }
+    function loadCustomEvents() {
+      try { return JSON.parse(localStorage.getItem(MAJOR_EVENTS_KEY) || '[]') || []; } catch (e) { return []; }
+    }
+    function saveCustomEvents(list) {
+      try { localStorage.setItem(MAJOR_EVENTS_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    function getAllMajorEvents() {
+      const merged = [];
+      const seen = new Set();
+      const pushEvt = (date, title, source, id) => {
+        const d = String(date || '').trim().slice(0, 10);
+        const t = String(title || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !t) return;
+        const key = d + '|' + t;
+        if (seen.has(key)) return;
+        seen.add(key);
+        merged.push({ date: d, title: t, source: source, id: id || null });
+      };
+
+      loadCustomEvents().forEach(ev => pushEvt(ev.date, ev.title, '自訂事件', ev.id));
+
+      ((state.data && state.data.dailyNews) || []).forEach(n => {
+        const win = String(n['事件時間窗'] || '').trim();
+        if (win && win !== '無' && win !== '-') {
+          pushEvt(n['日期'], win + '：' + String(n['新聞標題與摘要'] || '').slice(0, 18), '新聞事件窗');
+        }
+      });
+
+      ((state.data && state.data.classTimeline) || []).forEach(c => {
+        pushEvt(c['課程日期'], '課程：' + (c['課程標題 / 備註'] || c['大盤波浪位階'] || '啟富達講義更新').slice(0, 18), '課程講義');
+      });
+
+      return merged.sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function computeZigZagClient(bars, pctThreshold) {
+      if (!Array.isArray(bars) || bars.length < 6) return [];
+      const pivots = [];
+      let trend = 0;
+      let extIdx = 0;
+      let extPrice = Number(bars[0].c);
+
+      for (let i = 1; i < bars.length; i++) {
+        const h = Number(bars[i].h), l = Number(bars[i].l);
+        if (trend === 0) {
+          if (extPrice > 0 && ((h - extPrice) / extPrice) * 100 >= pctThreshold) {
+            pivots.push({ idx: extIdx, time: bars[extIdx].t, price: extPrice, type: 'L' });
+            trend = 1; extIdx = i; extPrice = h;
+          } else if (extPrice > 0 && ((extPrice - l) / extPrice) * 100 >= pctThreshold) {
+            pivots.push({ idx: extIdx, time: bars[extIdx].t, price: extPrice, type: 'H' });
+            trend = -1; extIdx = i; extPrice = l;
+          }
+        } else if (trend === 1) {
+          if (h > extPrice) {
+            extIdx = i; extPrice = h;
+          } else if (extPrice > 0 && ((extPrice - l) / extPrice) * 100 >= pctThreshold) {
+            pivots.push({ idx: extIdx, time: bars[extIdx].t, price: extPrice, type: 'H' });
+            trend = -1; extIdx = i; extPrice = l;
+          }
+        } else {
+          if (l < extPrice) {
+            extIdx = i; extPrice = l;
+          } else if (extPrice > 0 && ((h - extPrice) / extPrice) * 100 >= pctThreshold) {
+            pivots.push({ idx: extIdx, time: bars[extIdx].t, price: extPrice, type: 'L' });
+            trend = 1; extIdx = i; extPrice = h;
+          }
+        }
+      }
+      pivots.push({ idx: extIdx, time: bars[extIdx].t, price: extPrice, type: trend === 1 ? 'H' : 'L', isProvisional: true });
+      return pivots;
+    }
+
+    function analyzeElliottWaveForSeries(rawBars, tf) {
+      if (!Array.isArray(rawBars) || rawBars.length < 8) {
+        return { tf, bars: [], pivots: [], labeled: [], stage: '資料不足', stance: 'neutral', detail: 'K 線筆數不足以判讀波浪', invalidation: '-' };
+      }
+      const seen = new Set();
+      const bars = rawBars.filter(b => b && b.t && !seen.has(b.t) && (seen.add(b.t), true)).sort((a, b) => a.t.localeCompare(b.t));
+      const pct = tf === 'M' ? 10 : (tf === 'W' ? 6 : 3.5);
+      const pivots = computeZigZagClient(bars, pct);
+      if (pivots.length < 3) {
+        return { tf, bars, pivots, labeled: [], stage: '大箱體整理中', stance: 'neutral', detail: '尚未形成完整 3 個以上波段轉折', invalidation: '-' };
+      }
+
+      const lastBar = bars[bars.length - 1];
+      const curC = Number(lastBar.c);
+      const fmtP = (v) => (isFinite(v) ? (Math.abs(v) >= 1000 ? v.toFixed(1) : v.toFixed(2)) : '-');
+
+      const recent = pivots.slice(-6);
+      const pFirst = recent[0];
+      const pLast = recent[recent.length - 1];
+      const pPrev = recent[recent.length - 2];
+
+      const highs = recent.filter(p => p.type === 'H');
+      const lows = recent.filter(p => p.type === 'L');
+      const higherHigh = highs.length >= 2 && highs[highs.length - 1].price > highs[highs.length - 2].price;
+      const higherLow = lows.length >= 2 && lows[lows.length - 1].price > lows[lows.length - 2].price;
+      const lowerHigh = highs.length >= 2 && highs[highs.length - 1].price < highs[highs.length - 2].price;
+      const lowerLow = lows.length >= 2 && lows[lows.length - 1].price < lows[lows.length - 2].price;
+
+      let isBullStructure = (higherHigh && higherLow) || (pLast.price > pFirst.price && !lowerLow);
+      if (lowerHigh && lowerLow) isBullStructure = false;
+
+      const labeled = [];
+      let stage = '';
+      let stance = 'neutral';
+      let detail = '';
+      let invalidation = '';
+
+      if (isBullStructure) {
+        let startIdx = recent.findIndex(p => p.type === 'L');
+        if (startIdx < 0) startIdx = 0;
+        const seq = recent.slice(startIdx);
+        const bullTags = ['0', '①', '②', '③', '④', '⑤'];
+        seq.forEach((p, i) => {
+          labeled.push(Object.assign({}, p, { label: bullTags[i] || ('W' + i) }));
+        });
+        const lastTag = labeled[labeled.length - 1].label;
+        if (lastTag === '①') {
+          stage = '多頭初升第 1 浪（或反彈試探）';
+          stance = 'bull';
+          detail = '剛脫離起漲低點 ' + fmtP(seq[0].price) + '，觀察能否放量突破前壓。';
+          invalidation = '跌破起漲點 ' + fmtP(seq[0].price) + ' 則第 1 浪失敗';
+        } else if (lastTag === '②') {
+          stage = '多頭第 2 浪回檔整理（準備醞釀第 3 浪）';
+          stance = 'pullback';
+          detail = '回檔守在起漲點 ' + fmtP(seq[0].price) + ' 之上，符合波浪第一定律（第2浪不破第1浪起點）。';
+          invalidation = '跌破 ' + fmtP(seq[0].price) + ' 則破壞多頭結構';
+        } else if (lastTag === '③') {
+          stage = '多頭主升第 3 浪推進中';
+          stance = 'bull';
+          detail = '創高突破第 1 浪高點 ' + fmtP(seq[1].price) + '，屬主升段動能最強區間。';
+          invalidation = '防守第 2 浪低點 ' + fmtP(seq[2].price);
+        } else if (lastTag === '④') {
+          const w1Hi = seq[1].price;
+          const overlap = pLast.price < w1Hi;
+          stage = overlap ? '第 4 浪深幅修正（已重疊第 1 浪高點，留意轉折）' : '多頭第 4 浪回檔整理（醞釀末升第 5 浪）';
+          stance = overlap ? 'bear' : 'pullback';
+          detail = overlap
+            ? '⚠️ 低點 ' + fmtP(pLast.price) + ' 已跌破第 1 浪高點 ' + fmtP(w1Hi) + '，違反推動浪不重疊原則，須防範改為 ABC 修正波。'
+            : '回檔守在第 1 浪高點 ' + fmtP(w1Hi) + ' 之上，結構健康，留意止跌轉第 5 浪。';
+          invalidation = '關鍵不重疊防線：' + fmtP(w1Hi);
+        } else {
+          stage = '多頭末升第 5 浪高檔區（嚴防背離反轉）';
+          stance = 'caution';
+          detail = '已進入推動浪尾端，搭配 KD/MACD 檢核是否出現高檔背離或頭部 8 步曲訊號。';
+          invalidation = '跌破第 4 浪低點 ' + fmtP(seq[4] ? seq[4].price : pPrev.price) + ' 確認 5 浪結束';
+        }
+      } else {
+        let startIdx = recent.findIndex(p => p.type === 'H');
+        if (startIdx < 0) startIdx = 0;
+        const seq = recent.slice(startIdx);
+        const bearTags = ['高', 'A', 'B', 'C', 'D', 'E'];
+        seq.forEach((p, i) => {
+          labeled.push(Object.assign({}, p, { label: bearTags[i] || ('C' + i) }));
+        });
+        const lastTag = labeled[labeled.length - 1].label;
+        if (lastTag === 'A') {
+          stage = '空頭修正 A 浪下殺段';
+          stance = 'bear';
+          detail = '自高點 ' + fmtP(seq[0].price) + ' 轉折下殺，尚未出現像樣反彈，忌急著摸底。';
+          invalidation = '站回起跌高點 ' + fmtP(seq[0].price) + ' 才化解修正';
+        } else if (lastTag === 'B') {
+          stage = '空頭 B 浪反彈波（逃命／減碼觀察區）';
+          stance = 'pullback';
+          detail = '反彈未過前高 ' + fmtP(seq[0].price) + '，依啟富達鐵律空頭反彈先看減碼，防範後續 C 浪主跌。';
+          invalidation = '跌破 A 浪低點 ' + fmtP(seq[1].price) + ' 確認進入 C 浪';
+        } else {
+          stage = '空頭 C 浪主跌段（或擴張修正末段）';
+          stance = 'bear';
+          detail = '已跌破 A 浪低點 ' + fmtP(seq[1].price) + '，觀察 C 浪是否達 A 浪 1 倍或 1.618 倍滿足點與底部背離。';
+          invalidation = '需先站回 B 浪高點 ' + fmtP(seq[2] ? seq[2].price : pPrev.price) + ' 才有機會翻多';
+        }
+      }
+
+      const anchorPivot = pivots.length >= 2 && pivots[pivots.length - 1].isProvisional && (bars.length - 1 - pivots[pivots.length - 1].idx) <= 1
+        ? pivots[pivots.length - 2]
+        : pivots[pivots.length - 1];
+
+      return { tf, bars, pivots, labeled, stage, stance, detail, invalidation, anchorPivot, curC };
+    }
+
+    function addFutureDateByTf(isoDate, steps, tf) {
+      const parts = String(isoDate).split('-').map(Number);
+      const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      if (tf === 'M') {
+        dt.setUTCMonth(dt.getUTCMonth() + steps);
+      } else if (tf === 'W') {
+        dt.setUTCDate(dt.getUTCDate() + steps * 7);
+      } else {
+        let added = 0;
+        while (added < steps) {
+          dt.setUTCDate(dt.getUTCDate() + 1);
+          const wd = dt.getUTCDay();
+          if (wd !== 0 && wd !== 6) added++;
+        }
+      }
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function buildFibTimeSchedule(bars, anchorPivot, tf) {
+      if (!Array.isArray(bars) || bars.length === 0 || !anchorPivot) return { past: [], future: [] };
+      const fibs = [5, 8, 13, 21, 34, 55, 89, 144];
+      const lastIdx = bars.length - 1;
+      const lastDate = bars[lastIdx].t;
+      const past = [];
+      const future = [];
+
+      fibs.forEach(f => {
+        const tIdx = anchorPivot.idx + f;
+        if (tIdx <= lastIdx) {
+          past.push({ fib: f, date: bars[tIdx].t, price: Number(bars[tIdx].c), barIdx: tIdx, isToday: tIdx === lastIdx });
+        } else {
+          const stepsAhead = tIdx - lastIdx;
+          const estDate = addFutureDateByTf(lastDate, stepsAhead, tf);
+          future.push({ fib: f, date: estDate, stepsAhead: stepsAhead });
+        }
+      });
+      return { past, future };
+    }
+
+    function renderWaveAndTimePanel(symbol, tf, chartData, activeWave) {
+      const compEl = document.getElementById('waveComparisonGrid');
+      const fibEl = document.getElementById('fibAndEventsContent');
+      const anchorBadge = document.getElementById('fibAnchorBadge');
+      if (!compEl || !fibEl) return;
+
+      const tfUnit = tf === 'M' ? '個月' : (tf === 'W' ? '週' : '個交易日');
+      const tfLabel = tf === 'M' ? '月線' : (tf === 'W' ? '週線' : '日線');
+
+      const wM = analyzeElliottWaveForSeries((chartData.series && chartData.series.M) || [], 'M');
+      const wW = analyzeElliottWaveForSeries((chartData.series && chartData.series.W) || [], 'W');
+      const wD = analyzeElliottWaveForSeries((chartData.series && chartData.series.D) || [], 'D');
+
+      const tMap = loadTeacherWavesMap();
+      const tSaved = tMap[symbol] || null;
+      const latestCourse = ((state.data && state.data.classTimeline) || [])[0] || null;
+
+      document.getElementById('twWaveM').value = (tSaved && tSaved.M) || '';
+      document.getElementById('twWaveW').value = (tSaved && tSaved.W) || '';
+      document.getElementById('twWaveD').value = (tSaved && tSaved.D) || '';
+      document.getElementById('twWaveDate').value = (tSaved && tSaved.date) || new Date().toISOString().slice(0, 10);
+      document.getElementById('twWaveNote').value = (tSaved && tSaved.note) || '';
+
+      const inferStanceFromText = (txt) => {
+        const s = String(txt || '');
+        if (!s) return null;
+        if (/主升|第3浪|第1浪|第5浪|多頭|起漲|推動/.test(s)) return 'bull';
+        if (/A浪|C浪|空頭|主跌|破底|頭部/.test(s)) return 'bear';
+        if (/第2浪|第4浪|B浪|回檔|整理|反彈|箱體/.test(s)) return 'pullback';
+        return 'neutral';
+      };
+
+      const curAuto = tf === 'M' ? wM : (tf === 'W' ? wW : wD);
+      const tCurText = tSaved ? (tSaved[tf] || tSaved.W || tSaved.M || tSaved.D || '') : (latestCourse ? (latestCourse['大盤波浪位階'] || '') : '');
+      const tStance = inferStanceFromText(tCurText);
+
+      let integratedHtml = '';
+      if (!tSaved && !tCurText) {
+        integratedHtml = `
+          <div class="text-slate-300">目前尚未輸入本標的的老師講義波浪定位，先以系統三週期數浪為基準：</div>
+          <div class="text-amber-200 font-semibold">• 系統現行結論（${tfLabel}）：${escapeHtml(curAuto.stage)}</div>
+          <div class="text-slate-400">• 結構失效紅線：${escapeHtml(curAuto.invalidation)}</div>
+          <div class="text-sky-300 text-[10px]">💡 下次上課老師更新波浪位置時，點右上角「✏️ 更新老師講義波浪」輸入，系統就會立刻比對共識與分歧！</div>
+        `;
+      } else {
+        const isAligned = tStance && (tStance === curAuto.stance || (tStance === 'bull' && curAuto.stance === 'caution'));
+        const badge = isAligned
+          ? '<span class="inline-block rounded bg-emerald-500/20 border border-emerald-400/40 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">🟢 系統 × 老師方向一致（高勝率共振）</span>'
+          : '<span class="inline-block rounded bg-amber-500/20 border border-amber-400/40 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">🟡 系統與講義出現分歧（以老師大格局優先）</span>';
+        const guidance = isAligned
+          ? '量化波浪結構與老師講義定調方向吻合，可依「' + curAuto.invalidation + '」作為客觀防守紀律，並搭配下方支撐壓力五法執行加減碼。'
+          : '老師講義定調為「' + tCurText + '」，而目前 ' + tfLabel + ' 價格波段呈現「' + curAuto.stage + '」。實戰上以老師總經與大週期架構為優先，同時緊盯系統結構防線（' + curAuto.invalidation + '）是否被價格實質突破／跌破來驗證轉折。';
+        integratedHtml = `
+          <div>${badge}</div>
+          <div class="text-slate-200 leading-relaxed">${escapeHtml(guidance)}</div>
+          ${tSaved && tSaved.note ? '<div class="text-indigo-200">📌 講義重點：' + escapeHtml(tSaved.note) + '</div>' : ''}
+        `;
+      }
+
+      compEl.innerHTML = `
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2.5 space-y-1.5">
+          <div class="text-[11px] font-bold text-yellow-300">🤖 系統自動數浪（月／週／日）</div>
+          <div class="space-y-1 text-[11px] text-slate-200 leading-relaxed">
+            <div><span class="font-bold text-indigo-300">月線：</span>${escapeHtml(wM.stage)}</div>
+            <div><span class="font-bold text-sky-300">週線：</span>${escapeHtml(wW.stage)}</div>
+            <div><span class="font-bold text-emerald-300">日線：</span>${escapeHtml(wD.stage)}</div>
+          </div>
+          <div class="text-[10px] text-slate-400 pt-1 border-t border-slate-800">目前檢視（${tfLabel}）：${escapeHtml(curAuto.detail)}</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-bold text-indigo-300">👨‍🏫 老師講義波浪定位</span>
+            <span class="text-[10px] text-slate-400">${tSaved && tSaved.date ? escapeHtml(tSaved.date) : (latestCourse ? '課程 ' + escapeHtml(latestCourse['課程日期'] || '') : '尚未設定')}</span>
+          </div>
+          ${tSaved ? `
+            <div class="space-y-1 text-[11px] text-slate-200 leading-relaxed">
+              <div><span class="text-slate-400">月線：</span>${escapeHtml(tSaved.M || '—')}</div>
+              <div><span class="text-slate-400">週線：</span>${escapeHtml(tSaved.W || '—')}</div>
+              <div><span class="text-slate-400">日線：</span>${escapeHtml(tSaved.D || '—')}</div>
+              ${tSaved.note ? '<div class="text-[10px] text-amber-200 pt-1 border-t border-slate-800">' + escapeHtml(tSaved.note) + '</div>' : ''}
+            </div>
+          ` : `
+            <div class="text-[11px] text-slate-400 leading-relaxed">
+              ${latestCourse && latestCourse['大盤波浪位階']
+                ? '目前自動引用最新課程紀錄（' + escapeHtml(latestCourse['課程日期'] || '') + '）：<br><span class="text-slate-200">' + escapeHtml(latestCourse['大盤波浪位階']) + '</span>'
+                : '尚未針對此標的建立老師講義定位。點右上角「✏️ 更新老師講義波浪」即可隨時記錄上課最新位置。'}
+            </div>
+          `}
+        </div>
+        <div class="rounded-xl bg-indigo-950/35 border border-indigo-700/50 p-2.5 space-y-1.5 text-[11px]">
+          <div class="font-bold text-sky-300">🎯 系統 × 老師講義整合分析</div>
+          ${integratedHtml}
+        </div>
+      `;
+
+      const anchor = activeWave && activeWave.anchorPivot;
+      const sched = buildFibTimeSchedule(activeWave.bars || [], anchor, tf);
+      const allEvents = getAllMajorEvents();
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      if (anchorBadge) {
+        anchorBadge.textContent = anchor
+          ? '基準轉折點：' + (anchor.type === 'H' ? '前高 ' : '前低 ') + Number(anchor.price).toFixed(1) + '（' + anchor.time + '）'
+          : '尚無足夠轉折點';
+      }
+
+      const dayDiff = (d1, d2) => Math.abs((new Date(d1 + 'T00:00:00Z') - new Date(d2 + 'T00:00:00Z')) / 86400000);
+      const matchToleranceDays = tf === 'M' ? 20 : (tf === 'W' ? 7 : 3);
+
+      const futureFibHtml = sched.future.slice(0, 5).map(f => {
+        const hitEvt = allEvents.find(ev => dayDiff(ev.date, f.date) <= matchToleranceDays);
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-1 rounded-lg px-2 py-1 ${hitEvt ? 'bg-fuchsia-950/50 border border-fuchsia-500/60' : 'bg-slate-950/80 border border-slate-800'}">
+            <span class="font-bold text-amber-300 tabular-nums">Fib ${f.fib}</span>
+            <span class="text-slate-200 tabular-nums">預估 ${f.date}（+${f.stepsAhead}${tfUnit}）</span>
+            ${hitEvt ? '<span class="text-[10px] font-bold text-fuchsia-300">🔥 共振：' + escapeHtml(hitEvt.title) + '</span>' : ''}
+          </div>
+        `;
+      }).join('') || '<div class="text-slate-500">暫無未來投影資料</div>';
+
+      const pastFibHtml = sched.past.slice(-4).reverse().map(p => `
+        <span class="inline-flex items-center gap-1 rounded bg-slate-950 border border-slate-800 px-2 py-0.5 text-[10px] text-slate-300 tabular-nums">
+          <b class="text-sky-300">Fib ${p.fib}</b> ${p.date}（收 ${p.price.toFixed(1)}）${p.isToday ? ' 🔔今日命中' : ''}
+        </span>
+      `).join('') || '<span class="text-slate-500">基準點距今尚未滿 5 根 K 棒</span>';
+
+      const upcomingEvts = allEvents.filter(ev => ev.date >= todayIso).slice(0, 5);
+      const pastEvts = allEvents.filter(ev => ev.date < todayIso).slice(-4).reverse();
+
+      const renderEvtChip = (ev, isFuture) => `
+        <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/80 border ${isFuture ? 'border-fuchsia-800/60' : 'border-slate-800'} px-2 py-1">
+          <div class="min-w-0 truncate">
+            <span class="font-mono text-[10px] ${isFuture ? 'text-fuchsia-300' : 'text-slate-400'}">${escapeHtml(ev.date)}</span>
+            <span class="ml-1.5 text-slate-200">${escapeHtml(ev.title)}</span>
+            <span class="ml-1 text-[9px] text-slate-500">[${escapeHtml(ev.source)}]</span>
+          </div>
+          ${ev.id ? '<button type="button" data-del-evt="' + escapeHtml(ev.id) + '" class="text-[10px] text-rose-400 hover:text-rose-300 shrink-0">✕</button>' : ''}
+        </div>
+      `;
+
+      fibEl.innerHTML = `
+        <div class="space-y-1.5">
+          <div class="font-semibold text-amber-300">🔮 預計未來費波南西變盤窗（${tfLabel}）</div>
+          <div class="space-y-1">${futureFibHtml}</div>
+          <div class="pt-1">
+            <div class="text-[10px] text-slate-400 mb-1">📜 過去已發生費波南西驗證點：</div>
+            <div class="flex flex-wrap gap-1">${pastFibHtml}</div>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="font-semibold text-fuchsia-300">📌 重大事件時間軸（過去圖表標記 ＋ 未來預警）</div>
+          <div class="space-y-1">
+            ${upcomingEvts.length ? upcomingEvts.map(ev => renderEvtChip(ev, true)).join('') : '<div class="text-slate-500 text-[10px]">尚無未來重大事件，可在下方輸入日期標記（例如 FOMC、CPI、法說會）</div>'}
+          </div>
+          ${pastEvts.length ? '<div class="pt-1 space-y-1"><div class="text-[10px] text-slate-400">近期已發生事件（同步標記於 K 線圖上）：</div>' + pastEvts.map(ev => renderEvtChip(ev, false)).join('') + '</div>' : ''}
+        </div>
+      `;
+
+      fibEl.querySelectorAll('[data-del-evt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-del-evt');
+          const next = loadCustomEvents().filter(e => e.id !== id);
+          saveCustomEvents(next);
+          renderModalCharts();
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
     async function renderModalCharts() {
       destroyTvCharts();
       const chartData = await fetchOrGetChartData(state.modalSymbol);
@@ -2496,6 +2974,72 @@
       addMa('ma260', '#c084fc');
       const has850 = addMa('ema850', '#fb7185', 2);
       document.getElementById('legend850').classList.toggle('hidden', !has850);
+
+      // 🌊 計算波浪劃線、費波南西時間轉折與重大事件標記
+      const activeWave = analyzeElliottWaveForSeries(bars, state.modalTf);
+      renderWaveAndTimePanel(state.modalSymbol, state.modalTf, chartData, activeWave);
+
+      const chkWave = document.getElementById('chkOverlayWave');
+      const chkEvents = document.getElementById('chkOverlayEvents');
+      const showWave = chkWave ? chkWave.checked : true;
+      const showEvents = chkEvents ? chkEvents.checked : true;
+
+      const markers = [];
+      if (showWave && activeWave.pivots.length >= 2) {
+        const waveLine = mainChart.addLineSeries({
+          color: '#facc15',
+          lineWidth: 2,
+          lineStyle: 0,
+          priceLineVisible: false,
+          lastValueVisible: false,
+          crosshairMarkerVisible: false
+        });
+        waveLine.setData(activeWave.pivots.map(p => ({ time: p.time, value: p.price })));
+
+        activeWave.labeled.forEach(p => {
+          markers.push({
+            time: p.time,
+            position: p.type === 'H' ? 'aboveBar' : 'belowBar',
+            color: '#facc15',
+            shape: p.type === 'H' ? 'arrowDown' : 'arrowUp',
+            text: p.label
+          });
+        });
+      }
+
+      if (showEvents && bars.length > 0) {
+        const minDate = bars[0].t;
+        const maxDate = bars[bars.length - 1].t;
+        const sched = buildFibTimeSchedule(bars, activeWave.anchorPivot, state.modalTf);
+        sched.past.forEach(p => {
+          markers.push({
+            time: p.date,
+            position: 'belowBar',
+            color: '#38bdf8',
+            shape: 'circle',
+            text: 'Fib' + p.fib
+          });
+        });
+
+        getAllMajorEvents().forEach(ev => {
+          if (ev.date < minDate || ev.date > maxDate) return;
+          const snapBar = bars.find(b => b.t >= ev.date);
+          if (!snapBar) return;
+          markers.push({
+            time: snapBar.t,
+            position: 'aboveBar',
+            color: '#e879f9',
+            shape: 'square',
+            text: '★' + ev.title.slice(0, 8)
+          });
+        });
+      }
+
+      if (markers.length > 0) {
+        markers.sort((a, b) => a.time.localeCompare(b.time));
+        candle.setMarkers(markers);
+      }
+
       state.tvCharts.main = mainChart;
 
       // 2. KD 副圖（以全時間點補齊確保邏輯索引 100% 對齊）
@@ -2880,7 +3424,9 @@
           const has850 = t['850 EMA 週期線'] && t['850 EMA 週期線'] !== '—';
           lines.push(`### ${t['名稱']} (${t['代碼 (Yahoo)']}) — 收盤 ${t['最新收盤']} (${t['日漲跌幅(%)']}%)`);
           lines.push(`- **Top-Down 三週期總評**：月 ${t['月線燈號']} ｜ 週 ${t['週線燈號']} ｜ 日 ${t['日線燈號']} → ${t['Top-Down 總評']}`);
-          lines.push(`- **1. 波浪（位階與時間窗）**：月線波段 ${t['月線波段高低點'] || '-'} ｜ 費波南西時間窗 ${t['費波南西時間轉折'] || '-'}`);
+          const twSaved = loadTeacherWavesMap()[t['代碼 (Yahoo)']];
+          const twText = twSaved ? ` ｜ 老師講義定位(${twSaved.date || ''})：月[${twSaved.M || '-'}] 週[${twSaved.W || '-'}] 日[${twSaved.D || '-'}]${twSaved.note ? '（' + twSaved.note + '）' : ''}` : '';
+          lines.push(`- **1. 波浪（位階與時間窗）**：月線波段 ${t['月線波段高低點'] || '-'} ｜ 費波南西時間窗 ${t['費波南西時間轉折'] || '-'}${twText}`);
           lines.push(`- **2. 型態（突破與反轉）**：箱體突破 ${t['真突破檢核'] || '-'} ｜ 底部 8 步曲 ${t['底部 8 步曲'] || '-'} ／ 頭部 8 步曲 ${t['頭部 8 步曲'] || '-'}`);
           lines.push(`- **3. 均線（買賣與換股紀律）**：月均線 ${t['月均線 (5M/10M/20M/60M)'] || '-'} ｜ 週均線 ${t['週均線 (5W/10W/20W/60W)'] || '-'} ｜ 季線 ${t['60MA 斜率與季線法則'] || '-'} ｜ 年線 ${t['260MA 年線 3 日保衛戰'] || '-'}${has850 ? ' ｜ 850 EMA ' + t['850 EMA 週期線'] : ''}`);
           lines.push(`- **4. 指標（趨勢與動能）**：月動能 ${t['月 KD / MACD'] || '-'} ｜ 週線三要點 ${t['週線中多／中空三要點'] || '-'}（${t['週 KD / MACD'] || '-'}） ｜ 日動能 ${t['日動能 (KD/RSI/MACD)'] || '-'} ｜ 進階 ${t['日進階 (CCI/WR/ADX/布林)'] || '-'}`);
@@ -3385,6 +3931,65 @@
           await renderModalCharts();
         });
       });
+
+      // 波浪劃線 & 費波南西／事件標記開關
+      const chkWaveEl = document.getElementById('chkOverlayWave');
+      const chkEvtsEl = document.getElementById('chkOverlayEvents');
+      if (chkWaveEl) chkWaveEl.addEventListener('change', () => { if (state.modalSymbol) renderModalCharts(); });
+      if (chkEvtsEl) chkEvtsEl.addEventListener('change', () => { if (state.modalSymbol) renderModalCharts(); });
+
+      // 老師講義波浪表單展開／儲存／清除
+      const btnTogTw = document.getElementById('btnToggleTeacherWaveForm');
+      const twFormWrap = document.getElementById('teacherWaveFormWrap');
+      if (btnTogTw && twFormWrap) {
+        btnTogTw.addEventListener('click', () => twFormWrap.classList.toggle('hidden'));
+      }
+      const btnSaveTw = document.getElementById('btnSaveTeacherWave');
+      if (btnSaveTw) {
+        btnSaveTw.addEventListener('click', () => {
+          if (!state.modalSymbol) return;
+          const map = loadTeacherWavesMap();
+          map[state.modalSymbol] = {
+            M: document.getElementById('twWaveM').value.trim(),
+            W: document.getElementById('twWaveW').value.trim(),
+            D: document.getElementById('twWaveD').value.trim(),
+            date: document.getElementById('twWaveDate').value || new Date().toISOString().slice(0, 10),
+            note: document.getElementById('twWaveNote').value.trim()
+          };
+          saveTeacherWavesMap(map);
+          if (twFormWrap) twFormWrap.classList.add('hidden');
+          renderModalCharts();
+          updateNeonMarkdownPreview();
+        });
+      }
+      const btnClearTw = document.getElementById('btnClearTeacherWave');
+      if (btnClearTw) {
+        btnClearTw.addEventListener('click', () => {
+          if (!state.modalSymbol) return;
+          const map = loadTeacherWavesMap();
+          delete map[state.modalSymbol];
+          saveTeacherWavesMap(map);
+          if (twFormWrap) twFormWrap.classList.add('hidden');
+          renderModalCharts();
+          updateNeonMarkdownPreview();
+        });
+      }
+
+      // 新增自訂重大事件（過去或未來）
+      const btnAddEvt = document.getElementById('btnAddMajorEvent');
+      if (btnAddEvt) {
+        btnAddEvt.addEventListener('click', () => {
+          const dt = document.getElementById('evtDateInput').value;
+          const title = document.getElementById('evtTitleInput').value.trim();
+          if (!dt || !title) return;
+          const list = loadCustomEvents();
+          list.push({ id: 'evt_' + Date.now(), date: dt, title: title });
+          saveCustomEvents(list);
+          document.getElementById('evtTitleInput').value = '';
+          renderModalCharts();
+          updateNeonMarkdownPreview();
+        });
+      }
       document.getElementById('btnCloseChartModal').addEventListener('click', () => {
         document.getElementById('chartModal').classList.add('hidden');
         document.getElementById('chartModal').classList.remove('flex');
