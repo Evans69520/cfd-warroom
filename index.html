@@ -2439,7 +2439,7 @@
       const item = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === symbol);
       if (!item) return;
       state.modalSymbol = symbol;
-      state.modalTf = 'D';
+      state.modalTf = 'M';
 
       document.getElementById('modalTickerTitle').textContent = item['名稱'] + ' (' + symbol + ')';
       const chg = parseFloat(item['日漲跌幅(%)']);
@@ -2561,97 +2561,278 @@
     }
 
     /**
-     * 依老師講義《雙層波浪畫法》計算：
-     * - 大波浪（母浪，粗實線）：多頭 (1)-(2)-(3)-(4)-(5) ／ 空頭 (A)-(B)-(C)
+     * 依老師講義 Top-Down 鐵律（先月 → 再週 → 最後日）：
+     * 從月線序列尋找最近一次「月 KD 低檔約 20 左右（<=25）」之波段最低點，作為整個新循環的起點基準！
+     */
+    function findMonthlyKdCycleAnchor(rawMonthlyBars) {
+      if (!Array.isArray(rawMonthlyBars) || rawMonthlyBars.length < 6) return null;
+      const seen = new Set();
+      const mBars = rawMonthlyBars.filter(b => b && b.t && !seen.has(b.t) && (seen.add(b.t), true)).sort((a, b) => a.t.localeCompare(b.t));
+
+      const hasKd = (b) => b && b.k != null && b.d != null && isFinite(b.k) && isFinite(b.d);
+
+      // 掃描所有「月 KD 低檔黃金交叉」或「即將低檔黃金交叉前一點點（低檔勾頭收斂）」之訊號月
+      const signals = [];
+      for (let i = 1; i < mBars.length; i++) {
+        const cur = mBars[i];
+        const prev = mBars[i - 1];
+        if (!hasKd(cur) || !hasKd(prev)) continue;
+
+        const ck = Number(cur.k), cd = Number(cur.d);
+        const pk = Number(prev.k), pd = Number(prev.d);
+        // 檢查當月或前 2 個月內是否處於低檔區（約 20 左右，放寬至 <= 28 以涵蓋標準低檔）
+        let wasInLowZone = (Math.min(ck, cd) <= 28 || Math.min(pk, pd) <= 26);
+        if (!wasInLowZone && i >= 2 && hasKd(mBars[i - 2])) {
+          wasInLowZone = Math.min(Number(mBars[i - 2].k), Number(mBars[i - 2].d)) <= 25;
+        }
+        if (!wasInLowZone) continue;
+
+        // 條件 A：正式月 KD 低檔黃金交叉（K 由下往上穿越 D）
+        const isGoldenCross = (pk <= pd) && (ck > cd) && (Math.min(pk, pd) <= 30 || cd <= 35);
+
+        // 條件 B：即將低檔黃金交叉前一點點（K 還在 D 下方一點點，但 K 已勾頭向上且與 D 差距 <= 5 或快速收斂）
+        const gapPrev = pd - pk;
+        const gapCur = cd - ck;
+        const isAboutToCross = (ck <= cd) && (ck > pk) && (gapCur >= 0 && gapCur <= 5.5) && (gapCur < gapPrev) && (ck <= 28);
+
+        if (isGoldenCross) {
+          signals.push({ idx: i, type: 'golden', k: ck, d: cd });
+        } else if (isAboutToCross && i >= mBars.length - 2) {
+          // 「即將金叉前一點點」特別適合偵測剛要啟動的最新循環
+          signals.push({ idx: i, type: 'about_to_cross', k: ck, d: cd });
+        }
+      }
+
+      // 若有找到符合條件的低檔金叉（或即將金叉），取最近一次；若該次是最後一根且剛勾頭，仍視為新循環起點
+      if (signals.length > 0) {
+        const chosen = signals[signals.length - 1];
+        // 價格真正最低點常領先月 KD 黃金交叉 0～3 個月出現，往前回溯找最低價 K 棒作為波浪起漲點
+        const s = Math.max(0, chosen.idx - 3);
+        const e = chosen.idx;
+        let bestIdx = s;
+        for (let i = s + 1; i <= e; i++) {
+          if (Number(mBars[i].l) < Number(mBars[bestIdx].l)) bestIdx = i;
+        }
+        const b = mBars[bestIdx];
+        const tagText = chosen.type === 'golden'
+          ? '月KD低檔金叉(K:' + chosen.k.toFixed(1) + '/D:' + chosen.d.toFixed(1) + ')'
+          : '月KD即將低檔金叉(K:' + chosen.k.toFixed(1) + '/D:' + chosen.d.toFixed(1) + ')';
+        return {
+          date: b.t,
+          price: Number(b.l),
+          k: chosen.k,
+          d: chosen.d,
+          crossDate: mBars[chosen.idx].t,
+          isExactKd20: true,
+          label: tagText
+        };
+      }
+
+      // 備援：若該標的歷史上從未出現標準月 KD 低檔金叉（如新掛牌 ETF 或長多強勢股），取月 KD 最低谷附近之波段低點
+      let minKdIdx = -1;
+      let minKdVal = Infinity;
+      for (let i = 0; i < mBars.length - 1; i++) {
+        const b = mBars[i];
+        if (hasKd(b)) {
+          const v = Math.min(Number(b.k), Number(b.d));
+          if (v < minKdVal) { minKdVal = v; minKdIdx = i; }
+        }
+      }
+      if (minKdIdx >= 0) {
+        const s = Math.max(0, minKdIdx - 1);
+        const e = Math.min(mBars.length - 1, minKdIdx + 1);
+        let bestIdx = s;
+        for (let i = s + 1; i <= e; i++) {
+          if (Number(mBars[i].l) < Number(mBars[bestIdx].l)) bestIdx = i;
+        }
+        const b = mBars[bestIdx];
+        return {
+          date: b.t,
+          price: Number(b.l),
+          k: b.k != null ? Number(b.k) : null,
+          d: b.d != null ? Number(b.d) : null,
+          isExactKd20: false,
+          label: '月KD相對低檔(K:' + (b.k != null ? Number(b.k).toFixed(1) : '-') + ')起點'
+        };
+      }
+      return null;
+    }
+
+    /**
+     * 依老師講義《雙層波浪畫法》＋《月KD≈20定錨循環起點》計算完整當前循環：
+     * - 先由月線找出月 KD 低檔約 20 的新循環起點，再同步向下套用至週線與日線
+     * - 從該循環起點一路完整畫到目前階段（到 (3) 或 (5) 就停在目前階段；已過大頂才續畫 (A)-(B)-(C)）
+     * - 大波浪（母浪，粗實線）：(1)-(2)-(3)-(4)-(5) ／ (A)-(B)-(C)
      * - 次一級波動（子浪，細虛線）：推動浪內標 1-2-3-4-5 ／ 修正浪內標 A-B-C
      */
-    function analyzeElliottWaveForSeries(rawBars, tf) {
+    function analyzeElliottWaveForSeries(rawBars, tf, monthlyAnchor) {
       if (!Array.isArray(rawBars) || rawBars.length < 10) {
-        return { tf, bars: [], majorPivots: [], subPivots: [], majorLabeled: [], subLabeled: [], stage: '資料不足', stance: 'neutral', detail: 'K 線筆數不足以判讀雙層波浪', invalidation: '-' };
+        return { tf, bars: [], majorPivots: [], subPivots: [], majorLabeled: [], subLabeled: [], stage: '資料不足', stance: 'neutral', detail: 'K 線筆數不足以判讀雙層波浪', invalidation: '-', cycleAnchor: monthlyAnchor || null };
       }
       const seen = new Set();
       const bars = rawBars.filter(b => b && b.t && !seen.has(b.t) && (seen.add(b.t), true)).sort((a, b) => a.t.localeCompare(b.t));
 
-      // 雙層轉折幅度：大波浪(母浪) vs 次一級波動(子浪)
-      const majorPct = tf === 'M' ? 15 : (tf === 'W' ? 9 : 5.5);
-      const subPct = tf === 'M' ? 7 : (tf === 'W' ? 4 : 2.2);
-
-      let majorPivots = computeZigZagClient(bars, majorPct);
-      if (majorPivots.length < 3) {
-        // 若標的波動較小（如債券／匯率），自動降一階門檻以確保能畫出大波浪
-        majorPivots = computeZigZagClient(bars, majorPct * 0.55);
+      // 1. 決定本週期循環起點索引 (winOffset)：優先對齊月線 KD≈20 循環起點
+      let winOffset = 0;
+      let anchorUsedNote = '';
+      if (monthlyAnchor && monthlyAnchor.date) {
+        // 找到最接近月線循環起點日期的 K 棒，並在該月前後微調找真正最低價點
+        const anchorMs = new Date(monthlyAnchor.date + 'T00:00:00Z').getTime();
+        let nearestIdx = -1;
+        let minDiff = Infinity;
+        for (let i = 0; i < bars.length; i++) {
+          const diff = Math.abs(new Date(bars[i].t + 'T00:00:00Z').getTime() - anchorMs);
+          if (diff < minDiff) { minDiff = diff; nearestIdx = i; }
+        }
+        if (nearestIdx >= 0 && minDiff <= 45 * 86400000) {
+          const radius = tf === 'M' ? 1 : (tf === 'W' ? 3 : 15);
+          const s = Math.max(0, nearestIdx - radius);
+          const e = Math.min(bars.length - 1, nearestIdx + radius);
+          let lowIdx = s;
+          for (let i = s + 1; i <= e; i++) {
+            if (Number(bars[i].l) < Number(bars[lowIdx].l)) lowIdx = i;
+          }
+          // 確認從起點到現在有足夠 K 棒數（至少 6 根）
+          if (bars.length - lowIdx >= 6) {
+            winOffset = lowIdx;
+            anchorUsedNote = '對齊月KD低檔起點 ' + monthlyAnchor.date.slice(0, 7);
+          }
+        }
       }
-      const subPivots = computeZigZagClient(bars, subPct);
+      if (winOffset === 0 && !anchorUsedNote) {
+        const defaultCap = tf === 'M' ? 120 : (tf === 'W' ? 210 : 360);
+        winOffset = Math.max(0, bars.length - defaultCap);
+      }
 
-      if (majorPivots.length < 3) {
-        return { tf, bars, majorPivots, subPivots, majorLabeled: [], subLabeled: [], stage: '大箱體橫盤整理', stance: 'neutral', detail: '波動幅度尚未形成完整 3 個以上大波段轉折', invalidation: '-' };
+      const cycleBars = bars.slice(winOffset);
+      const winHigh = Math.max(...cycleBars.map(b => Number(b.h)));
+      const winLow = Math.min(...cycleBars.map(b => Number(b.l)));
+      const winRangePct = winLow > 0 ? ((winHigh - winLow) / winLow) * 100 : 20;
+
+      // 動態調整母浪轉折門檻，使整個循環的大波段點數落在最清楚的 5～11 個大轉折
+      const minFloor = tf === 'M' ? 10 : (tf === 'W' ? 6 : 4);
+      let majorPct = Math.max(minFloor, Math.min(35, winRangePct * 0.14));
+      let majorPivots = computeZigZagClient(cycleBars, majorPct);
+      for (let iter = 0; iter < 8; iter++) {
+        if (majorPivots.length > 11) {
+          majorPct *= 1.25;
+          majorPivots = computeZigZagClient(cycleBars, majorPct);
+        } else if (majorPivots.length < 5 && majorPct > minFloor * 0.6) {
+          majorPct *= 0.78;
+          majorPivots = computeZigZagClient(cycleBars, majorPct);
+        } else {
+          break;
+        }
+      }
+
+      // 將 cycleBars 索引還原為全域 bars 索引
+      majorPivots = majorPivots.map(p => Object.assign({}, p, { idx: p.idx + winOffset }));
+      const subPct = Math.max(1.8, majorPct * 0.42);
+      const allSubPivots = computeZigZagClient(cycleBars, subPct).map(p => Object.assign({}, p, { idx: p.idx + winOffset }));
+
+      if (majorPivots.length < 2) {
+        return { tf, bars, majorPivots, subPivots: allSubPivots, majorLabeled: [], subLabeled: [], stage: '新循環起漲初期', stance: 'neutral', detail: '剛脫離循環起點，尚未形成完整波段轉折', invalidation: '-', cycleAnchor: monthlyAnchor || null };
+      }
+
+      // 若已鎖定月KD循環起點，確保第一個大轉折點從該低點開始（若 ZigZag 第一點是高點則補上真正低點起點）
+      if (anchorUsedNote && majorPivots[0].type === 'H') {
+        majorPivots.unshift({
+          idx: winOffset,
+          time: bars[winOffset].t,
+          price: Number(bars[winOffset].l),
+          type: 'L'
+        });
       }
 
       const fmtP = (v) => (isFinite(v) ? (Math.abs(v) >= 1000 ? v.toFixed(1) : v.toFixed(2)) : '-');
       const curC = Number(bars[bars.length - 1].c);
 
-      // 取近期大波浪窗口（最多 9 個大轉折點），找出區間內「真正最低點」與「真正最高點」作為起算基準
-      const recentWin = majorPivots.slice(-9);
-      let minPos = 0, maxPos = 0;
-      for (let i = 1; i < recentWin.length; i++) {
-        if (recentWin[i].price < recentWin[minPos].price) minPos = i;
-        if (recentWin[i].price > recentWin[maxPos].price) maxPos = i;
+      const compressAlternating = (seq, maxPoints) => {
+        const arr = seq.slice();
+        while (arr.length > maxPoints && arr.length >= 4) {
+          let bestIdx = 1;
+          let minAmp = Infinity;
+          for (let i = 1; i < arr.length - 2; i++) {
+            const amp = Math.abs(arr[i + 1].price - arr[i].price) / Math.max(1e-6, arr[i].price);
+            if (amp < minAmp) { minAmp = amp; bestIdx = i; }
+          }
+          arr.splice(bestIdx, 2);
+        }
+        return arr;
+      };
+
+      // 找出本循環內的起點低點 (minPos) 與最高點 (maxPos)
+      let minPos = anchorUsedNote ? 0 : 0;
+      let maxPos = 0;
+      for (let i = 1; i < majorPivots.length; i++) {
+        if (!anchorUsedNote && majorPivots[i].price < majorPivots[minPos].price) minPos = i;
+        if (majorPivots[i].price > majorPivots[maxPos].price) maxPos = i;
       }
 
+      const cycleLinePivots = [];
       const majorLabeled = [];
-      let isBullPhase = true;
-      let stage = '';
-      let stance = 'neutral';
-      let detail = '';
-      let invalidation = '';
+      const pushUniquePivot = (p) => {
+        if (!cycleLinePivots.some(x => x.idx === p.idx)) cycleLinePivots.push(p);
+      };
 
-      // 若最高點出現在最低點之後，且最高點後已有至少 1 個明顯下殺波（高點之後非最後一點），則後半段為空頭 (A)-(B)-(C)
-      const hasBearAfterPeak = maxPos < recentWin.length - 1 && (recentWin[recentWin.length - 1].price < recentWin[maxPos].price * 0.985);
-      const bullSeq = minPos < maxPos ? recentWin.slice(minPos, maxPos + 1) : (maxPos === recentWin.length - 1 ? recentWin.slice(minPos) : []);
+      const cycleStartLow = majorPivots[minPos];
+      const cyclePeakHigh = majorPivots[maxPos];
 
-      // 1. 標註多頭大波 (1)-(5)（從區間主要低點出發至最高點，最多 5 浪）
-      if (bullSeq.length >= 2) {
-        const bullSlice = bullSeq.slice(-6); // 起點0 + (1)~(5)
-        const startOffset = bullSlice[0].type === 'L' ? 0 : 1;
-        const cleanBull = bullSlice.slice(startOffset);
-        const tags = ['', '(1)', '(2)', '(3)', '(4)', '(5)'];
-        cleanBull.forEach((p, idx) => {
-          if (idx > 0 && idx < tags.length) {
-            majorLabeled.push(Object.assign({}, p, { label: tags[idx], isImpulse: idx % 2 === 1, legDir: idx % 2 === 1 ? 'up' : 'down' }));
+      if (minPos < maxPos) {
+        let bullRaw = majorPivots.slice(minPos, maxPos + 1);
+        if (bullRaw.length > 6) bullRaw = compressAlternating(bullRaw, 6);
+        const bullTags = ['起', '(1)', '(2)', '(3)', '(4)', '(5)'];
+        const hasBearAfter = maxPos < majorPivots.length - 1;
+
+        bullRaw.forEach((p, i) => {
+          pushUniquePivot(p);
+          if (i === 0) {
+            majorLabeled.push(Object.assign({}, p, { label: anchorUsedNote ? (monthlyAnchor && monthlyAnchor.isExactKd20 ? '起(月KD金叉)' : '起(月KD低)') : '起', isStart: true, isImpulse: false }));
+            return;
           }
+          let lbl = bullTags[i] || '(5)';
+          if (hasBearAfter && i === bullRaw.length - 1 && bullRaw.length === 6) lbl = '(5)';
+          majorLabeled.push(Object.assign({}, p, { label: lbl, isImpulse: i % 2 === 1 }));
         });
-      }
 
-      // 2. 若已自最高點反轉進入修正，接續標註空頭大波 (A)-(B)-(C)（嚴格從最高點起算，不超過 3 浪）
-      if (hasBearAfterPeak) {
-        isBullPhase = false;
-        const bearSeq = recentWin.slice(maxPos); // index 0 = 最高點(5)
-        // 確保最高點若有標記就顯示 (5)，後面依序 (A), (B), (C)
-        if (!majorLabeled.some(m => m.idx === bearSeq[0].idx)) {
-          majorLabeled.push(Object.assign({}, bearSeq[0], { label: '(5)', isImpulse: true, legDir: 'up' }));
+        if (hasBearAfter) {
+          let bearRaw = majorPivots.slice(maxPos);
+          if (bearRaw.length > 4) bearRaw = compressAlternating(bearRaw, 4);
+          const bearTags = ['', '(A)', '(B)', '(C)'];
+          for (let i = 1; i < bearRaw.length && i < bearTags.length; i++) {
+            pushUniquePivot(bearRaw[i]);
+            majorLabeled.push(Object.assign({}, bearRaw[i], { label: bearTags[i], isImpulse: i !== 2 }));
+          }
         }
-        const bearTags = ['', '(A)', '(B)', '(C)'];
-        for (let i = 1; i < Math.min(bearSeq.length, 4); i++) {
-          majorLabeled.push(Object.assign({}, bearSeq[i], { label: bearTags[i], isImpulse: i !== 2, legDir: i === 2 ? 'up' : 'down' }));
-        }
-      } else if (majorLabeled.length === 0) {
-        // 純空頭下跌段（最高點在最前、最低點在最後）
-        isBullPhase = false;
-        const bearSeq = recentWin.slice(maxPos, maxPos + 4);
+      } else {
+        let bearRaw = majorPivots.slice(maxPos, minPos + 1);
+        if (bearRaw.length > 4) bearRaw = compressAlternating(bearRaw, 4);
         const bearTags = ['(5)', '(A)', '(B)', '(C)'];
-        bearSeq.forEach((p, i) => {
+        bearRaw.forEach((p, i) => {
+          pushUniquePivot(p);
           if (i < bearTags.length) {
-            majorLabeled.push(Object.assign({}, p, { label: bearTags[i], isImpulse: i !== 2, legDir: i === 2 ? 'up' : 'down' }));
+            majorLabeled.push(Object.assign({}, p, { label: bearTags[i], isImpulse: i !== 2 }));
           }
         });
+        if (minPos < majorPivots.length - 1) {
+          let reboundRaw = majorPivots.slice(minPos);
+          if (reboundRaw.length > 6) reboundRaw = compressAlternating(reboundRaw, 6);
+          const rebTags = ['', '(1)', '(2)', '(3)', '(4)', '(5)'];
+          for (let i = 1; i < reboundRaw.length && i < rebTags.length; i++) {
+            pushUniquePivot(reboundRaw[i]);
+            majorLabeled.push(Object.assign({}, reboundRaw[i], { label: rebTags[i], isImpulse: i % 2 === 1 }));
+          }
+        }
       }
 
-      // 3. 依老師講義「每一個波都可包含次一級的波動」：在最近 4 段大波浪內標註次級子浪 (1-5 或 A-C)
+      const cycleStartIdx = cycleLinePivots.length ? cycleLinePivots[0].idx : winOffset;
+      const cycleEndIdx = cycleLinePivots.length ? cycleLinePivots[cycleLinePivots.length - 1].idx : bars.length - 1;
+      const subPivots = allSubPivots.filter(sp => sp.idx >= cycleStartIdx && sp.idx <= cycleEndIdx);
+
       const subLabeled = [];
-      const activeMajorLegs = majorPivots.slice(-5);
-      for (let i = 0; i < activeMajorLegs.length - 1; i++) {
-        const segStart = activeMajorLegs[i];
-        const segEnd = activeMajorLegs[i + 1];
+      for (let i = 0; i < cycleLinePivots.length - 1; i++) {
+        const segStart = cycleLinePivots[i];
+        const segEnd = cycleLinePivots[i + 1];
         const endMajorTag = majorLabeled.find(m => m.idx === segEnd.idx);
         const isImpulseLeg = endMajorTag ? endMajorTag.isImpulse : (segEnd.price > segStart.price);
         const innerSubs = subPivots.filter(sp => sp.idx > segStart.idx && sp.idx < segEnd.idx);
@@ -2661,31 +2842,36 @@
         });
       }
 
-      // 4. 產出白話大波＋次級波位置判讀
-      const lastMajor = majorLabeled[majorLabeled.length - 1];
-      const prevMajor = majorLabeled.length >= 2 ? majorLabeled[majorLabeled.length - 2] : null;
+      const nonStartMajors = majorLabeled.filter(m => !m.isStart);
+      const lastMajor = nonStartMajors[nonStartMajors.length - 1];
+      const prevMajor = nonStartMajors.length >= 2 ? nonStartMajors[nonStartMajors.length - 2] : null;
       const lastSub = subLabeled.length ? subLabeled[subLabeled.length - 1] : null;
       const subNote = lastSub ? '（次級波位於第 ' + lastSub.label + ' 細波）' : '';
+
+      let stage = '大循環整理中';
+      let stance = 'neutral';
+      let detail = '';
+      let invalidation = '-';
 
       if (lastMajor) {
         const lbl = lastMajor.label;
         if (lbl === '(1)') {
           stage = '多頭大 (1) 浪初升段' + subNote;
           stance = 'bull';
-          detail = '自大低點 ' + fmtP(recentWin[minPos].price) + ' 啟動多頭第 (1) 浪，內部走 5 小波推進。';
-          invalidation = '跌破起漲低點 ' + fmtP(recentWin[minPos].price) + ' 則 (1) 浪失效';
+          detail = '自循環起點 ' + fmtP(cycleStartLow.price) + '（' + cycleStartLow.time.slice(0, 7) + '）啟動多頭第 (1) 浪。';
+          invalidation = '跌破循環起漲點 ' + fmtP(cycleStartLow.price) + ' 則 (1) 浪失效';
         } else if (lbl === '(2)') {
           stage = '多頭大 (2) 浪回檔整理' + subNote;
           stance = 'pullback';
-          detail = '走次級 A-B-C 回檔修正，守穩大低點 ' + fmtP(recentWin[minPos].price) + ' 上方即醞釀主升 (3) 浪。';
-          invalidation = '波浪第一定律防線：不破 ' + fmtP(recentWin[minPos].price);
+          detail = '走次級 A-B-C 回檔修正，守穩循環起點 ' + fmtP(cycleStartLow.price) + ' 上方即醞釀主升 (3) 浪。';
+          invalidation = '波浪第一定律防線：不破 ' + fmtP(cycleStartLow.price);
         } else if (lbl === '(3)') {
           stage = '多頭大 (3) 浪主升推進中' + subNote;
           stance = 'bull';
-          detail = '突破 (1) 浪高點進入主升段，為多頭力道最強、延伸機會最高之區段。';
+          detail = '突破 (1) 浪高點進入主升段，為多頭力道最強之區段。';
           invalidation = prevMajor ? '防守 (2) 浪低點 ' + fmtP(prevMajor.price) : '守穩月線 20MA';
         } else if (lbl === '(4)') {
-          const w1 = majorLabeled.find(m => m.label === '(1)');
+          const w1 = nonStartMajors.find(m => m.label === '(1)');
           const overlap = w1 && lastMajor.price < w1.price;
           stage = overlap ? '大 (4) 浪深幅修正（已重疊 (1) 浪高點）' : '多頭大 (4) 浪整理（醞釀末升 (5) 浪）' + subNote;
           stance = overlap ? 'bear' : 'pullback';
@@ -2696,32 +2882,31 @@
         } else if (lbl === '(5)') {
           stage = '多頭大 (5) 浪末升高檔區' + subNote;
           stance = 'caution';
-          detail = '進入 5 浪尾端，高度留意 KD/MACD 高檔背離與頭部 8 步曲，提防轉折進入空頭 (A) 浪。';
+          detail = '已走完完整多頭 5 浪至循環高點 ' + fmtP(cyclePeakHigh.price) + '，高度留意高檔背離與頭部 8 步曲。';
           invalidation = prevMajor ? '跌破 (4) 浪低點 ' + fmtP(prevMajor.price) + ' 確認 5 浪結束' : '跌破 20MA 轉弱';
         } else if (lbl === '(A)') {
           stage = '空頭大 (A) 浪初跌段' + subNote;
           stance = 'bear';
-          detail = '自大高點 ' + fmtP(recentWin[maxPos].price) + ' 反轉下殺，內部走 5 小波下跌，切忌急著摸底。';
-          invalidation = '重返大高點 ' + fmtP(recentWin[maxPos].price) + ' 才化解空頭修正';
+          detail = '自循環大高點 ' + fmtP(cyclePeakHigh.price) + ' 反轉下殺，內部走 5 小波下跌，切忌急著摸底。';
+          invalidation = '重返循環大高點 ' + fmtP(cyclePeakHigh.price) + ' 才化解空頭修正';
         } else if (lbl === '(B)') {
           stage = '空頭大 (B) 浪反彈波（減碼／逃命區）' + subNote;
           stance = 'pullback';
-          detail = '次級 A-B-C 反彈未過大高點 ' + fmtP(recentWin[maxPos].price) + '，依啟富達鐵律視為減碼點，提防後續 (C) 浪主跌。';
+          detail = '次級 A-B-C 反彈未過循環大高點 ' + fmtP(cyclePeakHigh.price) + '，依啟富達鐵律視為減碼點，提防後續 (C) 浪主跌。';
           invalidation = prevMajor ? '跌破 (A) 浪低點 ' + fmtP(prevMajor.price) + ' 確認進入 (C) 浪' : '跌破短均線轉空';
         } else {
           stage = '空頭大 (C) 浪主跌段' + subNote;
           stance = 'bear';
-          detail = '跌破 (A) 浪低點進入 (C) 浪主跌（內部 5 小波），觀察是否達 (A) 浪 1 倍或 1.618 倍滿足點與底部背離。';
+          detail = '自大高點 ' + fmtP(cyclePeakHigh.price) + ' 展開完整 (A)-(B)-(C) 修正，觀察是否達滿足點與月／週 KD 落回 20 低檔醞釀新循環。';
           invalidation = prevMajor ? '需站回 (B) 浪高點 ' + fmtP(prevMajor.price) + ' 才有機會翻多' : '等待底部 8 步曲成形';
         }
       }
 
-      // 費波南西時間窗基準點：取最新確認之大波浪轉折點
-      const anchorPivot = majorPivots.length >= 2 && majorPivots[majorPivots.length - 1].isProvisional && (bars.length - 1 - majorPivots[majorPivots.length - 1].idx) <= 1
-        ? majorPivots[majorPivots.length - 2]
-        : majorPivots[majorPivots.length - 1];
+      const anchorPivot = cycleLinePivots.length >= 2 && cycleLinePivots[cycleLinePivots.length - 1].isProvisional && (bars.length - 1 - cycleLinePivots[cycleLinePivots.length - 1].idx) <= 1
+        ? cycleLinePivots[cycleLinePivots.length - 2]
+        : cycleLinePivots[cycleLinePivots.length - 1];
 
-      return { tf, bars, majorPivots, subPivots, majorLabeled, subLabeled, stage, stance, detail, invalidation, anchorPivot, curC };
+      return { tf, bars, majorPivots: cycleLinePivots, subPivots, majorLabeled, subLabeled, stage, stance, detail, invalidation, anchorPivot, curC, cycleAnchor: monthlyAnchor || null };
     }
 
     /** 自動從「課後更新箱」講義（含 02A_Class_Timeline 與解析快取）匹配本標的老師波浪定位 */
@@ -2819,9 +3004,10 @@
       const tfLabel = tf === 'M' ? '月線' : (tf === 'W' ? '週線' : '日線');
       const curItem = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === symbol);
 
-      const wM = analyzeElliottWaveForSeries((chartData.series && chartData.series.M) || [], 'M');
-      const wW = analyzeElliottWaveForSeries((chartData.series && chartData.series.W) || [], 'W');
-      const wD = analyzeElliottWaveForSeries((chartData.series && chartData.series.D) || [], 'D');
+      const mAnchor = findMonthlyKdCycleAnchor((chartData.series && chartData.series.M) || []);
+      const wM = analyzeElliottWaveForSeries((chartData.series && chartData.series.M) || [], 'M', mAnchor);
+      const wW = analyzeElliottWaveForSeries((chartData.series && chartData.series.W) || [], 'W', mAnchor);
+      const wD = analyzeElliottWaveForSeries((chartData.series && chartData.series.D) || [], 'D', mAnchor);
 
       const tInfo = resolveTeacherLectureWave(symbol, curItem);
 
@@ -2863,7 +3049,10 @@
 
       compEl.innerHTML = `
         <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2.5 space-y-1.5">
-          <div class="text-[11px] font-bold text-yellow-300">🤖 系統自動雙層數浪（月／週／日）</div>
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <span class="text-[11px] font-bold text-yellow-300">🤖 系統自動雙層數浪（先月→週→日）</span>
+            ${mAnchor ? '<span class="rounded bg-emerald-500/15 border border-emerald-500/40 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">📍 ' + escapeHtml(mAnchor.date.slice(0, 7)) + ' ' + escapeHtml(mAnchor.label) + '</span>' : ''}
+          </div>
           <div class="space-y-1 text-[11px] text-slate-200 leading-relaxed">
             <div><span class="font-bold text-indigo-300">月線：</span>${escapeHtml(wM.stage)}</div>
             <div><span class="font-bold text-sky-300">週線：</span>${escapeHtml(wW.stage)}</div>
@@ -3029,8 +3218,9 @@
       const has850 = addMa('ema850', '#fb7185', 2);
       document.getElementById('legend850').classList.toggle('hidden', !has850);
 
-      // 🌊 計算波浪劃線、費波南西時間轉折與重大事件標記
-      const activeWave = analyzeElliottWaveForSeries(bars, state.modalTf);
+      // 🌊 先依月線 KD≈20 定錨新循環起點，再計算本週期雙層波浪劃線、費波南西時間轉折與重大事件標記
+      const monthlyAnchor = findMonthlyKdCycleAnchor((chartData.series && chartData.series.M) || []);
+      const activeWave = analyzeElliottWaveForSeries(bars, state.modalTf, monthlyAnchor);
       renderWaveAndTimePanel(state.modalSymbol, state.modalTf, chartData, activeWave);
 
       const chkWave = document.getElementById('chkOverlayWave');
@@ -3080,9 +3270,9 @@
             markers.push({
               time: p.time,
               position: p.type === 'H' ? 'aboveBar' : 'belowBar',
-              color: '#facc15',
+              color: p.isStart ? '#34d399' : '#facc15',
               shape: p.type === 'H' ? 'arrowDown' : 'arrowUp',
-              size: 1.2,
+              size: p.isStart ? 1.1 : 1.2,
               text: p.label
             });
           });
