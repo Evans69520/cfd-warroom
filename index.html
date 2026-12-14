@@ -640,7 +640,7 @@
                 <span id="legend850" class="hidden inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-400"></span>850 EMA (3.5年週期)</span>
                 <label class="inline-flex items-center gap-1 text-yellow-300 cursor-pointer select-none border-l border-slate-700 pl-2.5">
                   <input id="chkOverlayWave" type="checkbox" checked class="h-3 w-3 accent-yellow-400 rounded cursor-pointer">
-                  <span>大浪 (1)-(5)/(A)-(C)</span>
+                  <span>波浪劃線（月(1)-(5) / 週1-5 / 日細波）</span>
                 </label>
                 <label class="inline-flex items-center gap-1 text-fuchsia-300 cursor-pointer select-none">
                   <input id="chkOverlayEvents" type="checkbox" checked class="h-3 w-3 accent-fuchsia-400 rounded cursor-pointer">
@@ -2959,7 +2959,218 @@
         ? cycleLinePivots[cycleLinePivots.length - 2]
         : cycleLinePivots[cycleLinePivots.length - 1];
 
-      return { tf, bars, majorPivots: cycleLinePivots, subPivots, majorLabeled, subLabeled, stage, stance, detail, invalidation, anchorPivot, curC, cycleAnchor: monthlyAnchor || null };
+      // 擷取月線「最新進行中／剛完成之大浪區段」，供週線拆解 1-2-3-4-5 或 A-B-C
+      let activeSegment = null;
+      if (cycleLinePivots.length >= 2 && lastMajor) {
+        const segStart = cycleLinePivots[cycleLinePivots.length - 2];
+        const segEnd = cycleLinePivots[cycleLinePivots.length - 1];
+        const segLabel = lastMajor.label;
+        const isImpulseSeg = ['(1)', '(3)', '(5)', '(A)', '(C)'].includes(segLabel);
+        activeSegment = {
+          startDate: segStart.time,
+          endDate: segEnd.time,
+          startPrice: segStart.price,
+          endPrice: segEnd.price,
+          label: segLabel,
+          isImpulse: isImpulseSeg,
+          direction: segEnd.price >= segStart.price ? 'up' : 'down'
+        };
+      }
+
+      return { tf, bars, majorPivots: cycleLinePivots, subPivots, majorLabeled, subLabeled, stage, stance, detail, invalidation, anchorPivot, curC, cycleAnchor: monthlyAnchor || null, activeSegment };
+    }
+
+    /**
+     * 依啟富達 Top-Down 波浪層級拆解次級週期：
+     * - 週線 (W)：鎖定「月線當前大浪區段 (1)-(5)/(A)-(C)」內部，推動/主跌浪標 1-2-3-4-5，修正/反彈浪標 A-B-C
+     * - 日線 (D)：鎖定「週線當前波段」內部，唯有形成明確細波轉折 (>=3點) 才畫線，否則不勉強畫浪
+     */
+    function analyzeSubWaveInParentSegment(rawBars, tf, parentSeg, monthlyAnchor, grandParentLabel) {
+      const seen = new Set();
+      const bars = (Array.isArray(rawBars) ? rawBars : []).filter(b => b && b.t && !seen.has(b.t) && (seen.add(b.t), true)).sort((a, b) => a.t.localeCompare(b.t));
+      const fmtP = (v) => (isFinite(v) ? (Math.abs(v) >= 1000 ? v.toFixed(1) : v.toFixed(2)) : '-');
+      const curC = bars.length ? Number(bars[bars.length - 1].c) : 0;
+      const parentPrefix = tf === 'W' ? '月' : '週';
+      const parentTitle = parentSeg ? (parentPrefix + parentSeg.label) : '';
+      const chainPrefix = grandParentLabel ? ('月' + grandParentLabel + ' ➔ ' + parentTitle) : parentTitle;
+
+      const emptyResult = (stageText, detailText, anchorP) => ({
+        tf, bars, majorPivots: [], subPivots: [], majorLabeled: [], subLabeled: [],
+        stage: stageText, stance: 'neutral', detail: detailText, invalidation: '-',
+        anchorPivot: anchorP || (bars.length ? { idx: bars.length - 1, time: bars[bars.length - 1].t, price: curC, type: 'L' } : null),
+        curC, cycleAnchor: monthlyAnchor || null, activeSegment: null
+      });
+
+      if (bars.length < 6 || !parentSeg || !parentSeg.startDate) {
+        return emptyResult(
+          tf === 'D' ? '週線波段剛起步（日線暫無細波）' : '月線大浪剛起步（週線尚待形成波段）',
+          '目前上級波段尚未累積足夠 K 線，暫不勉強畫浪。',
+          null
+        );
+      }
+
+      // 在本週期找出最接近上級波段起點日期的 K 棒，並微調對齊真正的局部低點或高點
+      const startMs = new Date(parentSeg.startDate + 'T00:00:00Z').getTime();
+      let nearestIdx = 0;
+      let minDiff = Infinity;
+      for (let i = 0; i < bars.length; i++) {
+        const diff = Math.abs(new Date(bars[i].t + 'T00:00:00Z').getTime() - startMs);
+        if (diff < minDiff) { minDiff = diff; nearestIdx = i; }
+      }
+      const snapRadius = tf === 'W' ? 3 : 5;
+      const s = Math.max(0, nearestIdx - snapRadius);
+      const e = Math.min(bars.length - 1, nearestIdx + snapRadius);
+      let startIdx = nearestIdx;
+      for (let i = s; i <= e; i++) {
+        if (parentSeg.direction === 'up') {
+          if (Number(bars[i].l) < Number(bars[startIdx].l)) startIdx = i;
+        } else {
+          if (Number(bars[i].h) > Number(bars[startIdx].h)) startIdx = i;
+        }
+      }
+
+      const segBars = bars.slice(startIdx);
+      const startPivot = {
+        idx: startIdx,
+        time: bars[startIdx].t,
+        price: parentSeg.direction === 'up' ? Number(bars[startIdx].l) : Number(bars[startIdx].h),
+        type: parentSeg.direction === 'up' ? 'L' : 'H'
+      };
+
+      const minBarsReq = tf === 'W' ? 4 : 8;
+      if (segBars.length < minBarsReq) {
+        return emptyResult(
+          chainPrefix + (tf === 'D' ? ' 內（日線無明顯細波，不勉強畫浪）' : ' 內（週線波段剛起步）'),
+          '本波段自 ' + startPivot.time + ' 啟動至今僅 ' + segBars.length + (tf === 'W' ? ' 週' : ' 個交易日') + '，尚未拉出次級波段結構。',
+          startPivot
+        );
+      }
+
+      const segHigh = Math.max(...segBars.map(b => Number(b.h)));
+      const segLow = Math.min(...segBars.map(b => Number(b.l)));
+      const segRangePct = segLow > 0 ? ((segHigh - segLow) / segLow) * 100 : 0;
+
+      // 日線若振幅太小（單邊小幅波動），視為沒有明顯細波
+      if (tf === 'D' && segRangePct < 3.5) {
+        return emptyResult(
+          chainPrefix + ' 內（日線呈窄幅延伸，無明顯細波）',
+          '此週線波段內日線總振幅僅 ' + segRangePct.toFixed(1) + '%，未形成明確細波轉折，依實戰原則不勉強畫浪。',
+          startPivot
+        );
+      }
+
+      const targetMax = parentSeg.isImpulse ? 6 : 4; // 推動浪最多 6 點 (起+1..5)；修正浪最多 4 點 (起+A..C)
+      const minFloor = tf === 'W' ? 3.2 : 2.0;
+      let pct = Math.max(minFloor, Math.min(18, segRangePct * (tf === 'W' ? 0.18 : 0.22)));
+      let pivots = computeZigZagClient(segBars, pct);
+      for (let iter = 0; iter < 6; iter++) {
+        if (pivots.length > targetMax + 2) {
+          pct *= 1.25;
+          pivots = computeZigZagClient(segBars, pct);
+        } else if (pivots.length < 3 && pct > minFloor * 0.75) {
+          pct *= 0.8;
+          pivots = computeZigZagClient(segBars, pct);
+        } else {
+          break;
+        }
+      }
+
+      pivots = pivots.map(p => Object.assign({}, p, { idx: p.idx + startIdx }));
+
+      // 確保第 0 點對齊上級波段起點與方向
+      if (pivots.length === 0 || pivots[0].type !== startPivot.type) {
+        pivots.unshift(startPivot);
+      } else {
+        pivots[0] = startPivot;
+      }
+
+      // 日線若轉折不足 3 點（代表只有單邊一段、沒有回檔再攻的細波結構），就不勉強畫浪
+      if (tf === 'D' && pivots.length < 3) {
+        return emptyResult(
+          chainPrefix + ' 內（日線呈單邊延伸，無明顯細波）',
+          '目前在 ' + chainPrefix + ' 區段內，日線僅為單邊走勢尚未出現明顯次級回檔轉折，故日線圖不勉強畫浪。',
+          pivots[pivots.length - 1] || startPivot
+        );
+      }
+      if (pivots.length < 2) {
+        return emptyResult(
+          chainPrefix + ' 內（剛啟動）',
+          '自 ' + startPivot.time + ' 剛脫離起點，尚未形成完整轉折。',
+          startPivot
+        );
+      }
+
+      // 壓縮超過目標點數的雜訊轉折
+      const compressSeq = (seq, maxPts) => {
+        const arr = seq.slice();
+        while (arr.length > maxPts && arr.length >= 4) {
+          let bestIdx = 1;
+          let minAmp = Infinity;
+          for (let i = 1; i < arr.length - 2; i++) {
+            const amp = Math.abs(arr[i + 1].price - arr[i].price) / Math.max(1e-6, arr[i].price);
+            if (amp < minAmp) { minAmp = amp; bestIdx = i; }
+          }
+          arr.splice(bestIdx, 2);
+        }
+        return arr;
+      };
+      if (pivots.length > targetMax) pivots = compressSeq(pivots, targetMax);
+
+      const tags = parentSeg.isImpulse ? ['1', '2', '3', '4', '5'] : ['A', 'B', 'C'];
+      const majorLabeled = pivots.map((p, i) => {
+        if (i === 0) return Object.assign({}, p, { label: parentTitle + '起', isStart: true, isImpulse: false });
+        const lbl = tags[Math.min(i - 1, tags.length - 1)];
+        return Object.assign({}, p, { label: lbl, isImpulse: parentSeg.isImpulse ? (i % 2 === 1) : (i !== 2) });
+      });
+
+      const nonStart = majorLabeled.filter(m => !m.isStart);
+      const lastM = nonStart[nonStart.length - 1];
+      const prevM = nonStart.length >= 2 ? nonStart[nonStart.length - 2] : null;
+      const lbl = lastM ? lastM.label : '1';
+      const unitWord = parentSeg.isImpulse ? ('第 ' + lbl + ' 浪') : (lbl + ' 波');
+      const curTfName = tf === 'W' ? '週線' : '日線細波';
+
+      const stage = chainPrefix + ' ➔ ' + curTfName + unitWord;
+      const isUpDir = parentSeg.direction === 'up';
+      const stance = parentSeg.isImpulse
+        ? (['1', '3', '5'].includes(lbl) ? (isUpDir ? 'bull' : 'bear') : 'pullback')
+        : (lbl === 'B' ? 'pullback' : (isUpDir ? 'bull' : 'bear'));
+
+      const detail = '本區段承接 ' + chainPrefix + '（起點 ' + startPivot.time + '，價位 ' + fmtP(startPivot.price) + '），內部' + (parentSeg.isImpulse ? '走 1-2-3-4-5 推動結構' : '走 A-B-C 修正結構') + '，目前已推進至 ' + curTfName + unitWord + '（' + fmtP(lastM ? lastM.price : curC) + '）。';
+      const invalidation = prevM
+        ? '防守前波轉折點（' + prevM.label + '）：' + fmtP(prevM.price)
+        : '防守區段起點：' + fmtP(startPivot.price);
+
+      const anchorPivot = pivots.length >= 2 && pivots[pivots.length - 1].isProvisional && (bars.length - 1 - pivots[pivots.length - 1].idx) <= 1
+        ? pivots[pivots.length - 2]
+        : pivots[pivots.length - 1];
+
+      let activeSegment = null;
+      if (pivots.length >= 2 && lastM) {
+        const segS = pivots[pivots.length - 2];
+        const segE = pivots[pivots.length - 1];
+        activeSegment = {
+          startDate: segS.time,
+          endDate: segE.time,
+          startPrice: segS.price,
+          endPrice: segE.price,
+          label: lbl,
+          isImpulse: ['1', '3', '5', 'A', 'C'].includes(lbl),
+          direction: segE.price >= segS.price ? 'up' : 'down'
+        };
+      }
+
+      return { tf, bars, majorPivots: pivots, subPivots: [], majorLabeled, subLabeled: [], stage, stance, detail, invalidation, anchorPivot, curC, cycleAnchor: monthlyAnchor || null, activeSegment };
+    }
+
+    /** 統一計算 Top-Down 三層級波浪：月 (1)-(5)/(A)-(C) ➔ 週 1-5/A-C ➔ 日細波（有才畫） */
+    function computeTopDownWaves(chartData) {
+      const series = (chartData && chartData.series) || {};
+      const mAnchor = findMonthlyKdCycleAnchor(series.M || []);
+      const wM = analyzeElliottWaveForSeries(series.M || [], 'M', mAnchor);
+      const wW = analyzeSubWaveInParentSegment(series.W || [], 'W', wM.activeSegment, mAnchor, '');
+      const wD = analyzeSubWaveInParentSegment(series.D || [], 'D', wW.activeSegment, mAnchor, wM.activeSegment ? wM.activeSegment.label : '');
+      return { mAnchor, M: wM, W: wW, D: wD };
     }
 
     /** 自動從「課後更新箱」講義（含 02A_Class_Timeline 與解析快取）匹配本標的老師波浪定位 */
@@ -3057,10 +3268,11 @@
       const tfLabel = tf === 'M' ? '月線' : (tf === 'W' ? '週線' : '日線');
       const curItem = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === symbol);
 
-      const mAnchor = findMonthlyKdCycleAnchor((chartData.series && chartData.series.M) || []);
-      const wM = analyzeElliottWaveForSeries((chartData.series && chartData.series.M) || [], 'M', mAnchor);
-      const wW = analyzeElliottWaveForSeries((chartData.series && chartData.series.W) || [], 'W', mAnchor);
-      const wD = analyzeElliottWaveForSeries((chartData.series && chartData.series.D) || [], 'D', mAnchor);
+      const topDown = computeTopDownWaves(chartData);
+      const mAnchor = topDown.mAnchor;
+      const wM = topDown.M;
+      const wW = topDown.W;
+      const wD = topDown.D;
 
       const tInfo = resolveTeacherLectureWave(symbol, curItem);
 
@@ -3103,7 +3315,7 @@
       compEl.innerHTML = `
         <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2.5 space-y-1.5">
           <div class="flex flex-wrap items-center justify-between gap-1">
-            <span class="text-[11px] font-bold text-yellow-300">🤖 系統自動雙層數浪（先月→週→日）</span>
+            <span class="text-[11px] font-bold text-yellow-300">🤖 系統 Top-Down 數浪（月(1)-(5) → 週1-5 → 日細波）</span>
             ${mAnchor ? '<span class="rounded bg-emerald-500/15 border border-emerald-500/40 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">📍 ' + escapeHtml(mAnchor.date.slice(0, 7)) + ' ' + escapeHtml(mAnchor.label) + '</span>' : ''}
           </div>
           <div class="space-y-1 text-[11px] text-slate-200 leading-relaxed">
@@ -3271,9 +3483,9 @@
       const has850 = addMa('ema850', '#fb7185', 2);
       document.getElementById('legend850').classList.toggle('hidden', !has850);
 
-      // 🌊 先依月線 KD≈20 定錨新循環起點，再計算本週期雙層波浪劃線、費波南西時間轉折與重大事件標記
-      const monthlyAnchor = findMonthlyKdCycleAnchor((chartData.series && chartData.series.M) || []);
-      const activeWave = analyzeElliottWaveForSeries(bars, state.modalTf, monthlyAnchor);
+      // 🌊 Top-Down 階層數浪：月線 (1)-(5)/(A)-(C) ➔ 週線該區段內 1-5/A-C ➔ 日線該週波段內細波（有才畫）
+      const topDownWaves = computeTopDownWaves(chartData);
+      const activeWave = topDownWaves[state.modalTf] || topDownWaves.M;
       renderWaveAndTimePanel(state.modalSymbol, state.modalTf, chartData, activeWave);
 
       const chkWave = document.getElementById('chkOverlayWave');
