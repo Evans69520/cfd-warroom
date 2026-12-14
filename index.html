@@ -79,6 +79,7 @@
           <button data-tab="neon" class="nav-tab rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition">Ai分析打包</button>
           <button data-tab="classbox" class="nav-tab rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition">課後更新箱</button>
           <button data-tab="news" class="nav-tab rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition">新聞過濾器</button>
+          <button data-tab="calendar" class="nav-tab rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition">📅 財經行事曆</button>
         </nav>
 
         <!-- 右側操作按鈕 -->
@@ -100,6 +101,7 @@
         <button data-tab="neon" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 bg-slate-900/80 transition">Ai分析打包</button>
         <button data-tab="classbox" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 bg-slate-900/80 transition">課後更新箱</button>
         <button data-tab="news" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 bg-slate-900/80 transition">新聞過濾器</button>
+        <button data-tab="calendar" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 bg-slate-900/80 transition">📅 財經行事曆</button>
       </nav>
     </div>
   </header>
@@ -582,6 +584,60 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== 分頁 5：📅 啟富達財經行事曆（自動同步） ==================== -->
+    <section id="tab-calendar" class="tab-panel hidden space-y-5">
+      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4 border-fuchsia-500/30">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+              <i data-lucide="calendar-days" class="h-5 w-5 text-fuchsia-400"></i>
+              <span>啟富達財經行事曆（每週經濟數據與重大事件）</span>
+              <span id="calMonthBadge" class="rounded-full bg-fuchsia-500/20 border border-fuchsia-400/40 px-2.5 py-0.5 text-[11px] font-bold text-fuchsia-200">本月</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">
+              依啟富達研究部邏輯自動彙整美／歐／中／日核心數據、各國央行利率決議、官員講話與時代動態重大事件；紅字重大事件將自動連動至所有標的 K 線圖「費波南西變盤窗共振」。
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnCopyCalAiPrompt" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-400/40 px-3 py-1.5 text-xs font-bold text-indigo-200 transition" title="複製依老師邏輯搜尋本月最新重大事件的 AI 提示詞">
+              🤖 複製老師邏輯搜事件提示詞
+            </button>
+            <button id="btnRefreshCalendar" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white shadow transition">
+              🔄 立即更新行事曆
+            </button>
+          </div>
+        </div>
+
+        <!-- 視圖切換與篩選列 -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-cal-view="week" class="cal-view-btn rounded-lg px-3 py-1.5 text-xs font-bold bg-fuchsia-600 text-white transition">📋 本週／下週重點表</button>
+            <button type="button" data-cal-view="month" class="cal-view-btn rounded-lg px-3 py-1.5 text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition">🗓️ 本月行事曆總覽</button>
+            <button type="button" data-cal-view="radar" class="cal-view-btn rounded-lg px-3 py-1.5 text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition">🌍 動態時事重大事件雷達</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <select id="calRegionFilter" class="rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-200 focus:border-fuchsia-500 focus:outline-none">
+              <option value="ALL">全部地區</option>
+              <option value="美國">🇺🇸 美國</option>
+              <option value="歐洲">🇪🇺 歐洲</option>
+              <option value="中國">🇨🇳 中國</option>
+              <option value="日本">🇯🇵 日本</option>
+              <option value="國際與能源">🌍 國際與能源</option>
+            </select>
+            <label class="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-rose-300 cursor-pointer select-none">
+              <input id="chkCalMajorOnly" type="checkbox" class="h-3.5 w-3.5 accent-rose-500 rounded cursor-pointer">
+              <span>只看紅字重大事件</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="calMetaStatus" class="text-[11px] text-slate-400"></div>
+
+        <!-- 內容渲染容器 -->
+        <div id="calendarContentContainer" class="space-y-4"></div>
+      </div>
+    </section>
   </main>
 
   <!-- ==================== 互動 K 線圖深度展開 Modal ==================== -->
@@ -693,7 +749,11 @@
                 <i data-lucide="calendar-clock" class="h-3.5 w-3.5 text-fuchsia-400"></i>
                 <span>費波南西時間轉折（過去驗證 ＋ 未來變盤窗）＆ 重大事件共振</span>
               </div>
-              <span id="fibAnchorBadge" class="text-[10px] text-slate-400 tabular-nums"></span>
+              <div class="flex flex-wrap items-center gap-2">
+                <label for="fibAnchorSelect" class="text-[10px] text-slate-400">起算轉折點：</label>
+                <select id="fibAnchorSelect" class="rounded-lg bg-slate-950 border border-slate-700 px-2 py-0.5 text-[10px] text-amber-200 focus:border-fuchsia-500 focus:outline-none tabular-nums"></select>
+                <span id="fibAnchorBadge" class="hidden text-[10px] text-slate-400 tabular-nums"></span>
+              </div>
             </div>
             <div id="fibAndEventsContent" class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 text-[11px]"></div>
           </div>
@@ -1487,6 +1547,7 @@
 
       renderMasterLogicMap();
       renderMerrillAndMacro();
+      if (typeof renderEconomicCalendar === 'function') renderEconomicCalendar();
       renderCrossRatios();
       renderWatchlist();
       renderNeonPackager();
@@ -2526,6 +2587,14 @@
         }
       });
 
+      // 2.5 啟富達財經行事曆（自動抓取＋預設當週）之高權重紅字重大事件
+      const calObj = getActiveEconomicCalendar();
+      (calObj.events || []).forEach(ev => {
+        if (ev.isMajor && ev.date) {
+          pushEvt(ev.date, (ev.country ? '[' + ev.country + '] ' : '') + ev.title, ev.source || '財經行事曆');
+        }
+      });
+
       // 3. 02A_Class_Timeline 課程日期與講義中提及的日期事件
       ((state.data && state.data.classTimeline) || []).forEach(c => {
         pushEvt(c['課程日期'], '講義：' + (c['課程標題 / 備註'] || c['大盤波浪位階'] || '課程更新').slice(0, 18), '課程講義');
@@ -3238,10 +3307,14 @@
     }
 
     function buildFibTimeSchedule(bars, anchorPivot, tf) {
-      if (!Array.isArray(bars) || bars.length === 0 || !anchorPivot) return { past: [], future: [] };
-      const fibs = [5, 8, 13, 21, 34, 55, 89, 144];
+      if (!Array.isArray(bars) || bars.length === 0 || !anchorPivot) {
+        return { past: [], future: [], elapsed: 0, direction: 'up', prevFib: 0, nextFib: 5, isExactHit: false, stepsToNext: 5 };
+      }
+      const fibs = [3, 5, 8, 13, 21, 34, 55, 89, 144];
       const lastIdx = bars.length - 1;
       const lastDate = bars[lastIdx].t;
+      const elapsed = Math.max(0, lastIdx - anchorPivot.idx);
+      const direction = anchorPivot.type === 'H' ? 'down' : 'up';
       const past = [];
       const future = [];
 
@@ -3255,7 +3328,16 @@
           future.push({ fib: f, date: estDate, stepsAhead: stepsAhead });
         }
       });
-      return { past, future };
+
+      const isExactHit = fibs.includes(elapsed);
+      let prevFib = 0;
+      let nextFib = null;
+      for (let i = 0; i < fibs.length; i++) {
+        if (fibs[i] <= elapsed) prevFib = fibs[i];
+        if (fibs[i] > elapsed && nextFib === null) nextFib = fibs[i];
+      }
+      const stepsToNext = nextFib !== null ? (nextFib - elapsed) : null;
+      return { past, future, elapsed, direction, prevFib, nextFib, isExactHit, stepsToNext };
     }
 
     function renderWaveAndTimePanel(symbol, tf, chartData, activeWave) {
@@ -3350,15 +3432,110 @@
         </div>
       `;
 
-      const anchor = activeWave && activeWave.anchorPivot;
-      const sched = buildFibTimeSchedule(activeWave.bars || [], anchor, tf);
+      // 建立可切換的費波南西起算轉折點清單（預設為當前上升／下降波段的起點轉折，而非今天往後算）
+      const waveBars = activeWave.bars || [];
+      const candidatePivots = [];
+      const addCand = (p, tagNote) => {
+        if (!p || typeof p.idx !== 'number' || p.idx >= waveBars.length - 1) return;
+        if (!candidatePivots.some(x => x.idx === p.idx)) {
+          candidatePivots.push(Object.assign({}, p, { tagNote: tagNote || '' }));
+        }
+      };
+      // 先收集波浪已確認轉折點（由近到遠）
+      const labeledRev = (activeWave.majorLabeled || []).slice().reverse();
+      labeledRev.forEach(p => addCand(p, p.label ? ('[' + p.label + '] ') : ''));
+      if (activeWave.anchorPivot) addCand(activeWave.anchorPivot, '');
+      // 若無足夠波浪點，自動抓近段最高／最低點作為候選
+      if (candidatePivots.length === 0 && waveBars.length >= 6) {
+        const recentStart = Math.max(0, waveBars.length - 60);
+        let hIdx = recentStart, lIdx = recentStart;
+        for (let i = recentStart + 1; i < waveBars.length - 1; i++) {
+          if (Number(waveBars[i].h) > Number(waveBars[hIdx].h)) hIdx = i;
+          if (Number(waveBars[i].l) < Number(waveBars[lIdx].l)) lIdx = i;
+        }
+        if (hIdx > lIdx) {
+          addCand({ idx: hIdx, time: waveBars[hIdx].t, price: Number(waveBars[hIdx].h), type: 'H' }, '[近高] ');
+          addCand({ idx: lIdx, time: waveBars[lIdx].t, price: Number(waveBars[lIdx].l), type: 'L' }, '[近低] ');
+        } else {
+          addCand({ idx: lIdx, time: waveBars[lIdx].t, price: Number(waveBars[lIdx].l), type: 'L' }, '[近低] ');
+          addCand({ idx: hIdx, time: waveBars[hIdx].t, price: Number(waveBars[hIdx].h), type: 'H' }, '[近高] ');
+        }
+      }
+      candidatePivots.sort((a, b) => b.idx - a.idx);
+      const topCands = candidatePivots.slice(0, 6);
+
+      const anchorSel = document.getElementById('fibAnchorSelect');
+      let selectedAnchor = topCands[0] || (activeWave && activeWave.anchorPivot) || null;
+      const customKey = symbol + '|' + tf;
+      if (state.fibCustomAnchorIdx && state.fibCustomAnchorIdx[customKey] != null) {
+        const found = topCands.find(c => c.idx === state.fibCustomAnchorIdx[customKey]);
+        if (found) selectedAnchor = found;
+      }
+
+      if (anchorSel) {
+        if (topCands.length > 0) {
+          anchorSel.innerHTML = topCands.map(c => {
+            const dirTag = c.type === 'H' ? '高點' : '低點';
+            const elap = Math.max(0, waveBars.length - 1 - c.idx);
+            const selAttr = (selectedAnchor && c.idx === selectedAnchor.idx) ? ' selected' : '';
+            return `<option value="${c.idx}"${selAttr}>${escapeHtml(c.tagNote)}${dirTag} ${Number(c.price).toFixed(1)}（${c.time}｜已走 ${elap}${tfUnit}）</option>`;
+          }).join('');
+          anchorSel.onchange = () => {
+            if (!state.fibCustomAnchorIdx) state.fibCustomAnchorIdx = {};
+            state.fibCustomAnchorIdx[customKey] = Number(anchorSel.value);
+            renderWaveAndTimePanel(symbol, tf, chartData, activeWave);
+          };
+        } else {
+          anchorSel.innerHTML = '<option value="">尚無足夠轉折點</option>';
+        }
+      }
+
+      const anchor = selectedAnchor;
+      const sched = buildFibTimeSchedule(waveBars, anchor, tf);
       const allEvents = getAllMajorEvents();
       const todayIso = new Date().toISOString().slice(0, 10);
 
       if (anchorBadge) {
         anchorBadge.textContent = anchor
-          ? '自動大浪基準點：' + (anchor.type === 'H' ? '大波高點 ' : '大波低點 ') + Number(anchor.price).toFixed(1) + '（' + anchor.time + '）'
+          ? '自動基準點：' + (anchor.type === 'H' ? '高點 ' : '低點 ') + Number(anchor.price).toFixed(1) + '（' + anchor.time + '）'
           : '尚無足夠轉折點';
+      }
+
+      // 目前所處費波南西進度橫幅（明確指出今天是上升／下降第幾天、處於哪兩個係數之間）
+      let statusBannerHtml = '';
+      if (anchor) {
+        const isDown = sched.direction === 'down';
+        const dirWord = isDown ? '下降' : '上升';
+        const dirIcon = isDown ? '📉' : '📈';
+        const dirColor = isDown ? 'text-emerald-300' : 'text-rose-300';
+        const badgeBg = isDown ? 'bg-emerald-500/15 border-emerald-400/40' : 'bg-rose-500/15 border-rose-400/40';
+        const pctInWindow = (sched.nextFib && sched.nextFib > sched.prevFib)
+          ? Math.min(100, Math.max(5, Math.round(((sched.elapsed - sched.prevFib) / (sched.nextFib - sched.prevFib)) * 100)))
+          : 100;
+        const intervalText = sched.isExactHit
+          ? `<span class="font-extrabold text-amber-300">🔔 今日正命中 Fib ${sched.elapsed} 變盤窗！</span>` + (sched.nextFib ? `（距下一個 Fib ${sched.nextFib} 剩 ${sched.stepsToNext}${tfUnit}）` : '')
+          : (sched.nextFib
+            ? `正處 <b class="text-sky-300">${sched.prevFib > 0 ? 'Fib ' + sched.prevFib : '起點 0'} → Fib ${sched.nextFib}</b> 區間（距 <b class="text-amber-300">Fib ${sched.nextFib}</b> 變盤窗剩 <b class="text-amber-200">${sched.stepsToNext} ${tfUnit}</b>）`
+            : `已超過 Fib 144 週期（累計 ${sched.elapsed} ${tfUnit}）`);
+
+        statusBannerHtml = `
+          <div class="lg:col-span-2 rounded-xl border ${badgeBg} px-3 py-2.5 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-extrabold ${dirColor}">${dirIcon} 今天是【${dirWord}第 ${sched.elapsed} ${tfUnit}】</span>
+                <span class="text-[11px] text-slate-300">（自 ${anchor.time} ${anchor.type === 'H' ? '高點' : '低點'} ${Number(anchor.price).toFixed(1)} 起算）</span>
+              </div>
+              <div class="text-[11px] text-slate-200">${intervalText}</div>
+            </div>
+            <div class="flex items-center gap-2 text-[10px] text-slate-400 tabular-nums">
+              <span class="shrink-0 font-bold text-sky-300">${sched.prevFib > 0 ? 'Fib ' + sched.prevFib : '0'}</span>
+              <div class="flex-1 h-1.5 rounded-full bg-slate-950/90 overflow-hidden border border-slate-800">
+                <div class="h-full rounded-full ${sched.isExactHit ? 'bg-amber-400' : (isDown ? 'bg-emerald-400' : 'bg-rose-400')}" style="width:${pctInWindow}%"></div>
+              </div>
+              <span class="shrink-0 font-bold text-amber-300">${sched.nextFib ? 'Fib ' + sched.nextFib : 'MAX'}</span>
+            </div>
+          </div>
+        `;
       }
 
       const dayDiff = (d1, d2) => Math.abs((new Date(d1 + 'T00:00:00Z') - new Date(d2 + 'T00:00:00Z')) / 86400000);
@@ -3369,19 +3546,19 @@
         return `
           <div class="flex flex-wrap items-center justify-between gap-1 rounded-lg px-2 py-1 ${hitEvt ? 'bg-fuchsia-950/50 border border-fuchsia-500/60' : 'bg-slate-950/80 border border-slate-800'}">
             <span class="font-bold text-amber-300 tabular-nums">Fib ${f.fib}</span>
-            <span class="text-slate-200 tabular-nums">預估 ${f.date}（+${f.stepsAhead}${tfUnit}）</span>
+            <span class="text-slate-200 tabular-nums">預估 ${f.date}（再 ${f.stepsAhead}${tfUnit}）</span>
             ${hitEvt ? '<span class="text-[10px] font-bold text-fuchsia-300">🔥 共振：' + escapeHtml(hitEvt.title) + '</span>' : ''}
           </div>
         `;
       }).join('') || '<div class="text-slate-500">暫無未來投影資料</div>';
 
-      const pastFibHtml = sched.past.slice(-4).reverse().map(p => `
-        <span class="inline-flex items-center gap-1 rounded bg-slate-950 border border-slate-800 px-2 py-0.5 text-[10px] text-slate-300 tabular-nums">
+      const pastFibHtml = sched.past.slice(-5).reverse().map(p => `
+        <span class="inline-flex items-center gap-1 rounded bg-slate-950 border ${p.isToday ? 'border-amber-400/70 text-amber-200' : 'border-slate-800 text-slate-300'} px-2 py-0.5 text-[10px] tabular-nums">
           <b class="text-sky-300">Fib ${p.fib}</b> ${p.date}（收 ${p.price.toFixed(1)}）${p.isToday ? ' 🔔今日命中' : ''}
         </span>
-      `).join('') || '<span class="text-slate-500">基準點距今尚未滿 5 根 K 棒</span>';
+      `).join('') || '<span class="text-slate-500">基準點距今尚未滿 3 根 K 棒</span>';
 
-      const upcomingEvts = allEvents.filter(ev => ev.date >= todayIso).slice(0, 5);
+      const upcomingEvts = allEvents.filter(ev => ev.date >= todayIso).slice(0, 6);
       const pastEvts = allEvents.filter(ev => ev.date < todayIso).slice(-4).reverse();
 
       const renderEvtChip = (ev, isFuture) => `
@@ -3395,18 +3572,19 @@
       `;
 
       fibEl.innerHTML = `
+        ${statusBannerHtml}
         <div class="space-y-1.5">
-          <div class="font-semibold text-amber-300">🔮 預計未來費波南西變盤窗（${tfLabel}，自動推算）</div>
+          <div class="font-semibold text-amber-300">🔮 預計未來費波南西變盤窗（${tfLabel}，依起算點推算）</div>
           <div class="space-y-1">${futureFibHtml}</div>
           <div class="pt-1">
-            <div class="text-[10px] text-slate-400 mb-1">📜 過去已發生費波南西驗證點：</div>
+            <div class="text-[10px] text-slate-400 mb-1">📜 本波段已走過之費波南西驗證點：</div>
             <div class="flex flex-wrap gap-1">${pastFibHtml}</div>
           </div>
         </div>
         <div class="space-y-1.5">
-          <div class="font-semibold text-fuchsia-300">📌 重大事件時間軸（自動同步講義＆新聞過濾器）</div>
+          <div class="font-semibold text-fuchsia-300">📌 重大事件時間軸（自動同步行事曆＋講義＋新聞）</div>
           <div class="space-y-1">
-            ${upcomingEvts.length ? upcomingEvts.map(ev => renderEvtChip(ev, true)).join('') : '<div class="text-slate-500 text-[10px]">尚無未來重大事件；輸入講義或新聞事件窗後將自動同步顯示於此。</div>'}
+            ${upcomingEvts.length ? upcomingEvts.map(ev => renderEvtChip(ev, true)).join('') : '<div class="text-slate-500 text-[10px]">尚無未來重大事件；請點「📅 財經行事曆」更新或於「課後更新箱」貼入講義。</div>'}
           </div>
           ${pastEvts.length ? '<div class="pt-1 space-y-1"><div class="text-[10px] text-slate-400">近期已發生事件（同步標記於 K 線圖上）：</div>' + pastEvts.map(ev => renderEvtChip(ev, false)).join('') + '</div>' : ''}
         </div>
@@ -4960,6 +5138,259 @@
       renderAll();
       if (state.gasUrl) loadDashboardFromGas(true);
     });
+
+    // =========================================================================
+    // 8. 📅 啟富達財經行事曆（自動同步每週數據／本月月曆／動態時代重大事件）
+    // =========================================================================
+    const DEFAULT_CALENDAR_SNAPSHOT = {
+      updatedAt: '2026-12-14 09:00（範例快照，連線 GAS 後將自動即時更新）',
+      today: '2026-12-14',
+      monthLabel: '2026年12月',
+      events: [
+        { date: '2026-12-14', time: '-', country: '美國', title: 'G20領導人峰會（至12/15）', previous: '-', forecast: '-', impact: 'High', isMajor: true, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-14', time: '-', country: '國際與能源', title: 'OPEC月度原油報告／甲骨文財報', previous: '-', forecast: '-', impact: 'Medium', isMajor: false, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-14', time: '23:35', country: '歐洲', title: '歐洲央行行長拉加德發表講話', previous: '-', forecast: '-', impact: 'High', isMajor: true, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-15', time: '10:00', country: '中國', title: '社會消費品零售銷售年增率', previous: '0.4%', forecast: '0.7%', impact: 'Medium', isMajor: false, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-15', time: '10:00', country: '中國', title: '規模以上工業增加值年增率', previous: '4.8%', forecast: '5.0%', impact: 'Medium', isMajor: false, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-15', time: '18:00', country: '歐洲', title: '德國ZEW經濟景氣指數', previous: '35.6', forecast: '-', impact: 'Medium', isMajor: false, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-15', time: '21:30', country: '美國', title: '生產者物價指數(PPI)年增率', previous: '6.5%', forecast: '-', impact: 'High', isMajor: true, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-16', time: '02:15', country: '美國', title: '聯準會官員威廉姆斯發表講話', previous: '-', forecast: '-', impact: 'High', isMajor: true, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-16', time: '16:30', country: '歐洲', title: '德國製造業採購經理人指數(PMI)', previous: '55.1', forecast: '-', impact: 'Medium', isMajor: false, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-16', time: '17:00', country: '歐洲', title: '歐元區製造業採購經理人指數(PMI)', previous: '53.0', forecast: '-', impact: 'Medium', isMajor: false, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-16', time: '21:30', country: '美國', title: '零售銷售月增率', previous: '0.2%', forecast: '-', impact: 'High', isMajor: true, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-16', time: '22:15', country: '美國', title: '工業生產月增率／產能利用率', previous: '-0.4%', forecast: '-', impact: 'Medium', isMajor: false, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-17', time: '17:00', country: '歐洲', title: '德國ifo商業景氣指數', previous: '90.6', forecast: '-', impact: 'Medium', isMajor: false, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-17', time: '21:15', country: '歐洲', title: '歐洲央行利率決議', previous: '-', forecast: '-', impact: 'High', isMajor: true, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-17', time: '21:30', country: '美國', title: '初領／續領失業救濟金人數、新屋開工與營建許可', previous: '130.9萬', forecast: '-', impact: 'Medium', isMajor: false, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-17', time: '21:45', country: '歐洲', title: '歐洲央行行長拉加德發表講話', previous: '-', forecast: '-', impact: 'High', isMajor: true, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-18', time: '07:30', country: '日本', title: '核心消費者物價指數(CPI)年增率', previous: '2.2%', forecast: '-', impact: 'Medium', isMajor: false, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-18', time: '-', country: '日本', title: '日本央行利率決議', previous: '-', forecast: '-', impact: 'High', isMajor: true, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-18', time: '14:30', country: '日本', title: '日本央行行長植田和男發表講話', previous: '-', forecast: '-', impact: 'High', isMajor: true, scope: '本週', source: '啟富達行事曆' },
+        { date: '2026-12-18', time: '-', country: '美國', title: '美股四巫日（期貨與選擇權季度結算）', previous: '-', forecast: '-', impact: 'High', isMajor: true, scope: '本月例行', source: '啟富達行事曆' },
+        { date: '2026-12-23', time: '21:30', country: '美國', title: '美國核心PCE物價指數／耐久財訂單／新屋銷售', previous: '-', forecast: '-', impact: 'High', isMajor: true, scope: '下週', source: '啟富達行事曆' },
+        { date: '2026-12-25', time: '-', country: '美國', title: '聖誕節美歐休市', previous: '-', forecast: '-', impact: 'Holiday', isMajor: true, scope: '下週', source: '啟富達行事曆' },
+        { date: '2026-12-31', time: '03:00', country: '美國', title: '聯準會會議紀要／中國官方PMI', previous: '-', forecast: '-', impact: 'High', isMajor: true, scope: '本月例行', source: '啟富達行事曆' }
+      ],
+      dynamicRadar: [
+        { date: '2026-12-14', category: '央行與政策', title: '連線 GAS 後將自動依啟富達邏輯抓取最新聯準會／各國央行／關稅／科技巨頭與峰會動態', link: '' }
+      ]
+    };
+
+    state.calView = 'week';
+    state.calRegion = 'ALL';
+    state.calMajorOnly = false;
+
+    function getActiveEconomicCalendar() {
+      if (state.data && state.data.economicCalendar && Array.isArray(state.data.economicCalendar.events) && state.data.economicCalendar.events.length > 0) {
+        return state.data.economicCalendar;
+      }
+      return DEFAULT_CALENDAR_SNAPSHOT;
+    }
+
+    function renderEconomicCalendar() {
+      const container = document.getElementById('calendarContentContainer');
+      const statusEl = document.getElementById('calMetaStatus');
+      const monthBadge = document.getElementById('calMonthBadge');
+      if (!container) return;
+
+      const cal = getActiveEconomicCalendar();
+      if (monthBadge) monthBadge.textContent = cal.monthLabel || '本月';
+      if (statusEl) {
+        const isLiveCal = !!(state.data && state.data.economicCalendar && state.data.economicCalendar.events && state.data.economicCalendar.events.length);
+        statusEl.textContent = (isLiveCal ? '🟢 即時同步行事曆｜更新時間：' : '🟡 範例快照模式｜') + (cal.updatedAt || '-') + '（共 ' + (cal.events || []).length + ' 筆經濟數據與事件）';
+      }
+
+      const todayIso = cal.today || new Date().toISOString().slice(0, 10);
+      const regionIcons = { '美國': '🇺🇸', '歐洲': '🇪🇺', '中國': '🇨🇳', '日本': '🇯🇵', '國際與能源': '🌍' };
+      const filtered = (cal.events || []).filter(ev => {
+        if (state.calRegion !== 'ALL' && ev.country !== state.calRegion) return false;
+        if (state.calMajorOnly && !ev.isMajor) return false;
+        return true;
+      });
+
+      if (state.calView === 'radar') {
+        const radarList = cal.dynamicRadar || [];
+        container.innerHTML = `
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-bold text-amber-300">🌍 動態時代重大事件雷達（依老師邏輯自動搜尋：央行官員／關稅政策／科技財報與國際峰會）</div>
+              <span class="text-[10px] text-slate-400">不寫死人名，自動隨當下環境更新</span>
+            </div>
+            <div class="space-y-2">
+              ${radarList.length ? radarList.map(r => `
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2.5 text-xs">
+                  <div class="min-w-0 flex-1 space-y-0.5">
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono text-[10px] text-slate-400">${escapeHtml(r.date || '')}</span>
+                      <span class="rounded bg-indigo-500/20 border border-indigo-400/30 px-1.5 py-0.5 text-[10px] font-bold text-indigo-200">${escapeHtml(r.category || '動態事件')}</span>
+                    </div>
+                    <div class="font-semibold text-slate-100">${escapeHtml(r.title || '')}</div>
+                  </div>
+                  ${r.link ? `<a href="${escapeHtml(r.link)}" target="_blank" rel="noopener noreferrer" class="shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-[11px] font-semibold text-sky-300 transition">閱讀原文 ↗</a>` : ''}
+                </div>
+              `).join('') : '<div class="text-xs text-slate-400 py-4 text-center">尚無動態事件資料，請點右上角「🔄 立即更新行事曆」。</div>'}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.calView === 'month') {
+        // 依日期分組呈現整月行事曆清單
+        const byDate = {};
+        filtered.forEach(ev => {
+          if (!byDate[ev.date]) byDate[ev.date] = [];
+          byDate[ev.date].push(ev);
+        });
+        const dates = Object.keys(byDate).sort();
+        if (!dates.length) {
+          container.innerHTML = '<div class="rounded-xl border border-slate-800 bg-slate-900/50 p-6 text-center text-xs text-slate-400">目前篩選條件下無排程事件</div>';
+          return;
+        }
+        container.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${dates.map(d => {
+              const isToday = d === todayIso;
+              const isPast = d < todayIso;
+              const evs = byDate[d];
+              return `
+                <div class="rounded-xl border ${isToday ? 'border-amber-400/70 bg-amber-950/20' : (isPast ? 'border-slate-800/70 bg-slate-950/50 opacity-75' : 'border-slate-800 bg-slate-900/80')} p-3 space-y-2">
+                  <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                    <span class="font-mono text-xs font-extrabold ${isToday ? 'text-amber-300' : 'text-white'}">${escapeHtml(d)}</span>
+                    <span class="text-[10px] ${isToday ? 'font-bold text-amber-300' : 'text-slate-400'}">${isToday ? '📍 今天' : (isPast ? '已公布' : '未來排程')}</span>
+                  </div>
+                  <div class="space-y-1.5 text-[11px]">
+                    ${evs.map(ev => `
+                      <div class="flex items-start justify-between gap-1.5">
+                        <div class="min-w-0">
+                          <span class="mr-1">${regionIcons[ev.country] || '🌐'}</span>
+                          <span class="${ev.isMajor ? 'font-bold text-rose-300' : 'text-slate-200'}">${escapeHtml(ev.title)}</span>
+                        </div>
+                        <span class="shrink-0 font-mono text-[10px] text-slate-400">${escapeHtml(ev.time || '-')}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      // 預設：比照啟富達 PDF 經典「本週／下週經濟數據與重大事件表」（依地區分組）
+      const weekFiltered = filtered.filter(ev => ev.scope !== '本月例行' || ev.date >= todayIso);
+      const regionOrder = ['美國', '歐洲', '中國', '日本', '國際與能源'];
+      const groups = regionOrder.map(r => ({
+        region: r,
+        icon: regionIcons[r] || '🌐',
+        items: weekFiltered.filter(ev => ev.country === r)
+      })).filter(g => g.items.length > 0);
+
+      if (!groups.length) {
+        container.innerHTML = '<div class="rounded-xl border border-slate-800 bg-slate-900/50 p-6 text-center text-xs text-slate-400">目前篩選條件下無本週經濟數據或事件</div>';
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/80">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-[11px] font-bold text-slate-300 border-b border-slate-800">
+                <th class="py-2.5 px-3 w-24">國家／地區</th>
+                <th class="py-2.5 px-2.5 w-24">日期</th>
+                <th class="py-2.5 px-2 w-16">時間</th>
+                <th class="py-2.5 px-3">重要事件或經濟數據（紅字＝重大事件）</th>
+                <th class="py-2.5 px-2.5 w-20 text-right">前期值</th>
+                <th class="py-2.5 px-2.5 w-20 text-right">預估值</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80">
+              ${groups.map(g => g.items.map((ev, idx) => {
+                const isToday = ev.date === todayIso;
+                return `
+                  <tr class="${isToday ? 'bg-amber-950/25' : 'hover:bg-slate-900/60'}">
+                    ${idx === 0 ? `<td rowspan="${g.items.length}" class="py-2.5 px-3 align-top font-bold text-slate-200 bg-slate-900/40 border-r border-slate-800/80 whitespace-nowrap">${g.icon} ${escapeHtml(g.region)}</td>` : ''}
+                    <td class="py-2 px-2.5 font-mono text-[11px] whitespace-nowrap ${isToday ? 'text-amber-300 font-bold' : 'text-slate-300'}">${escapeHtml(ev.date.slice(5))}${isToday ? ' 今' : ''}</td>
+                    <td class="py-2 px-2 font-mono text-[11px] text-slate-400 whitespace-nowrap">${escapeHtml(ev.time || '-')}</td>
+                    <td class="py-2 px-3 ${ev.isMajor ? 'font-bold text-rose-300' : 'text-slate-200'}">
+                      ${escapeHtml(ev.title)}
+                      ${ev.scope === '本月例行' ? '<span class="ml-1.5 rounded bg-slate-800 px-1.5 py-0.5 text-[9px] text-slate-400">月曆預告</span>' : ''}
+                    </td>
+                    <td class="py-2 px-2.5 font-mono text-[11px] text-slate-300 text-right whitespace-nowrap">${escapeHtml(ev.previous || '-')}</td>
+                    <td class="py-2 px-2.5 font-mono text-[11px] text-sky-300 text-right whitespace-nowrap">${escapeHtml(ev.forecast || '-')}</td>
+                  </tr>
+                `;
+              }).join('')).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    // 綁定行事曆操作按鈕
+    document.querySelectorAll('.cal-view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.calView = btn.dataset.calView || 'week';
+        document.querySelectorAll('.cal-view-btn').forEach(b => {
+          const active = b.dataset.calView === state.calView;
+          b.className = 'cal-view-btn rounded-lg px-3 py-1.5 text-xs font-bold transition ' + (active ? 'bg-fuchsia-600 text-white' : 'bg-slate-800 text-slate-300 hover:text-white');
+        });
+        renderEconomicCalendar();
+      });
+    });
+    const calRegionEl = document.getElementById('calRegionFilter');
+    if (calRegionEl) calRegionEl.addEventListener('change', () => { state.calRegion = calRegionEl.value; renderEconomicCalendar(); });
+    const calMajorEl = document.getElementById('chkCalMajorOnly');
+    if (calMajorEl) calMajorEl.addEventListener('change', () => { state.calMajorOnly = calMajorEl.checked; renderEconomicCalendar(); });
+
+    const btnRefreshCal = document.getElementById('btnRefreshCalendar');
+    if (btnRefreshCal) {
+      btnRefreshCal.addEventListener('click', async () => {
+        if (!state.gasUrl) {
+          showToast('請先點右上角「連線設定」貼上 GAS /exec 網址，才能即時抓取最新財經行事曆', 'error');
+          return;
+        }
+        const orig = btnRefreshCal.textContent;
+        btnRefreshCal.disabled = true;
+        btnRefreshCal.textContent = '抓取中...';
+        try {
+          const res = await gasGet('calendar', { force: '1' });
+          if (res && res.calendar) {
+            state.data.economicCalendar = res.calendar;
+            renderEconomicCalendar();
+            showToast('✅ 已更新最新啟富達財經行事曆（共 ' + (res.calendar.events || []).length + ' 筆）', 'success');
+          }
+        } catch (err) {
+          showToast('行事曆更新失敗：' + err.message + '（請確認 GAS 已更新並重新部署）', 'error');
+        } finally {
+          btnRefreshCal.disabled = false;
+          btnRefreshCal.textContent = orig;
+        }
+      });
+    }
+
+    const btnCopyCalPrompt = document.getElementById('btnCopyCalAiPrompt');
+    if (btnCopyCalPrompt) {
+      btnCopyCalPrompt.addEventListener('click', async () => {
+        const nowYm = new Date().toISOString().slice(0, 7);
+        const promptText = `請扮演「啟富達國際研究部」財經分析師，幫我即時搜尋並整理【${nowYm} 本週與本月】全球金融市場必須緊盯的經濟數據與重大事件（不寫死舊官員姓名，請依當下實際在任央行主席、政府政策與最新時事動態搜尋）：
+
+1. 🇺🇸 美國：聯準會 FOMC 利率決議、現任聯準會主席與官員講話、會議紀要/褐皮書、非農與失業率、CPI/核心PCE/PPI、ISM製造業與服務業PMI、零售銷售、房市數據、美股四巫日、科技巨頭財報與大型發布會（如輝達、蘋果、台積電等）、財政部再融資與關稅/貿易政策。
+2. 🇪🇺 歐洲：歐洲央行利率決議與行長講話、德國與歐元區 PMI/CPI/ZEW/ifo。
+3. 🇨🇳 中國：官方 PMI、CPI/PPI、貿易餘額、工業/零售/固定投資、LPR 與重大高層經濟會議。
+4. 🇯🇵 日本與能源：日本央行利率決議與行長講話、日本核心CPI、OPEC+/EIA/IEA 原油月報、G7/G20 峰會與主要休市日。
+
+請先用表格列出（國家、日期、台灣時間、事件名稱、前期值、預估值、重要度），並在最後附上一段 JSON（含 majorEvents 陣列：[{ "date": "YYYY-MM-DD", "title": "事件名稱", "source": "財經行事曆" }]），讓我能直接貼入戰情室「課後更新箱」自動同步到所有 K 線圖的費波南西變盤窗！`;
+        try {
+          await navigator.clipboard.writeText(promptText);
+          showToast('✅ 已複製「老師邏輯搜事件提示詞」！貼給 AI 搜尋後即可帶回戰情室共振', 'success');
+        } catch (e) {
+          showToast('無法自動複製，請允許瀏覽器剪貼簿權限', 'error');
+        }
+      });
+    }
+
   </script>
 </body>
 </html>
