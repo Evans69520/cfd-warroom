@@ -729,15 +729,27 @@
     </div>
   </div>
 
-  <!-- ==================== ⭐ 搜尋並新增關注標的 Modal ==================== -->
+  <!-- ==================== ⭐ 搜尋並新增標的 Modal（全分組支援） ==================== -->
   <div id="addTickerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3">
     <div class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div>
-          <h3 class="text-base font-bold text-white flex items-center gap-2">⭐ 新增關注標的至「5. 其他（關注標的）」</h3>
-          <p class="text-[11px] text-slate-400 mt-0.5">搜尋並加入後，系統會自動寫入 Google Sheets 並即時抓取最大歷史 K 線與技術指標</p>
+          <h3 id="addTickerModalTitle" class="text-base font-bold text-white flex items-center gap-2">⭐ 新增標的至「5. 其他（關注標的）」</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">搜尋並加入後，系統會自動寫入 Google Sheets 對應分組並即時抓取最大歷史 K 線與技術指標</p>
         </div>
         <button id="btnCloseAddTicker" type="button" class="rounded-lg bg-slate-800 hover:bg-slate-700 p-1.5 text-slate-300"><i data-lucide="x" class="h-4 w-4"></i></button>
+      </div>
+
+      <!-- 目標分組選擇 -->
+      <div class="space-y-1.5">
+        <label for="addTickerCategory" class="block text-xs font-semibold text-slate-200">目標分組</label>
+        <select id="addTickerCategory" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs font-semibold text-white focus:border-emerald-500 focus:outline-none">
+          <option value="1. 殖利率和美元">💵 1. 殖利率和美元</option>
+          <option value="2. 匯市">💱 2. 匯市</option>
+          <option value="3. 股市">📈 3. 股市</option>
+          <option value="4. 大宗商品">🛢️ 4. 大宗商品</option>
+          <option value="5. 其他（關注標的）" selected>⭐ 5. 其他（關注標的）</option>
+        </select>
       </div>
 
       <!-- 搜尋列 -->
@@ -1494,8 +1506,15 @@
 
     function mapTickerToTeacherCat(item) {
       const sym = String(item['代碼 (Yahoo)'] || '').toUpperCase();
-      const rawCat = String(item['類別'] || '');
+      const rawCat = String(item['類別'] || '').trim();
+      // 優先比對明確指定的新版五大分組，確保使用者手動加到任一分組的標的都留在該分組
+      const exact = TEACHER_CATS.find(c => c.key === rawCat);
+      if (exact) return exact.key;
+      if (rawCat.includes('殖利率') || rawCat.includes('美元')) return '1. 殖利率和美元';
+      if (rawCat === '匯市') return '2. 匯市';
+      if (rawCat === '大宗商品') return '4. 大宗商品';
       if (rawCat.includes('其他') || rawCat.includes('自選') || rawCat.includes('關注')) return '5. 其他（關注標的）';
+      // 相容舊版預設分類（利率與風險、匯率與商品、股市）並依代碼歸類
       if (['^TNX', '2YY=F', 'DX-Y.NYB', '^VIX', 'HYG'].includes(sym)) return '1. 殖利率和美元';
       if (['TWD=X', 'JPY=X'].includes(sym) || sym.endsWith('=X')) return '2. 匯市';
       if (['^TWII', '^SOX', '^GSPC', '^DJI', '^IXIC'].includes(sym) || rawCat === '股市') return '3. 股市';
@@ -1674,7 +1693,7 @@
       });
       document.getElementById('watchlistCountBadge').textContent = filtered.length + ' 檔';
 
-      if (filtered.length === 0 && state.activeCategory !== '5. 其他（關注標的）') {
+      if (filtered.length === 0 && state.activeCategory === 'ALL') {
         grid.innerHTML = '<div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-8 text-center text-xs text-slate-400">找不到符合條件的追蹤標的</div>';
         return;
       }
@@ -1714,7 +1733,7 @@
             <div class="flex flex-wrap items-center justify-between gap-1 pt-2 border-t border-slate-800/90 text-[10px] text-slate-400">
               <span>底 <strong class="text-emerald-300">${escapeHtml(item['底部 8 步曲'] || '-')}</strong> ｜ 頭 <strong class="text-rose-300">${escapeHtml(item['頭部 8 步曲'] || '-')}</strong></span>
               <div class="flex items-center gap-1.5">
-                ${tCat === '5. 其他（關注標的）' ? `<button type="button" data-remove-ticker="${escapeHtml(sym)}" data-remove-name="${escapeHtml(item['名稱'] || sym)}" class="remove-ticker-btn rounded bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 px-1.5 py-0.5 font-semibold text-rose-300 transition" title="從關注清單移除此標的">🗑 刪除</button>` : ''}
+                <button type="button" data-remove-ticker="${escapeHtml(sym)}" data-remove-name="${escapeHtml(item['名稱'] || sym)}" class="remove-ticker-btn rounded bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 px-1.5 py-0.5 font-semibold text-rose-300 transition" title="從追蹤清單移除此標的">🗑 刪除</button>
                 <button type="button" data-guide="ticker:${escapeHtml(sym)}" class="guide-link rounded bg-indigo-500/15 hover:bg-indigo-500/30 border border-indigo-400/30 px-1.5 py-0.5 font-semibold text-indigo-200 transition">ⓘ 說明與現況</button>
                 ${has850 ? '<span class="rounded bg-rose-500/15 border border-rose-500/30 px-1.5 py-0.5 text-rose-300 font-semibold">850 EMA</span>' : '<span class="text-indigo-400 font-semibold">K線 →</span>'}
               </div>
@@ -1727,40 +1746,37 @@
         const groups = TEACHER_CATS.map(c => ({
           meta: c,
           items: filtered.filter(item => mapTickerToTeacherCat(item) === c.key)
-        })).filter(g => g.items.length > 0 || (!q && g.meta.key === '5. 其他（關注標的）'));
+        })).filter(g => g.items.length > 0 || !q);
 
-        grid.innerHTML = groups.map(g => {
-          const isOther = g.meta.key === '5. 其他（關注標的）';
-          return `
+        grid.innerHTML = groups.map(g => `
           <div class="space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-sm font-extrabold text-white">${g.meta.icon} ${escapeHtml(g.meta.key)}</span>
                 <span class="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-300">${g.items.length} 檔</span>
-                ${isOther ? '<button type="button" class="open-add-ticker-btn inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white shadow transition">＋ 搜尋並新增標的</button>' : ''}
+                <button type="button" data-add-group="${escapeHtml(g.meta.key)}" class="open-add-ticker-btn inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white shadow transition">＋ 搜尋並新增標的</button>
               </div>
               <span class="text-[11px] text-slate-400">${escapeHtml(g.meta.desc)}</span>
             </div>
             ${g.items.length > 0
               ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">${g.items.map(renderTickerCard).join('')}</div>`
-              : '<div class="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 p-6 text-center text-xs text-slate-400">目前尚無自選關注標的，點上方「＋ 搜尋並新增標的」即可加入追蹤</div>'}
-          </div>`;
-        }).join('');
-      } else if (state.activeCategory === '5. 其他（關注標的）') {
+              : `<div class="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 p-6 text-center text-xs text-slate-400">「${escapeHtml(g.meta.key)}」目前尚無標的，點上方「＋ 搜尋並新增標的」即可加入追蹤</div>`}
+          </div>`).join('');
+      } else {
+        const catMeta = TEACHER_CATS.find(c => c.key === state.activeCategory) || TEACHER_CATS[TEACHER_CATS.length - 1];
         const headerBar = `
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
-            <div class="flex items-center gap-2">
-              <span class="text-sm font-extrabold text-white">⭐ 5. 其他（關注標的）</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-extrabold text-white">${catMeta.icon} ${escapeHtml(catMeta.key)}</span>
               <span class="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-300">${filtered.length} 檔</span>
+              <span class="text-[11px] text-slate-400 hidden sm:inline">${escapeHtml(catMeta.desc)}</span>
             </div>
-            <button type="button" class="open-add-ticker-btn inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white shadow transition">＋ 搜尋並新增標的</button>
+            <button type="button" data-add-group="${escapeHtml(catMeta.key)}" class="open-add-ticker-btn inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white shadow transition">＋ 搜尋並新增標的</button>
           </div>`;
         const bodyHtml = filtered.length > 0
           ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">' + filtered.map(renderTickerCard).join('') + '</div>'
-          : '<div class="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 p-8 text-center text-xs text-slate-400">目前尚無自選關注標的，點右上角「＋ 搜尋並新增標的」即可加入追蹤</div>';
+          : `<div class="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 p-8 text-center text-xs text-slate-400">${q ? '找不到符合搜尋條件的標的' : `「${escapeHtml(catMeta.key)}」目前尚無標的，點右上角「＋ 搜尋並新增標的」即可加入追蹤`}</div>`;
         grid.innerHTML = '<div class="space-y-3">' + headerBar + bodyHtml + '</div>';
-      } else {
-        grid.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">' + filtered.map(renderTickerCard).join('') + '</div>';
       }
     }
 
@@ -4023,8 +4039,32 @@
       });
 
       // 點擊標的卡片展開 K 線 Modal
-      // 搜尋並新增關注標的 Modal 控制邏輯
-      const openAddTickerModal = () => {
+      // 搜尋並新增標的 Modal 控制邏輯（支援全 5 個分組）
+      const GROUP_SEARCH_PLACEHOLDERS = {
+        '1. 殖利率和美元': '例如：^TNX、^FVX、TLT、SHY、DX-Y.NYB、^VIX、HYG...',
+        '2. 匯市': '例如：EURUSD=X、GBPUSD=X、CNY=X、AUDUSD=X、TWD=X...',
+        '3. 股市': '例如：^N225、^HSI、^GDAXI、QQQ、NVDA、0050、2330...',
+        '4. 大宗商品': '例如：CL=F、NG=F、USO、GLD、00715L、00708L...',
+        '5. 其他（關注標的）': '例如：2317、00878、鴻海、NVDA、AAPL、BTC-USD...'
+      };
+      const syncAddTickerModalHeader = () => {
+        const sel = document.getElementById('addTickerCategory');
+        const titleEl = document.getElementById('addTickerModalTitle');
+        const inputEl = document.getElementById('tickerSearchInput');
+        const catKey = (sel && sel.value) || '5. 其他（關注標的）';
+        const meta = TEACHER_CATS.find(c => c.key === catKey) || TEACHER_CATS[TEACHER_CATS.length - 1];
+        if (titleEl) titleEl.textContent = `${meta.icon} 新增標的至「${meta.key}」`;
+        if (inputEl) inputEl.placeholder = GROUP_SEARCH_PLACEHOLDERS[meta.key] || GROUP_SEARCH_PLACEHOLDERS['5. 其他（關注標的）'];
+      };
+      const addCatSelect = document.getElementById('addTickerCategory');
+      if (addCatSelect) addCatSelect.addEventListener('change', syncAddTickerModalHeader);
+
+      const openAddTickerModal = (targetGroup) => {
+        const sel = document.getElementById('addTickerCategory');
+        const validGroup = TEACHER_CATS.find(c => c.key === targetGroup)?.key
+          || (state.activeCategory !== 'ALL' ? state.activeCategory : '5. 其他（關注標的）');
+        if (sel) sel.value = validGroup;
+        syncAddTickerModalHeader();
         const m = document.getElementById('addTickerModal');
         m.classList.remove('hidden');
         m.classList.add('flex');
@@ -4043,6 +4083,7 @@
       async function executeAddTicker(symbol, displayName, triggerBtn) {
         const sym = String(symbol || '').trim().toUpperCase();
         const name = String(displayName || sym).trim();
+        const targetCategory = (document.getElementById('addTickerCategory')?.value || '5. 其他（關注標的）').trim();
         if (!sym) { showToast('請輸入有效的 Yahoo 標的代碼', 'error'); return; }
         if (!state.gasUrl) {
           showToast('請先點右上角「連線設定」貼上你的 GAS /exec 網址，才能即時新增標的', 'error');
@@ -4050,13 +4091,13 @@
         }
         const origText = triggerBtn ? triggerBtn.textContent : '';
         if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = '抓取中...'; }
-        showToast('正在寫入 03_Watchlist 並抓取「' + name + ' (' + sym + ')」歷史 K 線與指標，約需 3~5 秒...', 'info');
+        showToast('正在寫入「' + targetCategory + '」並抓取「' + name + ' (' + sym + ')」歷史 K 線與指標，約需 3~5 秒...', 'info');
         try {
           const res = await gasPost({
             action: 'add_watchlist_ticker',
             symbol: sym,
             name: name,
-            category: '其他（關注標的）'
+            category: targetCategory
           });
           if (res.dashboard) {
             res.dashboard.isDemo = false;
@@ -4180,7 +4221,7 @@
         if (addBtn) {
           e.preventDefault();
           e.stopPropagation();
-          openAddTickerModal();
+          openAddTickerModal(addBtn.dataset.addGroup);
           return;
         }
         const rmBtn = e.target.closest('.remove-ticker-btn');
