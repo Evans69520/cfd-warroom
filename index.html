@@ -2778,7 +2778,7 @@
       };
 
       // 找出本循環內的起點低點 (minPos) 與最高點 (maxPos)
-      let minPos = anchorUsedNote ? 0 : 0;
+      let minPos = 0;
       let maxPos = 0;
       for (let i = 1; i < majorPivots.length; i++) {
         if (!anchorUsedNote && majorPivots[i].price < majorPivots[minPos].price) minPos = i;
@@ -2793,34 +2793,75 @@
 
       const cycleStartLow = majorPivots[minPos];
       const cyclePeakHigh = majorPivots[maxPos];
+      const startLabelText = anchorUsedNote
+        ? (monthlyAnchor && monthlyAnchor.isExactKd20 ? '起(月KD金叉)' : '起(月KD低)')
+        : '起';
 
+      // 依啟富達講義嚴格波浪順序：多頭必先依序走 (1)→(2)→(3)→(4)→(5)，絕不從 (1) 直接跳 (A)；
+      // 唯有完整走完 5 浪到 (5) 頂部後，後續回落與反彈才進入空頭 (A)→(B)→(C)
       if (minPos < maxPos) {
-        let bullRaw = majorPivots.slice(minPos, maxPos + 1);
-        if (bullRaw.length > 6) bullRaw = compressAlternating(bullRaw, 6);
+        const seqFromStart = majorPivots.slice(minPos);
+        const relMaxPos = maxPos - minPos;
         const bullTags = ['起', '(1)', '(2)', '(3)', '(4)', '(5)'];
-        const hasBearAfter = maxPos < majorPivots.length - 1;
+        const bearTags = ['', '(A)', '(B)', '(C)'];
 
-        bullRaw.forEach((p, i) => {
-          pushUniquePivot(p);
-          if (i === 0) {
-            majorLabeled.push(Object.assign({}, p, { label: anchorUsedNote ? (monthlyAnchor && monthlyAnchor.isExactKd20 ? '起(月KD金叉)' : '起(月KD低)') : '起', isStart: true, isImpulse: false }));
-            return;
-          }
-          let lbl = bullTags[i] || '(5)';
-          if (hasBearAfter && i === bullRaw.length - 1 && bullRaw.length === 6) lbl = '(5)';
-          majorLabeled.push(Object.assign({}, p, { label: lbl, isImpulse: i % 2 === 1 }));
-        });
-
-        if (hasBearAfter) {
-          let bearRaw = majorPivots.slice(maxPos);
+        if (seqFromStart.length <= 6) {
+          // 仍在多頭 5 浪演進階段：依序標記 起 → (1) → (2) → (3) → (4) → (5)，畫到目前階段為止
+          seqFromStart.forEach((p, i) => {
+            pushUniquePivot(p);
+            if (i === 0) {
+              majorLabeled.push(Object.assign({}, p, { label: startLabelText, isStart: true, isImpulse: false }));
+            } else {
+              majorLabeled.push(Object.assign({}, p, { label: bullTags[i], isImpulse: i % 2 === 1 }));
+            }
+          });
+        } else if (relMaxPos >= 5 && relMaxPos < seqFromStart.length - 1) {
+          // 已走完完整 5 浪至大頂 (5) 且開始回落：前段壓縮為 5 浪 (1)-(5)，大頂之後標空頭 (A)-(B)-(C)
+          let bullRaw = seqFromStart.slice(0, relMaxPos + 1);
+          if (bullRaw.length > 6) bullRaw = compressAlternating(bullRaw, 6);
+          bullRaw.forEach((p, i) => {
+            pushUniquePivot(p);
+            if (i === 0) {
+              majorLabeled.push(Object.assign({}, p, { label: startLabelText, isStart: true, isImpulse: false }));
+            } else {
+              const lbl = (i === bullRaw.length - 1) ? '(5)' : (bullTags[i] || '(5)');
+              majorLabeled.push(Object.assign({}, p, { label: lbl, isImpulse: i % 2 === 1 }));
+            }
+          });
+          let bearRaw = seqFromStart.slice(relMaxPos);
           if (bearRaw.length > 4) bearRaw = compressAlternating(bearRaw, 4);
-          const bearTags = ['', '(A)', '(B)', '(C)'];
           for (let i = 1; i < bearRaw.length && i < bearTags.length; i++) {
             pushUniquePivot(bearRaw[i]);
             majorLabeled.push(Object.assign({}, bearRaw[i], { label: bearTags[i], isImpulse: i !== 2 }));
           }
+        } else if (relMaxPos === seqFromStart.length - 1) {
+          // 最高點就在最新末端：整個區段都在多頭 5 浪推進中，壓縮成 6 點標 起 → (1)-(5)
+          let bullRaw = compressAlternating(seqFromStart, 6);
+          bullRaw.forEach((p, i) => {
+            pushUniquePivot(p);
+            if (i === 0) {
+              majorLabeled.push(Object.assign({}, p, { label: startLabelText, isStart: true, isImpulse: false }));
+            } else {
+              majorLabeled.push(Object.assign({}, p, { label: bullTags[i] || '(5)', isImpulse: i % 2 === 1 }));
+            }
+          });
+        } else {
+          // 超過 6 個轉折且最高點出現在前半段（例如第 3 浪最高或失敗第 5 浪）：先嚴格走完前 5 浪 (1)-(5)，再接空頭 (A)-(B)-(C)
+          const fullSeq = seqFromStart.length > 9 ? compressAlternating(seqFromStart, 9) : seqFromStart;
+          const fullTags = ['起', '(1)', '(2)', '(3)', '(4)', '(5)', '(A)', '(B)', '(C)'];
+          fullSeq.forEach((p, i) => {
+            if (i >= fullTags.length) return;
+            pushUniquePivot(p);
+            if (i === 0) {
+              majorLabeled.push(Object.assign({}, p, { label: startLabelText, isStart: true, isImpulse: false }));
+            } else {
+              const isBear = i >= 6;
+              majorLabeled.push(Object.assign({}, p, { label: fullTags[i], isImpulse: isBear ? (i !== 7) : (i % 2 === 1) }));
+            }
+          });
         }
       } else {
+        // 無低檔起點且高點在前：先標空頭 (5)→(A)→(B)→(C)，落底反彈後再接新多頭 (1)→(5)
         let bearRaw = majorPivots.slice(maxPos, minPos + 1);
         if (bearRaw.length > 4) bearRaw = compressAlternating(bearRaw, 4);
         const bearTags = ['(5)', '(A)', '(B)', '(C)'];
@@ -2844,25 +2885,13 @@
       const cycleStartIdx = cycleLinePivots.length ? cycleLinePivots[0].idx : winOffset;
       const cycleEndIdx = cycleLinePivots.length ? cycleLinePivots[cycleLinePivots.length - 1].idx : bars.length - 1;
       const subPivots = allSubPivots.filter(sp => sp.idx >= cycleStartIdx && sp.idx <= cycleEndIdx);
-
       const subLabeled = [];
-      for (let i = 0; i < cycleLinePivots.length - 1; i++) {
-        const segStart = cycleLinePivots[i];
-        const segEnd = cycleLinePivots[i + 1];
-        const endMajorTag = majorLabeled.find(m => m.idx === segEnd.idx);
-        const isImpulseLeg = endMajorTag ? endMajorTag.isImpulse : (segEnd.price > segStart.price);
-        const innerSubs = subPivots.filter(sp => sp.idx > segStart.idx && sp.idx < segEnd.idx);
-        const subTags = isImpulseLeg ? ['1', '2', '3', '4', '5'] : ['A', 'B', 'C'];
-        innerSubs.slice(0, subTags.length).forEach((sp, k) => {
-          subLabeled.push(Object.assign({}, sp, { label: subTags[k] }));
-        });
-      }
 
       const nonStartMajors = majorLabeled.filter(m => !m.isStart);
       const lastMajor = nonStartMajors[nonStartMajors.length - 1];
       const prevMajor = nonStartMajors.length >= 2 ? nonStartMajors[nonStartMajors.length - 2] : null;
-      const lastSub = subLabeled.length ? subLabeled[subLabeled.length - 1] : null;
-      const subNote = lastSub ? '（次級波位於第 ' + lastSub.label + ' 細波）' : '';
+      const w1 = nonStartMajors.find(m => m.label === '(1)');
+      const w2 = nonStartMajors.find(m => m.label === '(2)');
 
       let stage = '大循環整理中';
       let stance = 'neutral';
@@ -2872,48 +2901,56 @@
       if (lastMajor) {
         const lbl = lastMajor.label;
         if (lbl === '(1)') {
-          stage = '多頭大 (1) 浪初升段' + subNote;
+          stage = '多頭大 (1) 浪初升段';
           stance = 'bull';
           detail = '自循環起點 ' + fmtP(cycleStartLow.price) + '（' + cycleStartLow.time.slice(0, 7) + '）啟動多頭第 (1) 浪。';
           invalidation = '跌破循環起漲點 ' + fmtP(cycleStartLow.price) + ' 則 (1) 浪失效';
         } else if (lbl === '(2)') {
-          stage = '多頭大 (2) 浪回檔整理' + subNote;
-          stance = 'pullback';
-          detail = '走次級 A-B-C 回檔修正，守穩循環起點 ' + fmtP(cycleStartLow.price) + ' 上方即醞釀主升 (3) 浪。';
-          invalidation = '波浪第一定律防線：不破 ' + fmtP(cycleStartLow.price);
+          const holdsStart = lastMajor.price >= cycleStartLow.price;
+          stage = '多頭大 (2) 浪回檔整理';
+          stance = holdsStart ? 'pullback' : 'bear';
+          detail = holdsStart
+            ? '回檔守穩循環起點 ' + fmtP(cycleStartLow.price) + ' 上方，符合波浪第一定律，醞釀多頭第 (3) 浪。'
+            : '⚠️ 回檔已逼近或跌破循環起點 ' + fmtP(cycleStartLow.price) + '，需重新確認底部支撐。';
+          invalidation = '波浪第一定律防線：不破起漲點 ' + fmtP(cycleStartLow.price);
         } else if (lbl === '(3)') {
-          stage = '多頭大 (3) 浪主升推進中' + subNote;
+          const brokeW1 = !w1 || lastMajor.price > w1.price;
+          stage = brokeW1 ? '多頭大 (3) 浪主升推進中' : '多頭大 (3) 浪推進中（挑戰 (1) 浪高點）';
           stance = 'bull';
-          detail = '突破 (1) 浪高點進入主升段，為多頭力道最強之區段。';
+          detail = brokeW1
+            ? '已突破 (1) 浪高點 ' + fmtP(w1 ? w1.price : lastMajor.price) + ' 進入主升段，為多頭力道最強之區段。'
+            : '自 (2) 浪低點翻揚推進中，尚待補量突破 (1) 浪高點 ' + fmtP(w1.price) + ' 確認主升加速度。';
           invalidation = prevMajor ? '防守 (2) 浪低點 ' + fmtP(prevMajor.price) : '守穩月線 20MA';
         } else if (lbl === '(4)') {
-          const w1 = nonStartMajors.find(m => m.label === '(1)');
-          const overlap = w1 && lastMajor.price < w1.price;
-          stage = overlap ? '大 (4) 浪深幅修正（已重疊 (1) 浪高點）' : '多頭大 (4) 浪整理（醞釀末升 (5) 浪）' + subNote;
-          stance = overlap ? 'bear' : 'pullback';
-          detail = overlap
-            ? '⚠️ 低點 ' + fmtP(lastMajor.price) + ' 跌破 (1) 浪高點 ' + fmtP(w1.price) + '，違反不重疊原則，提防轉為空頭 (A)-(B)-(C)。'
-            : '次級 A-B-C 整理守在 (1) 浪高點之上，結構健康，靜待止跌攻 (5) 浪。';
-          invalidation = w1 ? '不重疊防線 (1) 浪高點：' + fmtP(w1.price) : '守穩季線 60MA';
+          const higherLow = !w2 || lastMajor.price > w2.price;
+          const overlapW1 = w1 && lastMajor.price < w1.price;
+          stage = higherLow ? '多頭大 (4) 浪整理（醞釀末升 (5) 浪）' : '大 (4) 浪深幅修正（留意轉空風險）';
+          stance = higherLow ? 'pullback' : 'bear';
+          detail = higherLow
+            ? (overlapW1
+              ? '回檔低點 ' + fmtP(lastMajor.price) + ' 高於 (2) 浪低點 ' + fmtP(w2.price) + ' 呈底底高多頭結構（雖低於 (1) 浪高點 ' + fmtP(w1.price) + '），守穩支撐靜待發動 (5) 浪。'
+              : '回檔守在 (1) 浪高點 ' + fmtP(w1.price) + ' 之上且底底高，多頭結構健康，靜待止跌攻 (5) 浪。')
+            : '⚠️ 低點 ' + fmtP(lastMajor.price) + ' 跌破 (2) 浪低點 ' + fmtP(w2.price) + '，多頭結構遭破壞，提防轉為空頭修正。';
+          invalidation = w2 ? '防守 (2) 浪低點 ' + fmtP(w2.price) : (w1 ? '不重疊防線 (1) 浪高點：' + fmtP(w1.price) : '守穩季線 60MA');
         } else if (lbl === '(5)') {
-          stage = '多頭大 (5) 浪末升高檔區' + subNote;
+          stage = '多頭大 (5) 浪末升高檔區';
           stance = 'caution';
-          detail = '已走完完整多頭 5 浪至循環高點 ' + fmtP(cyclePeakHigh.price) + '，高度留意高檔背離與頭部 8 步曲。';
+          detail = '已走完完整多頭 5 浪至高檔區 ' + fmtP(lastMajor.price) + '，高度留意高檔背離與頭部 8 步曲。';
           invalidation = prevMajor ? '跌破 (4) 浪低點 ' + fmtP(prevMajor.price) + ' 確認 5 浪結束' : '跌破 20MA 轉弱';
         } else if (lbl === '(A)') {
-          stage = '空頭大 (A) 浪初跌段' + subNote;
+          stage = '空頭大 (A) 浪初跌段';
           stance = 'bear';
-          detail = '自循環大高點 ' + fmtP(cyclePeakHigh.price) + ' 反轉下殺，內部走 5 小波下跌，切忌急著摸底。';
+          detail = '走完 5 浪後自循環高點 ' + fmtP(cyclePeakHigh.price) + ' 反轉下殺，切忌急著摸底。';
           invalidation = '重返循環大高點 ' + fmtP(cyclePeakHigh.price) + ' 才化解空頭修正';
         } else if (lbl === '(B)') {
-          stage = '空頭大 (B) 浪反彈波（減碼／逃命區）' + subNote;
+          stage = '空頭大 (B) 浪反彈波（減碼／逃命區）';
           stance = 'pullback';
-          detail = '次級 A-B-C 反彈未過循環大高點 ' + fmtP(cyclePeakHigh.price) + '，依啟富達鐵律視為減碼點，提防後續 (C) 浪主跌。';
+          detail = '空頭反彈未過前波高點 ' + fmtP(cyclePeakHigh.price) + '，依啟富達鐵律視為減碼點，提防後續 (C) 浪主跌。';
           invalidation = prevMajor ? '跌破 (A) 浪低點 ' + fmtP(prevMajor.price) + ' 確認進入 (C) 浪' : '跌破短均線轉空';
         } else {
-          stage = '空頭大 (C) 浪主跌段' + subNote;
+          stage = '空頭大 (C) 浪主跌段';
           stance = 'bear';
-          detail = '自大高點 ' + fmtP(cyclePeakHigh.price) + ' 展開完整 (A)-(B)-(C) 修正，觀察是否達滿足點與月／週 KD 落回 20 低檔醞釀新循環。';
+          detail = '展開完整 (A)-(B)-(C) 修正，觀察是否達滿足點與月／週 KD 落回 20 低檔醞釀新多頭循環。';
           invalidation = prevMajor ? '需站回 (B) 浪高點 ' + fmtP(prevMajor.price) + ' 才有機會翻多' : '等待底部 8 步曲成形';
         }
       }
