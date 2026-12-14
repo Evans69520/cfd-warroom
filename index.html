@@ -640,7 +640,7 @@
                 <span id="legend850" class="hidden inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-400"></span>850 EMA (3.5年週期)</span>
                 <label class="inline-flex items-center gap-1 text-yellow-300 cursor-pointer select-none border-l border-slate-700 pl-2.5">
                   <input id="chkOverlayWave" type="checkbox" checked class="h-3 w-3 accent-yellow-400 rounded cursor-pointer">
-                  <span>大浪(1)-(5)/(A)-(C)＋次級虛線</span>
+                  <span>大浪 (1)-(5)/(A)-(C)</span>
                 </label>
                 <label class="inline-flex items-center gap-1 text-fuchsia-300 cursor-pointer select-none">
                   <input id="chkOverlayEvents" type="checkbox" checked class="h-3 w-3 accent-fuchsia-400 rounded cursor-pointer">
@@ -3246,31 +3246,7 @@
 
       const markers = [];
       if (showWave) {
-        // 1. 次一級波動（細虛線，1-2-3-4-5 / A-B-C）
-        if (activeWave.subPivots && activeWave.subPivots.length >= 2) {
-          const subLine = mainChart.addLineSeries({
-            color: 'rgba(56, 189, 248, 0.72)',
-            lineWidth: 1.5,
-            lineStyle: 2,
-            priceLineVisible: false,
-            lastValueVisible: false,
-            crosshairMarkerVisible: false
-          });
-          subLine.setData(activeWave.subPivots.map(p => ({ time: p.time, value: p.price })));
-
-          (activeWave.subLabeled || []).forEach(p => {
-            markers.push({
-              time: p.time,
-              position: p.type === 'H' ? 'aboveBar' : 'belowBar',
-              color: '#38bdf8',
-              shape: 'circle',
-              size: 0.7,
-              text: p.label
-            });
-          });
-        }
-
-        // 2. 較大尺度主波（粗實線，(1)-(5) / (A)-(C)）
+        // 較大尺度主波（粗實線，(1)-(5) / (A)-(C)）
         if (activeWave.majorPivots && activeWave.majorPivots.length >= 2) {
           const majorLine = mainChart.addLineSeries({
             color: '#facc15',
