@@ -703,6 +703,10 @@
                 <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-sky-400"></span>60MA</span>
                 <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-purple-400"></span>260MA</span>
                 <span id="legend850" class="hidden inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-400"></span>850 EMA (3.5年週期)</span>
+                <label class="inline-flex items-center gap-1 rounded-md bg-slate-900 border border-slate-700/80 px-2 py-0.5 text-[10px] text-amber-200 cursor-pointer hover:border-amber-400/60 transition select-none">
+                  <input id="chkOverlay8Steps" type="checkbox" class="h-3 w-3 accent-amber-400 rounded cursor-pointer">
+                  <span>📍 圖表標記底／頭 8 步曲</span>
+                </label>
               </div>
             </div>
             <div id="tvMainChart" class="relative h-64 sm:h-72 w-full"></div>
@@ -773,9 +777,17 @@
             </label>
           </div>
           <div id="modalDetailsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+          <!-- 📋 技術分析五大步驟總結 -->
+          <div id="modalDetailsSummary" class="rounded-xl bg-gradient-to-r from-indigo-950/60 via-slate-900/95 to-sky-950/50 border border-indigo-600/50 p-3.5 text-xs space-y-2"></div>
         </div>
 
-        <!-- 📐 支撐與壓力五法（直接接在五步驟下方一起看） -->
+        <!-- 🔍 底部 8 步曲 ／ 頭部 8 步曲 成立檢核表（可一鍵標記於 K 線圖） -->
+        <div id="modal8StepsPanel" class="space-y-2.5 pt-2 border-t border-slate-800/80"></div>
+
+        <!-- 📐 形態學深度判讀（目前區間型態 ＋ 未來演變推演） -->
+        <div id="modalPatternForecastPanel" class="space-y-2.5 pt-2 border-t border-slate-800/80"></div>
+
+        <!-- 📐 支撐與壓力五法（直接接在下方一起看） -->
         <div class="space-y-2.5 pt-2 border-t border-slate-800/80">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
@@ -785,6 +797,8 @@
             <span id="srTfBadge" class="rounded-md bg-emerald-950/70 border border-emerald-700/60 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">日線即時試算</span>
           </div>
           <div id="modalSupportResGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+          <!-- 🎯 支撐與壓力五法總結 -->
+          <div id="modalSupportResSummary" class="rounded-xl bg-gradient-to-r from-emerald-950/55 via-slate-900/95 to-teal-950/45 border border-emerald-600/50 p-3.5 text-xs space-y-2"></div>
         </div>
       </div>
     </div>
@@ -2249,6 +2263,541 @@
           document.querySelectorAll('[data-card-toggle]').forEach(btn => { btn.textContent = on ? '收合說明' : 'ⓘ 說明與判讀'; });
         };
       }
+
+      // 📋 技術分析五大步驟總結
+      const sumEl = document.getElementById('modalDetailsSummary');
+      if (sumEl) {
+        const scoreStep = (txt) => {
+          const s = String(txt || '');
+          const bullHits = (s.match(/🟢|站穩|多頭|金叉|轉強|支撐有效|築底/g) || []).length;
+          const bearHits = (s.match(/🔴|空頭|死叉|轉空|跌破|套牢|壓力|忌逆勢|做頭/g) || []).length;
+          if (bullHits > bearHits) return 'bull';
+          if (bearHits > bullHits) return 'bear';
+          return 'neutral';
+        };
+        const stepVotes = details.map(d => ({ name: d.k, vote: scoreStep(d.judge) }));
+        const bullCnt = stepVotes.filter(x => x.vote === 'bull').length;
+        const bearCnt = stepVotes.filter(x => x.vote === 'bear').length;
+        const neutCnt = stepVotes.length - bullCnt - bearCnt;
+
+        let overallBadge = '';
+        let actionLine = '';
+        if (bullCnt >= 3 && bearCnt <= 1) {
+          overallBadge = '<span class="rounded-md bg-emerald-500/20 border border-emerald-400/50 px-2 py-0.5 text-[11px] font-bold text-emerald-300">🟢 五步驟偏多共振（順勢偏多操作）</span>';
+          actionLine = '大格局、均線與動能多數站在多方，策略以「回測關鍵支撐分批布局、守季線／前低移動停利」為主，避免追高過熱。';
+        } else if (bearCnt >= 3 && bullCnt <= 1) {
+          overallBadge = '<span class="rounded-md bg-rose-500/20 border border-rose-400/50 px-2 py-0.5 text-[11px] font-bold text-rose-300">🔴 五步驟偏空警訊（嚴控持股、忌接刀）</span>';
+          actionLine = '空方訊號佔多數（上方均線或套牢壓制明顯），策略以「反彈遇壓減碼、保守觀望」為主，等底部 8 步曲達 4 項以上再分批觀察。';
+        } else {
+          overallBadge = '<span class="rounded-md bg-amber-500/20 border border-amber-400/50 px-2 py-0.5 text-[11px] font-bold text-amber-200">🟡 多空分歧整理（等關鍵價位表態）</span>';
+          actionLine = '五步驟出現拉鋸，短線區間震盪為主；建議先看下方「支撐與壓力五法總結」抓出上下防線，等帶量突破或跌破再決定方向。';
+        }
+        const voteChips = stepVotes.map(sv => {
+          const cls = sv.vote === 'bull'
+            ? 'bg-emerald-950/80 border-emerald-600/60 text-emerald-300'
+            : (sv.vote === 'bear' ? 'bg-rose-950/80 border-rose-600/60 text-rose-300' : 'bg-amber-950/70 border-amber-600/50 text-amber-200');
+          const icon = sv.vote === 'bull' ? '🟢' : (sv.vote === 'bear' ? '🔴' : '🟡');
+          return `<span class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold ${cls}">${icon} ${escapeHtml(sv.name)}</span>`;
+        }).join('');
+
+        const keyFocus = [];
+        if (ma60Val !== null) keyFocus.push('季線 60MA：' + ma60Val);
+        if (ma260Val !== null) keyFocus.push('年線 260MA：' + ma260Val);
+        if (botScore >= 4) keyFocus.push('底部 8 步曲已達 ' + botScore + '/8');
+        if (topScore >= 4) keyFocus.push('頭部 8 步曲已達 ' + topScore + '/8');
+
+        sumEl.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold text-indigo-200 text-xs flex items-center gap-1.5">📋 技術分析五大步驟總結</div>
+            <div class="flex flex-wrap items-center gap-1.5">${overallBadge}</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${voteChips}
+            <span class="text-[10px] text-slate-400 ml-1 tabular-nums">（偏多 ${bullCnt} ｜ 整理 ${neutCnt} ｜ 偏空 ${bearCnt}）</span>
+          </div>
+          <div class="text-slate-200 leading-relaxed">
+            <span class="font-semibold text-sky-300">🧭 綜合結論：</span>${escapeHtml(item['Top-Down 總評'] || '')}${item['Top-Down 總評'] ? '。' : ''}${escapeHtml(actionLine)}
+          </div>
+          ${keyFocus.length ? `<div class="text-[11px] text-amber-200/90 tabular-nums"><span class="font-semibold text-amber-300">🎯 優先盯盤錨點：</span>${escapeHtml(keyFocus.join(' ｜ '))}</div>` : ''}
+        `;
+      }
+
+      // 🔍 底部 8 步曲 ／ 頭部 8 步曲 成立檢核表
+      render8StepsChecklist(item, bars, tf);
+
+      // 📐 形態學深度判讀（目前區間型態 ＋ 未來演變推演）
+      renderPatternForecastPanel(item, bars, tf);
+    }
+
+    const CFD_BOTTOM_8_STEPS = [
+      { num: '①', title: '指標底背離', desc: '股價破前低但 MACD 柱狀體未破低，下跌動能衰竭' },
+      { num: '②', title: '站上 20MA 月線', desc: '收盤站回 20MA，突破短期下降壓力線' },
+      { num: '③', title: '短均翻揚（10/20MA 上彎）', desc: '10MA 與 20MA 較 3 日前同步向上翻揚' },
+      { num: '④', title: '週 KD 低檔金叉', desc: '週線 K > D 且 K < 55，中期買盤動能啟動' },
+      { num: '⑤', title: '站上季線且 60MA 翻揚', desc: '收盤站上 60MA 且季線斜率轉正' },
+      { num: '⑥', title: '突破前高頸線 3%', desc: '收盤有效站上前波高點達 3% 以上（真突破）' },
+      { num: '⑦', title: '均線多頭排列', desc: '10MA > 20MA > 60MA 排列成形' },
+      { num: '⑧', title: '日 KD 高檔鈍化', desc: '日線 K 值連 3 日 > 80，主升段強勢確認' }
+    ];
+
+    const CFD_TOP_8_STEPS = [
+      { num: '①', title: '指標頂背離', desc: '股價創前高但 MACD 柱狀體走低，上漲動能背離' },
+      { num: '②', title: '跌破 10MA 與 20MA', desc: '收盤同步失守短期均線支撐' },
+      { num: '③', title: '20MA 月線下彎', desc: '20MA 較 3 日前開始向下彎頭形成反壓' },
+      { num: '④', title: '週 KD 高檔死叉', desc: '週線 K < D 且 K > 45，中期轉弱訊號' },
+      { num: '⑤', title: '跌破 60MA 季線', desc: '收盤失守中期生命線 60MA' },
+      { num: '⑥', title: '跌破前低頸線 3%', desc: '收盤有效跌破前波低點達 3% 以上（確認破底）' },
+      { num: '⑦', title: '均線空頭排列', desc: '10MA < 20MA < 60MA 排列成形' },
+      { num: '⑧', title: '跌破季線且 60MA 下彎', desc: '收盤 < 60MA 且斜率轉負，恐進入 3 個月修正' }
+    ];
+
+    function parseTriggeredStepNums(rawText) {
+      const s = String(rawText || '');
+      const nums = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
+      return nums.filter(n => s.includes(n));
+    }
+
+    function render8StepsChecklist(item, bars, tf) {
+      const panelEl = document.getElementById('modal8StepsPanel');
+      if (!panelEl || !item) return;
+
+      const botHits = parseTriggeredStepNums(item['底部 8 步曲']);
+      const topHits = parseTriggeredStepNums(item['頭部 8 步曲']);
+      const botPct = Math.round((botHits.length / 8) * 100);
+      const topPct = Math.round((topHits.length / 8) * 100);
+      const overlayOn = !!state.show8StepOnChart;
+
+      const buildList = (steps, hits, isBottom) => steps.map(st => {
+        const ok = hits.includes(st.num);
+        const cardCls = ok
+          ? (isBottom ? 'bg-emerald-950/60 border-emerald-500/60 text-emerald-100' : 'bg-rose-950/60 border-rose-500/60 text-rose-100')
+          : 'bg-slate-950/60 border-slate-800/80 text-slate-500';
+        const badge = ok
+          ? (isBottom ? '<span class="shrink-0 rounded bg-emerald-500/25 border border-emerald-400/50 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">✅ 已成立</span>' : '<span class="shrink-0 rounded bg-rose-500/25 border border-rose-400/50 px-1.5 py-0.5 text-[9px] font-bold text-rose-300">✅ 已成立</span>')
+          : '<span class="shrink-0 rounded bg-slate-900 border border-slate-800 px-1.5 py-0.5 text-[9px] text-slate-500">⬜ 未成立</span>';
+        return `
+          <div class="rounded-lg border p-2 flex items-start justify-between gap-2 ${cardCls}">
+            <div class="min-w-0">
+              <div class="text-[11px] font-bold ${ok ? 'text-white' : 'text-slate-400'}">${st.num} ${escapeHtml(st.title)}</div>
+              <div class="text-[10px] ${ok ? 'text-slate-300' : 'text-slate-500'} mt-0.5 leading-snug">${escapeHtml(st.desc)}</div>
+            </div>
+            ${badge}
+          </div>
+        `;
+      }).join('');
+
+      panelEl.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+            <span>🔍 底部 8 步曲 ／ 頭部 8 步曲 成立檢核表（已成立項目一目了然）</span>
+          </div>
+          <button id="btnToggle8StepChart" type="button" class="rounded-lg px-2.5 py-1 text-[11px] font-bold transition border ${overlayOn ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-amber-400/70'}">
+            ${overlayOn ? '📍 已在 K 線圖標記（點擊隱藏）' : '📍 在上方 K 線圖標記成立步驟'}
+          </button>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl bg-slate-950/90 border border-emerald-900/60 p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-emerald-300">🟢 底部 8 步曲（築底轉強）</span>
+              <span class="text-[11px] font-bold tabular-nums ${botHits.length >= 4 ? 'text-emerald-300' : 'text-slate-400'}">${botHits.length} / 8 項成立 ${botHits.length >= 4 ? '🔥 達警戒門檻' : ''}</span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full bg-emerald-500 transition-all" style="width:${botPct}%"></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${buildList(CFD_BOTTOM_8_STEPS, botHits, true)}
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-slate-950/90 border border-rose-900/60 p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-rose-300">🔴 頭部 8 步曲（高檔做頭）</span>
+              <span class="text-[11px] font-bold tabular-nums ${topHits.length >= 4 ? 'text-rose-300' : 'text-slate-400'}">${topHits.length} / 8 項成立 ${topHits.length >= 4 ? '⚠️ 達警戒門檻' : ''}</span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full bg-rose-500 transition-all" style="width:${topPct}%"></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${buildList(CFD_TOP_8_STEPS, topHits, false)}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const btn = document.getElementById('btnToggle8StepChart');
+      if (btn) {
+        btn.addEventListener('click', () => {
+          state.show8StepOnChart = !state.show8StepOnChart;
+          const chk = document.getElementById('chkOverlay8Steps');
+          if (chk) chk.checked = state.show8StepOnChart;
+          apply8StepChartOverlay(item, state.modalChartBars || bars, state.modalTf || tf);
+          render8StepsChecklist(item, state.modalChartBars || bars, state.modalTf || tf);
+          if (state.show8StepOnChart) {
+            const chartWrap = document.getElementById('chartsSyncWrap');
+            if (chartWrap) chartWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        });
+      }
+    }
+
+    function apply8StepChartOverlay(item, bars, tf) {
+      const candle = state.tvCharts && state.tvCharts.candle;
+      if (!candle) return;
+
+      // 清除舊的價格線與標記
+      if (Array.isArray(state.tvCharts.stepPriceLines)) {
+        state.tvCharts.stepPriceLines.forEach(pl => {
+          try { candle.removePriceLine(pl); } catch (e) {}
+        });
+      }
+      state.tvCharts.stepPriceLines = [];
+
+      if (!state.show8StepOnChart || !Array.isArray(bars) || bars.length < 5 || !item) {
+        try { candle.setMarkers([]); } catch (e) {}
+        return;
+      }
+
+      const botHits = parseTriggeredStepNums(item['底部 8 步曲']);
+      const topHits = parseTriggeredStepNums(item['頭部 8 步曲']);
+      const markers = [];
+      const lastIdx = bars.length - 1;
+      const lastBar = bars[lastIdx];
+
+      // 找最近交叉 20MA / 60MA 的 K 棒來標記 ② 與 ⑤/⑧
+      const findRecentCrossIdx = (maKey, above) => {
+        for (let i = lastIdx; i >= Math.max(1, lastIdx - 45); i--) {
+          const cur = bars[i], prev = bars[i - 1];
+          if (cur[maKey] == null || prev[maKey] == null) continue;
+          if (above && cur.c > cur[maKey] && prev.c <= prev[maKey]) return i;
+          if (!above && cur.c < cur[maKey] && prev.c >= prev[maKey]) return i;
+        }
+        return lastIdx;
+      };
+
+      // 找近期擺盪高低點（作為 ① 背離 / ⑥ 頸線參考）
+      const recentSlice = bars.slice(-70);
+      const offset = bars.length - recentSlice.length;
+      const localPivots = calcLocalSwingPivots(recentSlice, tf === 'M' ? 2 : 3);
+
+      if (botHits.includes('①') && localPivots.lows.length > 0) {
+        const lastL = localPivots.lows[localPivots.lows.length - 1];
+        markers.push({ time: lastL.date, position: 'belowBar', color: '#10b981', shape: 'arrowUp', text: '底①背離' });
+      }
+      if (botHits.includes('②')) {
+        const idx = findRecentCrossIdx('ma20', true);
+        markers.push({ time: bars[idx].t, position: 'belowBar', color: '#34d399', shape: 'arrowUp', text: '底②站20MA' });
+      }
+      if (botHits.includes('⑤')) {
+        const idx = findRecentCrossIdx('ma60', true);
+        markers.push({ time: bars[idx].t, position: 'belowBar', color: '#059669', shape: 'arrowUp', text: '底⑤站季線' });
+      }
+      if (botHits.includes('⑥') && localPivots.highs.length > 0) {
+        const neckH = localPivots.highs[localPivots.highs.length - 1].price;
+        state.tvCharts.stepPriceLines.push(candle.createPriceLine({
+          price: neckH, color: '#10b981', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '底⑥前高頸線'
+        }));
+      }
+
+      if (topHits.includes('①') && localPivots.highs.length > 0) {
+        const lastH = localPivots.highs[localPivots.highs.length - 1];
+        markers.push({ time: lastH.date, position: 'aboveBar', color: '#f43f5e', shape: 'arrowDown', text: '頭①背離' });
+      }
+      if (topHits.includes('②')) {
+        const idx = findRecentCrossIdx('ma20', false);
+        markers.push({ time: bars[idx].t, position: 'aboveBar', color: '#fb7185', shape: 'arrowDown', text: '頭②破短均' });
+      }
+      if (topHits.includes('⑤') || topHits.includes('⑧')) {
+        const idx = findRecentCrossIdx('ma60', false);
+        markers.push({ time: bars[idx].t, position: 'aboveBar', color: '#e11d48', shape: 'arrowDown', text: topHits.includes('⑧') ? '頭⑤⑧破季線下彎' : '頭⑤破季線' });
+      }
+      if (topHits.includes('⑥') && localPivots.lows.length > 0) {
+        const neckL = localPivots.lows[localPivots.lows.length - 1].price;
+        state.tvCharts.stepPriceLines.push(candle.createPriceLine({
+          price: neckL, color: '#f43f5e', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '頭⑥前低頸線'
+        }));
+      }
+
+      // 最新一根 K 棒加上總結標籤
+      if (botHits.length > 0 || topHits.length > 0) {
+        const domBottom = botHits.length >= topHits.length;
+        markers.push({
+          time: lastBar.t,
+          position: domBottom ? 'belowBar' : 'aboveBar',
+          color: domBottom ? '#10b981' : '#f43f5e',
+          shape: 'circle',
+          text: (botHits.length ? '底' + botHits.length + '/8(' + botHits.join('') + ')' : '') +
+                (botHits.length && topHits.length ? ' | ' : '') +
+                (topHits.length ? '頭' + topHits.length + '/8(' + topHits.join('') + ')' : '')
+        });
+      }
+
+      // Lightweight Charts 要求 markers 依時間遞增排序
+      const barIndexMap = new Map(bars.map((b, i) => [b.t, i]));
+      markers.sort((a, b) => (barIndexMap.get(a.time) ?? 0) - (barIndexMap.get(b.time) ?? 0));
+      try { candle.setMarkers(markers); } catch (e) {}
+    }
+
+    // 📐 形態學全景辨識引擎（不只楔形：涵蓋頭肩頂底、M頭W底、三大三角、箱型、通道、旗形、楔形、V轉）＋ 未來演變推演
+    function analyzeChartPatternAndForecast(bars, tf) {
+      const tfLabel = tf === 'M' ? '月線' : (tf === 'W' ? '週線' : '日線');
+      if (!Array.isArray(bars) || bars.length < 15) {
+        return null;
+      }
+      const winLen = tf === 'M' ? Math.min(36, bars.length) : (tf === 'W' ? Math.min(52, bars.length) : Math.min(75, bars.length));
+      const win = bars.slice(-winLen);
+      const kLook = tf === 'M' ? 2 : 3;
+      const pivotsH = [], pivotsL = [];
+      for (let i = kLook; i < win.length - kLook; i++) {
+        let isH = true, isL = true;
+        const hi = Number(win[i].h), lo = Number(win[i].l);
+        for (let j = i - kLook; j <= i + kLook; j++) {
+          if (j === i) continue;
+          if (Number(win[j].h) > hi) isH = false;
+          if (Number(win[j].l) < lo) isL = false;
+          if (!isH && !isL) break;
+        }
+        if (isH) pivotsH.push({ idx: i, price: hi, date: win[i].t });
+        if (isL) pivotsL.push({ idx: i, price: lo, date: win[i].t });
+      }
+
+      const curC = Number(win[win.length - 1].c);
+      const maxH = Math.max(...win.map(b => Number(b.h)));
+      const minL = Math.min(...win.map(b => Number(b.l)));
+      const span = Math.max(maxH - minL, curC * 0.01);
+      const startDate = win[0].t;
+      const endDate = win[win.length - 1].t;
+
+      // 線性斜率（以 % / 根 標準化）
+      const calcNormSlope = (pts) => {
+        if (pts.length < 2) return 0;
+        const a = pts[pts.length - 2], b = pts[pts.length - 1];
+        const dx = Math.max(1, b.idx - a.idx);
+        return ((b.price - a.price) / Math.max(1e-6, a.price)) / dx;
+      };
+      const slopeH = calcNormSlope(pivotsH);
+      const slopeL = calcNormSlope(pivotsL);
+      const flatThr = tf === 'M' ? 0.004 : (tf === 'W' ? 0.002 : 0.0009);
+
+      const fmtP = (v) => (Math.abs(v) >= 1000 ? v.toFixed(1) : v.toFixed(2));
+      const upperRef = pivotsH.length ? pivotsH[pivotsH.length - 1].price : maxH;
+      const lowerRef = pivotsL.length ? pivotsL[pivotsL.length - 1].price : minL;
+      let neckPrice = (upperRef + lowerRef) / 2;
+
+      let patternName = '區間箱型整理（矩形盤整）';
+      let category = '整理型態';
+      let bias = 'neutral';
+      let confidence = '中';
+      let desc = '';
+      let bullScenario = '';
+      let bearScenario = '';
+
+      // 1. 檢查頭肩頂（3 個波峰，中峰明顯最高，左右肩相近）
+      const h3 = pivotsH.slice(-3);
+      const l3 = pivotsL.slice(-3);
+      let matched = false;
+
+      if (h3.length === 3 && h3[1].price > h3[0].price * 1.02 && h3[1].price > h3[2].price * 1.02 && Math.abs(h3[0].price - h3[2].price) / h3[0].price <= 0.055) {
+        const betweenLows = pivotsL.filter(p => p.idx > h3[0].idx && p.idx < h3[2].idx);
+        neckPrice = betweenLows.length ? Math.min(...betweenLows.map(p => p.price)) : lowerRef;
+        const hHeight = h3[1].price - neckPrice;
+        patternName = '頭肩頂型態（右肩形成／測試頸線）';
+        category = '反轉型態（偏空）';
+        bias = 'bear';
+        confidence = '高';
+        desc = `左肩 ${fmtP(h3[0].price)} (${h3[0].date.slice(2)}) → 頭部 ${fmtP(h3[1].price)} (${h3[1].date.slice(2)}) → 右肩 ${fmtP(h3[2].price)} (${h3[2].date.slice(2)})，頸線關鍵價約 ${fmtP(neckPrice)}。`;
+        bullScenario = `若強勢站回右肩 ${fmtP(h3[2].price)} 並突破頭部 ${fmtP(h3[1].price)}，頭肩頂宣告失敗，將演變為「空頭陷阱 → 軋空續攻型態」（目標看 ${fmtP(h3[1].price + hHeight * 0.618)}）。`;
+        bearScenario = `若收盤有效跌破頸線 ${fmtP(neckPrice)}（確認門檻 ${fmtP(neckPrice * 0.97)}），頭肩頂正式完成，將進入「主跌段／反彈逃命右肩結構」，等幅滿足測算約 ${fmtP(Math.max(0, neckPrice - hHeight))}。`;
+        matched = true;
+      }
+
+      // 2. 檢查頭肩底（3 個波谷，中谷明顯最低，左右肩相近）
+      if (!matched && l3.length === 3 && l3[1].price < l3[0].price * 0.98 && l3[1].price < l3[2].price * 0.98 && Math.abs(l3[0].price - l3[2].price) / l3[0].price <= 0.055) {
+        const betweenHighs = pivotsH.filter(p => p.idx > l3[0].idx && p.idx < l3[2].idx);
+        neckPrice = betweenHighs.length ? Math.max(...betweenHighs.map(p => p.price)) : upperRef;
+        const hHeight = neckPrice - l3[1].price;
+        patternName = '頭肩底型態（右肩築底／蓄勢突破）';
+        category = '反轉型態（偏多）';
+        bias = 'bull';
+        confidence = '高';
+        desc = `左肩 ${fmtP(l3[0].price)} (${l3[0].date.slice(2)}) → 底部 ${fmtP(l3[1].price)} (${l3[1].date.slice(2)}) → 右肩 ${fmtP(l3[2].price)} (${l3[2].date.slice(2)})，頸線壓力約 ${fmtP(neckPrice)}。`;
+        bullScenario = `若帶量站上頸線 ${fmtP(neckPrice)}（真突破門檻 ${fmtP(neckPrice * 1.03)}），頭肩底正式完成，將演變為「多頭初升／主升波」，等幅滿足目標約 ${fmtP(neckPrice + hHeight)}。`;
+        bearScenario = `若跌破右肩低點 ${fmtP(l3[2].price)}，築底型態將拉長演變為「箱型橫盤磨底」或二次回測前低 ${fmtP(l3[1].price)}。`;
+        matched = true;
+      }
+
+      // 3. 檢查 M 頭（雙重頂）與 W 底（雙重底）
+      const h2 = pivotsH.slice(-2);
+      const l2 = pivotsL.slice(-2);
+      if (!matched && h2.length === 2 && Math.abs(h2[0].price - h2[1].price) / h2[0].price <= 0.032 && (h2[1].idx - h2[0].idx) >= 5) {
+        const midL = pivotsL.filter(p => p.idx > h2[0].idx && p.idx < h2[1].idx);
+        if (midL.length > 0 && curC < h2[1].price * 0.99) {
+          neckPrice = Math.min(...midL.map(p => p.price));
+          const hHeight = Math.max(h2[0].price, h2[1].price) - neckPrice;
+          patternName = 'M 頭／雙重頂型態（高檔雙峰遇壓）';
+          category = '反轉型態（偏空）';
+          bias = 'bear';
+          confidence = '高';
+          desc = `兩次挑戰高點 ${fmtP(h2[0].price)} (${h2[0].date.slice(2)}) 與 ${fmtP(h2[1].price)} (${h2[1].date.slice(2)}) 皆遇壓回落，中間頸線防線落在 ${fmtP(neckPrice)}。`;
+          bullScenario = `若能守穩頸線 ${fmtP(neckPrice)} 並第三次帶量突破雙峰 ${fmtP(Math.max(h2[0].price, h2[1].price))}，將化解 M 頭轉化為「箱型突破／上升旗形續攻」。`;
+          bearScenario = `若失守頸線 ${fmtP(neckPrice)}（3% 確認價 ${fmtP(neckPrice * 0.97)}），M 頭正式成立，後續恐演變為「空頭 C 浪下跌」，等幅測算區間下看 ${fmtP(Math.max(0, neckPrice - hHeight))}。`;
+          matched = true;
+        }
+      }
+
+      if (!matched && l2.length === 2 && Math.abs(l2[0].price - l2[1].price) / l2[0].price <= 0.032 && (l2[1].idx - l2[0].idx) >= 5) {
+        const midH = pivotsH.filter(p => p.idx > l2[0].idx && p.idx < l2[1].idx);
+        if (midH.length > 0 && curC > l2[1].price * 1.01) {
+          neckPrice = Math.max(...midH.map(p => p.price));
+          const hHeight = neckPrice - Math.min(l2[0].price, l2[1].price);
+          patternName = 'W 底／雙重底型態（雙腳築底完成度高）';
+          category = '反轉型態（偏多）';
+          bias = 'bull';
+          confidence = '高';
+          desc = `兩次回測低點 ${fmtP(l2[0].price)} (${l2[0].date.slice(2)}) 與 ${fmtP(l2[1].price)} (${l2[1].date.slice(2)}) 獲買盤承接，上方頸線壓力位約 ${fmtP(neckPrice)}。`;
+          bullScenario = `若帶量突破頸線 ${fmtP(neckPrice)}（3% 確認價 ${fmtP(neckPrice * 1.03)}），W 底正式完成，將演變為「回踩頸線不破 → 多頭推進浪」，等幅滿足目標看 ${fmtP(neckPrice + hHeight)}。`;
+          bearScenario = `若反彈受阻於頸線 ${fmtP(neckPrice)} 且再度跌破雙腳低點 ${fmtP(Math.min(l2[0].price, l2[1].price))}，將演變為「三重底測試或空頭破底續跌」。`;
+          matched = true;
+        }
+      }
+
+      // 4. 三角形、楔形、通道、箱型幾何分類
+      if (!matched) {
+        const upH = slopeH > flatThr;
+        const dnH = slopeH < -flatThr;
+        const flatH = !upH && !dnH;
+        const upL = slopeL > flatThr;
+        const dnL = slopeL < -flatThr;
+        const flatL = !upL && !dnL;
+        const boxH = maxH, boxL = minL, boxR = boxH - boxL;
+
+        if (flatH && upL) {
+          patternName = '上升三角形（低點逐步墊高、蓄勢突破）';
+          category = '中繼／整理型態（偏多）';
+          bias = 'bull';
+          confidence = '中偏高';
+          desc = `上方呈現水平壓力帶（約 ${fmtP(upperRef)}），下方買盤支撐逐步墊高（最近低點 ${fmtP(lowerRef)}），籌碼呈現向上收斂。`;
+          bullScenario = `若帶量突破水平壓力 ${fmtP(upperRef)}（真突破 ${fmtP(upperRef * 1.03)}），將演變為「多頭噴出／主升加速段」，等幅目標看 ${fmtP(upperRef + boxR * 0.8)}。`;
+          bearScenario = `若意外跌破上升趨勢線支撐 ${fmtP(lowerRef)}，型態將破壞並演變為「假突破回測箱底／深幅洗盤」（下看 ${fmtP(minL)}）。`;
+        } else if (dnH && flatL) {
+          patternName = '下降三角形（高點逐步壓低、測試水平支撐）';
+          category = '中繼／整理型態（偏空）';
+          bias = 'bear';
+          confidence = '中偏高';
+          desc = `反彈高點一波比一波低（最近壓低至 ${fmtP(upperRef)}），下方反覆考驗水平支撐帶 ${fmtP(lowerRef)}，賣壓逐步逼近。`;
+          bullScenario = `若能守住支撐 ${fmtP(lowerRef)} 並帶量突破下降壓力線 ${fmtP(upperRef)}，將扭轉為「空頭回補／W 底反轉整理」。`;
+          bearScenario = `若收盤有效跌破水平支撐 ${fmtP(lowerRef)}（確認價 ${fmtP(lowerRef * 0.97)}），下降三角向下表態，恐演變為「破底加速段」，滿足點下看 ${fmtP(Math.max(0, lowerRef - boxR * 0.8))}。`;
+        } else if (dnH && upL) {
+          patternName = '對稱三角形（三角收斂、變盤在即）';
+          category = '收斂整理型態（待變盤）';
+          bias = 'neutral';
+          confidence = '中偏高';
+          desc = `高點下移（${fmtP(upperRef)}）且低點墊高（${fmtP(lowerRef)}），波動幅度收窄至末端，通常在三角形 2/3～3/4 處出現大方向表態。`;
+          bullScenario = `向上帶量突破上緣 ${fmtP(upperRef)} → 將演變為「多頭旗形／突破啟動浪」，上看 ${fmtP(upperRef + boxR * 0.75)}。`;
+          bearScenario = `向下跌破下緣 ${fmtP(lowerRef)} → 將演變為「空頭中繼破位」，下看 ${fmtP(Math.max(0, lowerRef - boxR * 0.75))}。`;
+        } else if (upH && upL && slopeL > slopeH * 1.15) {
+          patternName = '上升楔形（高檔收斂、防範力竭下破）';
+          category = '警戒型態（偏空留意）';
+          bias = 'bear';
+          confidence = '中';
+          desc = `上下軌同步走高但收斂（低點上升速度快於高點），屬多頭動能邊際遞減結構，上緣約 ${fmtP(upperRef)}、下緣約 ${fmtP(lowerRef)}。`;
+          bullScenario = `僅當爆量加速突破上軌 ${fmtP(upperRef)} 時，才會轉化為「強勢軋空上升通道」。`;
+          bearScenario = `一旦跌破上升下緣 ${fmtP(lowerRef)}，極易快速回吐整段漲幅，演變為「尖頭反轉／M 頭修正」（回測起漲點 ${fmtP(minL)}）。`;
+        } else if (dnH && dnL && Math.abs(slopeH) > Math.abs(slopeL) * 1.15) {
+          patternName = '下降楔形（空方力竭、醞釀向上轉折）';
+          category = '轉折型態（偏多留意）';
+          bias = 'bull';
+          confidence = '中';
+          desc = `上下軌同步下傾但跌幅收斂（高點壓低幅度大於低點），賣壓逐步枯竭，上緣壓力約 ${fmtP(upperRef)}、下緣支撐約 ${fmtP(lowerRef)}。`;
+          bullScenario = `若帶量突破下降上緣 ${fmtP(upperRef)}，下降楔形向上表態，常演變為「V 型強彈或頭肩底左肩啟動」（上看 ${fmtP(maxH)}）。`;
+          bearScenario = `若未站上壓力反先跌破下軌 ${fmtP(lowerRef)}，則仍維持「空頭下降通道」探底。`;
+        } else if (upH && upL) {
+          patternName = '上升通道（多頭趨勢、底底高＋頭頭高）';
+          category = '趨勢型態（多頭）';
+          bias = 'bull';
+          confidence = '中偏高';
+          desc = `區間內高點與低點同步墊高，呈現健康多頭通道，下軌支撐約 ${fmtP(lowerRef)}、上軌壓力約 ${fmtP(upperRef)}。`;
+          bullScenario = `只要回檔不破下軌 ${fmtP(lowerRef)}，未來將延續「多頭推升／高檔旗形換手」挑戰 ${fmtP(upperRef * 1.05)}。`;
+          bearScenario = `若跌破通道下軌 ${fmtP(lowerRef)}，趨勢將降溫演變為「橫盤箱體整理」或進一步構築「M 頭／頭肩頂」。`;
+        } else if (dnH && dnL) {
+          patternName = '下降通道（空頭趨勢、頭頭低＋底底低）';
+          category = '趨勢型態（空頭）';
+          bias = 'bear';
+          confidence = '中偏高';
+          desc = `區間內反彈不過前高（${fmtP(upperRef)}）、拉回易破前低（${fmtP(lowerRef)}），屬於標準空頭下降軌道。`;
+          bullScenario = `唯有帶量站上通道上軌 ${fmtP(upperRef)} 並橫盤不破底，才有機會演變為「底部箱型／W 底築底型態」。`;
+          bearScenario = `若反彈遇上軌 ${fmtP(upperRef)} 再度受阻，將延續「空頭中繼下跌」，下檔防線測試 ${fmtP(Math.max(0, lowerRef * 0.95))}。`;
+        } else {
+          patternName = '箱型區間盤整（矩形震盪蓄勢）';
+          category = '整理型態（中性）';
+          bias = 'neutral';
+          confidence = '中';
+          desc = `近 ${winLen} 根 ${tfLabel} 主要在 ${fmtP(boxL)} ～ ${fmtP(boxH)} 區間來回換手，上下界線清晰。`;
+          bullScenario = `若帶量有效突破箱頂 ${fmtP(boxH)}（3% 真突破 ${fmtP(boxH * 1.03)}），將演變為「底部完成／多頭突破浪」，等幅滿足目標約 ${fmtP(boxH + boxR)}。`;
+          bearScenario = `若失守箱底 ${fmtP(boxL)}（3% 確認 ${fmtP(boxL * 0.97)}），將演變為「高位派發完成／破底空頭浪」，等幅回測目標約 ${fmtP(Math.max(0, boxL - boxR))}。`;
+        }
+      }
+
+      return {
+        tfLabel,
+        periodText: startDate.slice(2) + ' ～ ' + endDate.slice(2) + '（近 ' + winLen + ' 根' + tfLabel + '）',
+        patternName,
+        category,
+        bias,
+        confidence,
+        desc,
+        bullScenario,
+        bearScenario
+      };
+    }
+
+    function renderPatternForecastPanel(item, bars, tf) {
+      const panelEl = document.getElementById('modalPatternForecastPanel');
+      if (!panelEl) return;
+
+      const pat = analyzeChartPatternAndForecast(bars, tf);
+      if (!pat) {
+        panelEl.innerHTML = `
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 text-[11px] text-slate-400">
+            📐 形態學深度判讀：載入 K 線資料後，將自動辨識本區間型態（頭肩頂底、M頭W底、三大三角形、楔形、通道、箱型）並推演未來可能演變型態。
+          </div>
+        `;
+        return;
+      }
+
+      const biasCls = pat.bias === 'bull'
+        ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
+        : (pat.bias === 'bear' ? 'bg-rose-500/20 border-rose-400/50 text-rose-300' : 'bg-amber-500/20 border-amber-400/50 text-amber-200');
+
+      panelEl.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold text-fuchsia-300 flex items-center gap-1.5">
+            <span>📐 形態學深度判讀（目前區間型態 ＆ 未來演變推演）</span>
+          </div>
+          <span class="text-[10px] text-slate-400 tabular-nums">觀察區間：${escapeHtml(pat.periodText)}</span>
+        </div>
+        <div class="rounded-xl bg-slate-950/90 border border-fuchsia-900/60 p-3.5 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-extrabold text-white">${escapeHtml(pat.patternName)}</span>
+              <span class="rounded-md border px-2 py-0.5 text-[10px] font-bold ${biasCls}">${escapeHtml(pat.category)}</span>
+            </div>
+            <span class="text-[10px] text-slate-400">幾何特徵吻合度：${escapeHtml(pat.confidence)}</span>
+          </div>
+          <div class="text-[11px] text-slate-300 leading-relaxed tabular-nums">
+            <span class="font-semibold text-fuchsia-300">🔎 本段型態特徵：</span>${escapeHtml(pat.desc)}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1 text-[11px]">
+            <div class="rounded-lg bg-emerald-950/35 border border-emerald-800/60 p-2.5 space-y-1">
+              <div class="font-bold text-emerald-300">🔮 未來演變情境 A（多方表態）</div>
+              <div class="text-slate-200 leading-relaxed tabular-nums">${escapeHtml(pat.bullScenario)}</div>
+            </div>
+            <div class="rounded-lg bg-rose-950/35 border border-rose-800/60 p-2.5 space-y-1">
+              <div class="font-bold text-rose-300">🔮 未來演變情境 B（空方表態）</div>
+              <div class="text-slate-200 leading-relaxed tabular-nums">${escapeHtml(pat.bearScenario)}</div>
+            </div>
+          </div>
+        </div>
+      `;
     }
 
 
@@ -2522,6 +3071,93 @@
           btn.textContent = willShow ? '收合說明' : 'ⓘ 說明與判讀';
         });
       });
+
+      // 🎯 支撐與壓力五法總結（跨五法自動排序最貼近現價的關鍵壓力與支撐）
+      const srSumEl = document.getElementById('modalSupportResSummary');
+      if (srSumEl) {
+        const allRes = [];
+        const allSup = [];
+        const pushLvl = (label, val) => {
+          if (!isFinite(val) || val <= 0 || !isFinite(curC) || curC <= 0) return;
+          if (val > curC * 1.001) allRes.push({ label, val });
+          else if (val < curC * 0.999) allSup.push({ label, val });
+        };
+
+        // 收集五法關鍵點位
+        maRes.slice(0, 2).forEach(x => pushLvl('均線 ' + x.label, x.val));
+        maSup.slice(0, 2).forEach(x => pushLvl('均線 ' + x.label, x.val));
+        if (hasBars) {
+          const b20 = bars.slice(-20);
+          pushLvl('箱體上緣(20)', Math.max(...b20.map(b => Number(b.h))));
+          pushLvl('箱體下緣(20)', Math.min(...b20.map(b => Number(b.l))));
+          const b60 = bars.slice(-60);
+          const hi60v = Math.max(...b60.map(b => Number(b.h)));
+          const lo60v = Math.min(...b60.map(b => Number(b.l)));
+          const mid60v = (hi60v + lo60v) / 2;
+          pushLvl('黃金0.50中軸', mid60v);
+          const nz60 = b60.filter(b => Number(b.v) > 0);
+          if (nz60.length >= 3) {
+            const maxVBar = nz60.reduce((a, b) => Number(b.v) > Number(a.v) ? b : a, nz60[0]);
+            pushLvl('大量區上緣', Number(maxVBar.h));
+            pushLvl('大量區下緣', Number(maxVBar.l));
+          }
+        }
+
+        allRes.sort((a, b) => a.val - b.val);
+        allSup.sort((a, b) => b.val - a.val);
+
+        // 過濾太相近（<0.3%）的重複標籤並標記共振
+        const dedupLevels = (arr) => {
+          const out = [];
+          arr.forEach(item => {
+            const near = out.find(x => Math.abs(x.val - item.val) / item.val < 0.012);
+            if (near) {
+              if (!near.label.includes(item.label)) near.label += '＋' + item.label;
+              near.confluence = true;
+            } else {
+              out.push({ label: item.label, val: item.val, confluence: false });
+            }
+          });
+          return out.slice(0, 3);
+        };
+
+        const topRes = dedupLevels(allRes);
+        const topSup = dedupLevels(allSup);
+
+        const r1 = topRes[0], s1 = topSup[0];
+        let srVerdict = '';
+        if (r1 && s1) {
+          const upRoom = ((r1.val - curC) / curC * 100).toFixed(1);
+          const dnRoom = ((curC - s1.val) / curC * 100).toFixed(1);
+          srVerdict = `目前收盤 ${fmtP(curC)}，正夾在下方第一支撐「${s1.label} ${fmtP(s1.val)}（-${dnRoom}%）」與上方第一壓力「${r1.label} ${fmtP(r1.val)}（+${upRoom}%）」之間。站穩 ${fmtP(r1.val)} 才打開上檔空間；若失守 ${fmtP(s1.val)} 則須提防回測下一道支撐。`;
+        } else if (s1 && !r1) {
+          srVerdict = `目前收盤 ${fmtP(curC)} 已突破近期主要壓力區、上方海闊天空，實戰防守優先盯緊最近支撐「${s1.label} ${fmtP(s1.val)}（${fmtDist(s1.val, curC)}）」。`;
+        } else if (r1 && !s1) {
+          srVerdict = `目前收盤 ${fmtP(curC)} 處於近期相對低檔、下方支撐稀疏，反彈第一關壓力先看「${r1.label} ${fmtP(r1.val)}（${fmtDist(r1.val, curC)}）」，未站回前忌貿然重壓。`;
+        } else {
+          srVerdict = '載入 K 線後將自動彙整五法最貼近現價的支撐與壓力區間。';
+        }
+
+        srSumEl.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold text-emerald-200 text-xs">🎯 支撐與壓力五法總結（${escapeHtml(tfLabel)}現價：${fmtP(curC)}）</div>
+            <span class="text-[10px] text-slate-400">多法重疊價位自動標記「🔥共振」</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] tabular-nums">
+            <div class="rounded-lg bg-rose-950/30 border border-rose-800/50 p-2 space-y-1">
+              <div class="font-bold text-rose-300">🧱 上方最近關鍵壓力（由近到遠）</div>
+              ${topRes.length ? topRes.map((x, i) => `<div class="text-slate-200">${i + 1}. <strong class="text-rose-200">${fmtP(x.val)}</strong> <span class="text-slate-400">(${fmtDist(x.val, curC)})</span> — ${escapeHtml(x.label)}${x.confluence ? ' <span class="rounded bg-amber-500/20 px-1 text-[9px] text-amber-300 font-bold">🔥共振</span>' : ''}</div>`).join('') : '<div class="text-emerald-300">上方無明顯近端壓力（強勢創高區）</div>'}
+            </div>
+            <div class="rounded-lg bg-emerald-950/30 border border-emerald-800/50 p-2 space-y-1">
+              <div class="font-bold text-emerald-300">🛡️ 下方最近關鍵支撐（由近到遠）</div>
+              ${topSup.length ? topSup.map((x, i) => `<div class="text-slate-200">${i + 1}. <strong class="text-emerald-200">${fmtP(x.val)}</strong> <span class="text-slate-400">(${fmtDist(x.val, curC)})</span> — ${escapeHtml(x.label)}${x.confluence ? ' <span class="rounded bg-amber-500/20 px-1 text-[9px] text-amber-300 font-bold">🔥共振</span>' : ''}</div>`).join('') : '<div class="text-rose-300">下方無明顯近端支撐（破底探底區）</div>'}
+            </div>
+          </div>
+          <div class="text-slate-200 leading-relaxed tabular-nums">
+            <span class="font-semibold text-amber-300">💡 操作一眼看懂：</span>${escapeHtml(srVerdict)}
+          </div>
+        `;
+      }
     }
 
     async function openChartModal(symbol) {
@@ -3379,54 +4015,155 @@
         return 'neutral';
       };
 
+      // ✂️ 智慧拆解老師講義：自動聚焦「本標的段落與關鍵價」，其他市場收合不變論文牆
+      const extractTickerFocusedLecture = (sym, itemObj, info) => {
+        if (!info) return null;
+        const kwMap = {
+          '^TNX': ['美債10Y', '10Y', '10年', '美債'],
+          '2YY=F': ['美債2Y', '2Y', '2年', '美債'],
+          'DX-Y.NYB': ['美元指數', '美元'],
+          '^TWII': ['台股', '加權'],
+          '^SOX': ['費半', '美股'],
+          '^IXIC': ['Nasdaq', '那斯達克', '美股'],
+          '^GSPC': ['S&P', '標普', '美股'],
+          '^DJI': ['道瓊', '美股'],
+          'EURUSD=X': ['歐元'],
+          'GBPUSD=X': ['英鎊'],
+          'JPY=X': ['日圓', '日元'],
+          'TWD=X': ['台幣', '美元兌台幣'],
+          'CNY=X': ['人民幣'],
+          'GC=F': ['黃金'],
+          'SI=F': ['白銀'],
+          'HG=F': ['銅'],
+          'BZ=F': ['原油', '布蘭特', '油價']
+        };
+        const nameStr = itemObj ? String(itemObj['名稱'] || '') : '';
+        const kws = (kwMap[sym] || []).concat(nameStr ? [nameStr, nameStr.replace(/期貨|指數|殖利率/g, '')] : []).filter(x => x && x.length >= 2);
+        const matchClause = (c) => kws.some(k => c.toLowerCase().includes(k.toLowerCase()));
+
+        const splitClauses = (txt) => String(txt || '')
+          .split(/[；;\n|｜]/)
+          .map(s => s.trim())
+          .filter(Boolean);
+
+        const waveClauses = [
+          ...splitClauses(info.M),
+          ...splitClauses(info.W),
+          ...splitClauses(info.D)
+        ];
+        const noteClauses = splitClauses(info.note);
+
+        const matchedWaves = waveClauses.filter(matchClause);
+        const otherWaves = waveClauses.filter(c => !matchClause(c));
+
+        const matchedNotes = noteClauses.filter(matchClause);
+        const otherNotes = noteClauses.filter(c => !matchClause(c));
+
+        // 把關鍵價條目拆成小膠囊（例如「高點5.368%、頸線4.802%、年線4.65%」）
+        const levelPills = [];
+        matchedNotes.forEach(c => {
+          const clean = c.replace(/^[^：:]+[：:]/, '').trim();
+          clean.split(/[、,，]/).map(x => x.trim()).filter(Boolean).forEach(p => {
+            if (p.length <= 36) levelPills.push(p);
+          });
+        });
+
+        return {
+          focusedWaveText: matchedWaves.length ? matchedWaves.join('；') : (waveClauses[0] || ''),
+          focusedWaves: matchedWaves.length ? matchedWaves : waveClauses.slice(0, 1),
+          levelPills: levelPills.slice(0, 8),
+          matchedNotes,
+          otherWaves,
+          otherNotes,
+          hasSpecificMatch: matchedWaves.length > 0 || matchedNotes.length > 0
+        };
+      };
+
       const curAuto = tf === 'M' ? wM : (tf === 'W' ? wW : wD);
-      const tCurText = tInfo ? (tInfo[tf] || tInfo.M || tInfo.W || tInfo.D || '') : '';
+      const focused = extractTickerFocusedLecture(symbol, curItem, tInfo);
+      const tCurText = focused && focused.focusedWaveText ? focused.focusedWaveText : (tInfo ? (tInfo[tf] || tInfo.M || tInfo.W || tInfo.D || '') : '');
       const tStance = inferStanceFromText(tCurText);
 
       let integratedHtml = '';
       if (!tInfo || !tCurText) {
         integratedHtml = `
-          <div class="text-slate-300">尚未收到「課後更新箱」的講義波浪紀錄，目前先以系統雙層波浪為基準：</div>
-          <div class="text-amber-200 font-semibold">• 系統現行結論（${tfLabel}）：${escapeHtml(curAuto.stage)}</div>
-          <div class="text-slate-400">• 結構失效紅線：${escapeHtml(curAuto.invalidation)}</div>
-          <div class="text-sky-300 text-[10px]">💡 只要在「課後更新箱」貼上最新講義送出，這裡就會自動同步老師定位並完成整合，不必手動修改。</div>
+          <div class="text-slate-300">尚未收到「課後更新箱」的講義波浪紀錄，目前先以系統結構為基準：</div>
+          <div class="rounded-lg bg-slate-900/80 border border-slate-800 p-2 space-y-1">
+            <div class="text-amber-200 font-semibold">• 盤面現況（${tfLabel}）：${escapeHtml(curAuto.stage)}</div>
+            <div class="text-slate-400">• 結構失效紅線：${escapeHtml(curAuto.invalidation)}</div>
+          </div>
+          <div class="text-sky-300 text-[10px]">💡 只要在「課後更新箱」貼上最新講義送出，這裡就會自動同步並聚焦本標的重點。</div>
         `;
       } else {
         const isAligned = tStance && (tStance === curAuto.stance || (tStance === 'bull' && curAuto.stance === 'caution'));
         const badge = isAligned
-          ? '<span class="inline-block rounded bg-emerald-500/20 border border-emerald-400/40 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">🟢 系統 × 講義方向一致（高勝率共振）</span>'
-          : '<span class="inline-block rounded bg-amber-500/20 border border-amber-400/40 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">🟡 系統與講義有差異（以老師講義大格局優先）</span>';
-        const guidance = isAligned
-          ? '雙層波浪量化結構與老師講義定調方向吻合，可依「' + curAuto.invalidation + '」作為防守紅線，並搭配下方支撐壓力五法執行加減碼。'
-          : '老師講義定調「' + tCurText + '」，而目前 ' + tfLabel + ' 價格呈現「' + curAuto.stage + '」。實戰上以老師講義大週期架構為優先，並緊盯系統紅線（' + curAuto.invalidation + '）驗證是否轉折。';
+          ? '<span class="inline-block rounded bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 text-[10px] font-bold text-emerald-300">🟢 系統 × 講義方向一致（高勝率共振）</span>'
+          : '<span class="inline-block rounded bg-amber-500/20 border border-amber-400/40 px-2 py-0.5 text-[10px] font-bold text-amber-200">🟡 系統與講義有差異（以老師大格局優先）</span>';
+        const actionAdvice = isAligned
+          ? '量化盤面與老師定調吻合，守好紅線（' + curAuto.invalidation + '），並依下方支撐壓力總結執行加減碼。'
+          : '短線盤面與大格局暫時分歧，實戰以老師大週期定調為優先，緊盯紅線（' + curAuto.invalidation + '）驗證是否轉折。';
+
         integratedHtml = `
           <div>${badge}</div>
-          <div class="text-slate-200 leading-relaxed">${escapeHtml(guidance)}</div>
-          ${tInfo.note ? '<div class="text-indigo-200">📌 講義關鍵價／標註：' + escapeHtml(tInfo.note) + '</div>' : ''}
+          <div class="space-y-1.5 pt-0.5">
+            <div class="rounded-lg bg-slate-950/70 border border-slate-800/90 px-2.5 py-1.5">
+              <span class="text-[10px] font-bold text-indigo-300">📌 老師定調：</span>
+              <span class="text-slate-200">${escapeHtml(tCurText)}</span>
+            </div>
+            <div class="rounded-lg bg-slate-950/70 border border-slate-800/90 px-2.5 py-1.5">
+              <span class="text-[10px] font-bold text-sky-300">📊 目前盤面（${tfLabel}）：</span>
+              <span class="text-slate-200">${escapeHtml(curAuto.stage)}</span>
+            </div>
+            <div class="rounded-lg bg-indigo-950/50 border border-indigo-700/50 px-2.5 py-1.5">
+              <span class="text-[10px] font-bold text-amber-300">🎯 實戰建議：</span>
+              <span class="text-amber-100">${escapeHtml(actionAdvice)}</span>
+            </div>
+          </div>
         `;
       }
 
+      const otherSummaryCount = focused ? (focused.otherWaves.length + focused.otherNotes.length) : 0;
       compEl.innerHTML = `
-        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-2.5 space-y-1.5">
+        <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-2">
           <div class="flex items-center justify-between gap-1">
-            <span class="text-[11px] font-bold text-indigo-300">👨‍🏫 老師講義定位（自動同步）</span>
-            <span class="text-[10px] text-slate-400">${tInfo && tInfo.date ? escapeHtml(tInfo.date) : '待輸入講義'}</span>
+            <span class="text-[11px] font-bold text-indigo-300">👨‍🏫 老師講義定位（本標的精選）</span>
+            <span class="text-[10px] text-slate-400 tabular-nums">${tInfo && tInfo.date ? escapeHtml(tInfo.date) : '待輸入講義'}</span>
           </div>
-          ${tInfo ? `
-            <div class="space-y-1 text-[11px] text-slate-200 leading-relaxed">
-              <div class="text-[10px] text-emerald-300">來源：${escapeHtml(tInfo.matchType)}</div>
-              ${tInfo.M ? '<div><span class="text-slate-400">大格局／月線：</span>' + escapeHtml(tInfo.M) + '</div>' : ''}
-              ${tInfo.W ? '<div><span class="text-slate-400">週線：</span>' + escapeHtml(tInfo.W) + '</div>' : ''}
-              ${tInfo.D ? '<div><span class="text-slate-400">日線：</span>' + escapeHtml(tInfo.D) + '</div>' : ''}
-              ${tInfo.note ? '<div class="text-[10px] text-amber-200 pt-1 border-t border-slate-800">' + escapeHtml(tInfo.note) + '</div>' : ''}
+          ${tInfo && focused ? `
+            <div class="space-y-2 text-[11px] text-slate-200 leading-relaxed">
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                <span class="rounded bg-emerald-950/80 border border-emerald-700/50 px-1.5 py-0.5 text-emerald-300">來源：${escapeHtml(tInfo.matchType)}</span>
+                ${focused.hasSpecificMatch ? '<span class="rounded bg-indigo-950/80 border border-indigo-700/50 px-1.5 py-0.5 text-indigo-200">✨ 已自動篩出本標的重點</span>' : '<span class="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">引用最新大盤總綱</span>'}
+              </div>
+              <div class="rounded-lg bg-slate-950/75 border border-slate-800 p-2 space-y-1">
+                <div class="text-[10px] font-bold text-sky-300">🌊 大格局／波浪定位</div>
+                ${focused.focusedWaves.map(w => `<div class="text-slate-100">• ${escapeHtml(w)}</div>`).join('')}
+              </div>
+              ${focused.levelPills.length ? `
+                <div class="space-y-1">
+                  <div class="text-[10px] font-bold text-amber-300">📌 本標的關鍵價位</div>
+                  <div class="flex flex-wrap gap-1.5 tabular-nums">
+                    ${focused.levelPills.map(p => `<span class="rounded-md bg-amber-950/60 border border-amber-600/40 px-2 py-0.5 text-[10px] font-semibold text-amber-200">${escapeHtml(p)}</span>`).join('')}
+                  </div>
+                </div>
+              ` : ''}
+              ${otherSummaryCount > 0 ? `
+                <details class="rounded-lg bg-slate-950/60 border border-slate-800/80 px-2.5 py-1.5">
+                  <summary class="cursor-pointer text-[10px] font-semibold text-slate-400 hover:text-slate-200 select-none">📂 展開完整大盤講義（其餘 ${otherSummaryCount} 條跨市場備註）</summary>
+                  <div class="mt-2 space-y-1 text-[10px] text-slate-400 leading-relaxed border-t border-slate-800/80 pt-1.5">
+                    ${focused.otherWaves.map(x => `<div>• ${escapeHtml(x)}</div>`).join('')}
+                    ${focused.otherNotes.map(x => `<div class="text-slate-400">▸ ${escapeHtml(x)}</div>`).join('')}
+                  </div>
+                </details>
+              ` : ''}
             </div>
           ` : `
             <div class="text-[11px] text-slate-400 leading-relaxed">
-              尚未在「課後更新箱」送出講義。日後只要於課後更新箱貼上講義並送出，系統將自動抽取波浪位階並更新於此，無需手動輸入。
+              尚未在「課後更新箱」送出講義。日後只要於課後更新箱貼上講義並送出，系統將自動抽取波浪位階並聚焦本標的重點。
             </div>
           `}
         </div>
-        <div class="rounded-xl bg-indigo-950/35 border border-indigo-700/50 p-2.5 space-y-1.5 text-[11px]">
+        <div class="rounded-xl bg-indigo-950/35 border border-indigo-700/50 p-3 space-y-2 text-[11px]">
           <div class="font-bold text-sky-300">🎯 系統 × 老師講義整合分析</div>
           ${integratedHtml}
         </div>
@@ -3666,10 +4403,24 @@
       const activeWave = topDownWaves[state.modalTf] || topDownWaves.M;
       renderWaveAndTimePanel(state.modalSymbol, state.modalTf, chartData, activeWave);
 
-      // K 線圖保持純淨（不疊加波浪線與費波南西圖面標記，詳細判讀與變盤窗統一呈現於下方卡片區）
+      // K 線圖預設保持純淨（僅在使用者勾選「圖表標記底／頭 8 步曲」時才顯示成立步驟標記）
       state.modalChartBars = bars;
-
       state.tvCharts.main = mainChart;
+      state.tvCharts.candle = candle;
+      state.tvCharts.stepPriceLines = [];
+      const curItemForOverlay = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === state.modalSymbol);
+      const chk8 = document.getElementById('chkOverlay8Steps');
+      if (chk8) {
+        chk8.checked = !!state.show8StepOnChart;
+        chk8.onchange = () => {
+          state.show8StepOnChart = chk8.checked;
+          apply8StepChartOverlay(curItemForOverlay, state.modalChartBars, state.modalTf);
+          render8StepsChecklist(curItemForOverlay, state.modalChartBars, state.modalTf);
+        };
+      }
+      if (state.show8StepOnChart) {
+        apply8StepChartOverlay(curItemForOverlay, bars, state.modalTf);
+      }
 
       // 2. KD 副圖（以全時間點補齊確保邏輯索引 100% 對齊）
       const kdEl = document.getElementById('tvKdChart');
