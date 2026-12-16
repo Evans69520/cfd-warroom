@@ -536,7 +536,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold text-white">📰 近期歸檔新聞（依老師五大分類自動分組）</h3>
-              <p class="text-[11px] text-slate-400 mt-0.5">每日 08:30／14:30 自動抓取 <a href="https://www.cfd.taipei/news/" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">cfd.taipei/news</a> 最新新聞</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">開啟網頁自動檢查更新 ＋ 每日 08:30／14:30 背景抓取 <a href="https://www.cfd.taipei/news/" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">cfd.taipei/news</a></p>
             </div>
             <div class="flex items-center gap-2">
               <button type="button" id="btnSyncCfdNews" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white shadow transition">
@@ -6602,6 +6602,7 @@
         btn.textContent = '⏳ 抓取中...';
         try {
           const res = await gasPost({ action: 'sync_cfd_news' });
+          try { localStorage.setItem('cfd_last_news_auto_sync_ts', String(Date.now())); } catch (e) {}
           await loadDashboardFromGas(true);
           showToast('✅ 老師官網新聞同步完成（抓取 ' + (res.totalFetched || 0) + ' 則，新增 ' + (res.added || 0) + ' 則）', 'success');
         } catch (err) {
@@ -6862,10 +6863,35 @@
         });
       }
 
+      async function autoSyncCfdNewsIfNeeded() {
+        if (!state.gasUrl) return;
+        const TWO_HOURS = 2 * 60 * 60 * 1000;
+        let lastSync = 0;
+        try { lastSync = parseInt(localStorage.getItem('cfd_last_news_auto_sync_ts') || '0', 10) || 0; } catch (e) {}
+        const hasTeacherNews = ((state.data && state.data.dailyNews) || []).some(n => String(n['新聞標題與摘要'] || '').includes('[啟富達官網]'));
+        if (hasTeacherNews && (Date.now() - lastSync < TWO_HOURS)) return;
+
+        const syncBtn = document.getElementById('btnSyncCfdNews');
+        if (syncBtn) { syncBtn.disabled = true; syncBtn.textContent = '⏳ 自動同步中...'; }
+        try {
+          const res = await gasPost({ action: 'sync_cfd_news' });
+          try { localStorage.setItem('cfd_last_news_auto_sync_ts', String(Date.now())); } catch (e) {}
+          if (res && Number(res.added || 0) > 0) {
+            await loadDashboardFromGas(true);
+            showToast('📰 已自動更新 ' + res.added + ' 則啟富達官網最新新聞', 'success');
+          }
+        } catch (e) {
+          // 靜默失敗，不干擾主畫面
+        } finally {
+          if (syncBtn) { syncBtn.disabled = false; syncBtn.textContent = '🔄 抓取老師官網新聞'; }
+        }
+      }
+
       if (state.gasUrl) {
         const lbl = document.getElementById('btnRefreshMarketLabel');
         if (lbl) lbl.textContent = '同步中...';
         await loadDashboardFromGas(true);
+        autoSyncCfdNewsIfNeeded();
         if (isMarketDataStale() && !state.autoRefreshInFlight) {
           state.autoRefreshInFlight = true;
           const btn = document.getElementById('btnRefreshMarket');
