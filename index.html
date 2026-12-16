@@ -546,15 +546,40 @@
           </details>
 
           <button type="submit" id="btnSubmitNews" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-500 py-2.5 text-sm font-bold text-white shadow-lg shadow-amber-600/20 transition">
-            <i data-lucide="plus-circle" class="h-4 w-4"></i>寫入 04_Daily_News
+            <i data-lucide="plus-circle" class="h-4 w-4"></i>寫入 04_Daily_News（單筆建議新聞）
           </button>
+
+          <!-- 📥 自己建議的新聞批次匯入 -->
+          <details class="rounded-xl bg-cyan-950/30 border border-cyan-500/35 p-3.5 space-y-2.5">
+            <summary class="cursor-pointer select-none font-bold text-cyan-200 flex items-center justify-between gap-2">
+              <span>📥 自己建議的新聞批次匯入（支援多則貼上）</span>
+              <span class="text-[10px] font-normal text-cyan-300/80">點此展開</span>
+            </summary>
+            <div class="pt-2 space-y-2">
+              <p class="text-[11px] text-slate-400 leading-relaxed">
+                每行貼一則（支援 <code class="text-cyan-300">標題</code> 或 <code class="text-cyan-300">標題 | 網址</code>），系統會自動依老師五大分類歸檔；若已連線 GAS 會同步寫入 04_Daily_News。
+              </p>
+              <textarea id="batchCustomNewsInput" rows="3" placeholder="例：聯準會官員放鷹，美債10Y殖利率升破4.9% | https://...&#10;台積電法說會資本支出優於預期 | https://..." class="w-full rounded-lg bg-slate-950/90 border border-slate-700 p-2.5 text-slate-100 placeholder-slate-500 focus:border-cyan-400 focus:outline-none"></textarea>
+              <button type="button" id="btnBatchImportNews" class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 py-2 text-xs font-bold text-white transition">
+                <i data-lucide="upload" class="h-3.5 w-3.5"></i>一鍵匯入建議新聞
+              </button>
+            </div>
+          </details>
         </form>
 
         <!-- 右側新聞紀錄清單（直接依六大 WMA 傳導鏈自動分組） -->
         <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-white">📰 近期歸檔新聞（依老師五大分類自動分組）</h3>
-            <span id="newsTotalBadge" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] text-slate-300">0 則</span>
+            <div>
+              <h3 class="text-sm font-bold text-white">📰 近期歸檔新聞（依老師五大分類自動分組）</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">每日 08:30／14:30 自動抓取 <a href="https://www.cfd.taipei/news/" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">cfd.taipei/news</a> 最新新聞</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btnSyncCfdNews" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white shadow transition">
+                🔄 抓取老師官網新聞
+              </button>
+              <span id="newsTotalBadge" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] text-slate-300">0 則</span>
+            </div>
           </div>
           <div id="newsCatPills" class="flex flex-wrap gap-1.5 text-[11px]"></div>
           <div id="newsListContainer" class="space-y-4 max-h-[560px] overflow-y-auto pr-1 text-xs"></div>
@@ -5621,11 +5646,42 @@
       }
     }
 
+    const LOCAL_CUSTOM_NEWS_KEY = 'cfd_local_custom_news_v1';
+
+    function loadLocalCustomNews() {
+      try {
+        const raw = localStorage.getItem(LOCAL_CUSTOM_NEWS_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) { return []; }
+    }
+
+    function saveLocalCustomNews(arr) {
+      try { localStorage.setItem(LOCAL_CUSTOM_NEWS_KEY, JSON.stringify(arr || [])); } catch (e) {}
+    }
+
+    function autoDetectNewsWmaCat(text) {
+      const s = String(text || '');
+      if (/(利率|通膨|經濟|殖利率|美債|Fed|聯準會|央行|CPI|PCE|GDP|非農|PMI)/i.test(s)) return '1. 殖利率和美元';
+      if (/(匯率|美元|美金|台幣|日圓|歐元|人民幣|黃金|比特幣)/i.test(s)) return '2. 匯市';
+      if (/(股市|美股|台股|那斯達克|費半|S&P|英偉達|輝達|台積電|AI|財報)/i.test(s)) return '3. 股市';
+      if (/(油價|原油|布蘭特|能源|天然氣|大宗|銅|白銀|貴金屬)/i.test(s)) return '4. 大宗商品';
+      return '5. 其他（關注標的）';
+    }
+
+    function getMergedDailyNews() {
+      const remote = Array.isArray(state.data.dailyNews) ? state.data.dailyNews : [];
+      const local = loadLocalCustomNews();
+      if (local.length === 0) return remote;
+      const seen = new Set(remote.map(n => String(n['新聞標題與摘要'] || '').trim()));
+      const extra = local.filter(n => !seen.has(String(n['新聞標題與摘要'] || '').trim()));
+      return extra.concat(remote);
+    }
+
     function renderNewsList() {
       const NEWS_CATS = TEACHER_CATS.map(c => c.key);
       const CAT_ICONS = {};
       TEACHER_CATS.forEach(c => { CAT_ICONS[c.key] = c.icon; });
-      const allNews = state.data.dailyNews || [];
+      const allNews = getMergedDailyNews();
       document.getElementById('newsTotalBadge').textContent = allNews.length + ' 則';
 
       // 統計各分類筆數並繪製一鍵切換標籤列
@@ -5653,14 +5709,18 @@
         return;
       }
 
-      const renderCard = (n) => `
+      const renderCard = (n, idx) => `
         <div class="rounded-xl bg-slate-900/85 border border-slate-800 p-3 space-y-1.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="font-mono text-slate-400">${escapeHtml(n['日期'])}</span>
               ${n['事件時間窗'] && n['事件時間窗'] !== '無' ? '<span class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-300">' + escapeHtml(n['事件時間窗']) + '</span>' : ''}
+              ${n._local ? '<span class="rounded bg-cyan-500/20 border border-cyan-500/35 px-1.5 py-0.5 text-[10px] text-cyan-200">本機建議</span>' : ''}
             </div>
-            <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${getLightClass(n['降息門檻判定'])}">${escapeHtml(n['降息門檻判定'] || '未評分')}</span>
+            <div class="flex items-center gap-1.5">
+              <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${getLightClass(n['降息門檻判定'])}">${escapeHtml(n['降息門檻判定'] || '未評分')}</span>
+              <button type="button" data-news-idx="${idx}" class="delete-news-btn rounded bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 px-1.5 py-0.5 text-[10px] font-semibold text-rose-300 transition" title="刪除此則新聞">🗑 刪除</button>
+            </div>
           </div>
           <div class="text-slate-200 leading-relaxed">${escapeHtml(n['新聞標題與摘要'])}</div>
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
@@ -5673,11 +5733,12 @@
       if (state.activeNewsCategory === 'ALL') {
         // 依六大類直接分組顯示（含其他未預期分類）
         const groups = [];
+        const indexed = allNews.map((n, i) => ({ n, i }));
         NEWS_CATS.forEach(cat => {
-          const list = allNews.filter(n => mapNewsToTeacherCat(n['WMA 傳導分類']) === cat);
+          const list = indexed.filter(x => mapNewsToTeacherCat(x.n['WMA 傳導分類']) === cat);
           if (list.length > 0) groups.push({ cat, list });
         });
-        const others = allNews.filter(n => !NEWS_CATS.includes(mapNewsToTeacherCat(n['WMA 傳導分類'])));
+        const others = indexed.filter(x => !NEWS_CATS.includes(mapNewsToTeacherCat(x.n['WMA 傳導分類'])));
         if (others.length > 0) groups.push({ cat: '其他分類', list: others });
 
         wrap.innerHTML = groups.map(g => `
@@ -5686,15 +5747,15 @@
               <span class="font-bold text-amber-300">${CAT_ICONS[g.cat] || '📌'} ${escapeHtml(g.cat)}</span>
               <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200">${g.list.length} 則</span>
             </div>
-            <div class="space-y-2">${g.list.map(renderCard).join('')}</div>
+            <div class="space-y-2">${g.list.map(x => renderCard(x.n, x.i)).join('')}</div>
           </div>
         `).join('');
       } else {
-        const filtered = allNews.filter(n => mapNewsToTeacherCat(n['WMA 傳導分類']) === state.activeNewsCategory);
+        const filtered = allNews.map((n, i) => ({ n, i })).filter(x => mapNewsToTeacherCat(x.n['WMA 傳導分類']) === state.activeNewsCategory);
         if (filtered.length === 0) {
           wrap.innerHTML = '<div class="rounded-xl bg-slate-900/60 border border-slate-800 p-6 text-center text-slate-500">【' + escapeHtml(state.activeNewsCategory) + '】目前尚無歸檔新聞</div>';
         } else {
-          wrap.innerHTML = '<div class="space-y-2">' + filtered.map(renderCard).join('') + '</div>';
+          wrap.innerHTML = '<div class="space-y-2">' + filtered.map(x => renderCard(x.n, x.i)).join('') + '</div>';
         }
       }
     }
@@ -6479,18 +6540,159 @@
         const btn = document.getElementById('btnSubmitNews');
         btn.disabled = true;
         try {
-          await gasPost(payload);
-          showToast('✅ 已成功寫入 04_Daily_News！', 'success');
+          if (state.gasUrl) {
+            await gasPost(payload);
+            showToast('✅ 已成功寫入 04_Daily_News！', 'success');
+            await loadDashboardFromGas(true);
+          } else {
+            const localArr = loadLocalCustomNews();
+            localArr.unshift({
+              '日期': payload.date,
+              '新聞標題與摘要': '[建議新聞] ' + payload.summary,
+              'WMA 傳導分類': payload.wmaCategory,
+              'FOMC-經濟': payload.fomcEconomy,
+              'FOMC-就業': payload.fomcJobs,
+              'FOMC-物價': payload.fomcInflation,
+              'FOMC-金融條件': payload.fomcFinancial,
+              '降息門檻判定': '尚未達標',
+              '事件時間窗': payload.eventWindow,
+              '來源連結 / 備註': payload.sourceUrl,
+              _local: true
+            });
+            saveLocalCustomNews(localArr);
+            renderNewsList();
+            showToast('✅ 已儲存至本機建議新聞（設定 GAS 網址後可同步試算表）', 'success');
+          }
           document.getElementById('newsFilterForm').reset();
           document.getElementById('aiNewsPaste').value = '';
           document.getElementById('newsDate').value = new Date().toISOString().slice(0, 10);
           document.getElementById('newsAdvancedDetails').open = false;
           updateFomcLivePreview();
-          await loadDashboardFromGas(true);
         } catch (err) {
           showToast('寫入失敗：' + err.message, 'error');
         } finally {
           btn.disabled = false;
+        }
+      });
+
+      // 批次匯入自己建議的新聞
+      document.getElementById('btnBatchImportNews').addEventListener('click', async () => {
+        const raw = document.getElementById('batchCustomNewsInput').value.trim();
+        if (!raw) { showToast('請先貼上要匯入的新聞內容', 'error'); return; }
+        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const today = new Date().toISOString().slice(0, 10);
+        const btn = document.getElementById('btnBatchImportNews');
+        btn.disabled = true;
+        let okCount = 0;
+        try {
+          const localArr = loadLocalCustomNews();
+          for (const line of lines) {
+            const parts = line.split('|').map(x => x.trim());
+            let title = parts[0] || '';
+            let url = '';
+            if (parts.length >= 2 && /^https?:\/\//.test(parts[parts.length - 1])) {
+              url = parts[parts.length - 1];
+              title = parts.slice(0, parts.length - 1).join('｜');
+            }
+            if (!title) continue;
+            const cat = autoDetectNewsWmaCat(title);
+            const sum = title.startsWith('[建議新聞]') ? title : '[建議新聞] ' + title;
+            if (state.gasUrl) {
+              await gasPost({
+                action: 'add_news',
+                date: today,
+                summary: sum,
+                wmaCategory: cat,
+                fomcEconomy: '-', fomcJobs: '-', fomcInflation: '-', fomcFinancial: '-',
+                eventWindow: '無',
+                sourceUrl: url
+              });
+            } else {
+              localArr.unshift({
+                '日期': today,
+                '新聞標題與摘要': sum,
+                'WMA 傳導分類': cat,
+                'FOMC-經濟': '-', 'FOMC-就業': '-', 'FOMC-物價': '-', 'FOMC-金融條件': '-',
+                '降息門檻判定': '尚未達標',
+                '事件時間窗': '無',
+                '來源連結 / 備註': url,
+                _local: true
+              });
+            }
+            okCount++;
+          }
+          if (!state.gasUrl) {
+            saveLocalCustomNews(localArr);
+            renderNewsList();
+          } else {
+            await loadDashboardFromGas(true);
+          }
+          document.getElementById('batchCustomNewsInput').value = '';
+          showToast('✅ 已匯入 ' + okCount + ' 則建議新聞！', 'success');
+        } catch (err) {
+          showToast('匯入失敗：' + err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // 立即抓取老師官網 (cfd.taipei/news) 最新新聞
+      document.getElementById('btnSyncCfdNews').addEventListener('click', async () => {
+        if (!state.gasUrl) {
+          showToast('請先點擊右上角「⚙️ 設定」填入 GAS 網址，即可一鍵同步老師官網新聞', 'error');
+          return;
+        }
+        const btn = document.getElementById('btnSyncCfdNews');
+        btn.disabled = true;
+        btn.textContent = '⏳ 抓取中...';
+        try {
+          const res = await gasPost({ action: 'sync_cfd_news' });
+          await loadDashboardFromGas(true);
+          showToast('✅ 老師官網新聞同步完成（抓取 ' + (res.totalFetched || 0) + ' 則，新增 ' + (res.added || 0) + ' 則）', 'success');
+        } catch (err) {
+          showToast('抓取失敗：' + err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🔄 抓取老師官網新聞';
+        }
+      });
+
+      // 刪除單則新聞（支援 GAS 與本機建議新聞）
+      document.getElementById('newsListContainer').addEventListener('click', async e => {
+        const delBtn = e.target.closest('.delete-news-btn');
+        if (!delBtn) return;
+        const idx = parseInt(delBtn.dataset.newsIdx, 10);
+        const allNews = getMergedDailyNews();
+        const target = allNews[idx];
+        if (!target) return;
+
+        delBtn.disabled = true;
+        delBtn.textContent = '⏳...';
+        try {
+          if (target._local) {
+            const localArr = loadLocalCustomNews().filter(x => x['新聞標題與摘要'] !== target['新聞標題與摘要'] || x['日期'] !== target['日期']);
+            saveLocalCustomNews(localArr);
+            renderNewsList();
+            showToast('🗑️ 已刪除該則本機建議新聞', 'success');
+          } else if (state.gasUrl) {
+            await gasPost({
+              action: 'delete_news',
+              date: target['日期'] || '',
+              summary: target['新聞標題與摘要'] || '',
+              sourceUrl: target['來源連結 / 備註'] || ''
+            });
+            state.data.dailyNews = (state.data.dailyNews || []).filter(x => x !== target);
+            renderNewsList();
+            showToast('🗑️ 已從 04_Daily_News 刪除該則新聞', 'success');
+          } else {
+            state.data.dailyNews = (state.data.dailyNews || []).filter(x => x !== target);
+            renderNewsList();
+            showToast('🗑️ 已從目前檢視移除該則新聞', 'success');
+          }
+        } catch (err) {
+          showToast('刪除失敗：' + err.message, 'error');
+          delBtn.disabled = false;
+          delBtn.textContent = '🗑 刪除';
         }
       });
 
