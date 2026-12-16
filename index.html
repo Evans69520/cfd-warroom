@@ -682,10 +682,19 @@
                 <span id="legend850" class="hidden inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-400"></span>850 EMA (3.5年週期)</span>
                 <label class="inline-flex items-center gap-1 rounded-md bg-slate-900 border border-slate-700/80 px-2 py-0.5 text-[10px] text-amber-200 cursor-pointer hover:border-amber-400/60 transition select-none">
                   <input id="chkOverlay8Steps" type="checkbox" class="h-3 w-3 accent-amber-400 rounded cursor-pointer">
-                  <span>📍 圖表標記底／頭 8 步曲</span>
+                  <span>📍 底／頭 8 步曲</span>
+                </label>
+                <label class="inline-flex items-center gap-1 rounded-md bg-slate-900 border border-fuchsia-500/40 px-2 py-0.5 text-[10px] text-fuchsia-200 cursor-pointer hover:border-fuchsia-400 transition select-none">
+                  <input id="chkOverlayPattern" type="checkbox" class="h-3 w-3 accent-fuchsia-400 rounded cursor-pointer">
+                  <span>📐 區間型態＆演變推演</span>
+                </label>
+                <label class="inline-flex items-center gap-1 rounded-md bg-slate-900 border border-cyan-500/40 px-2 py-0.5 text-[10px] text-cyan-200 cursor-pointer hover:border-cyan-400 transition select-none">
+                  <input id="chkOverlaySwings" type="checkbox" class="h-3 w-3 accent-cyan-400 rounded cursor-pointer">
+                  <span>🌊 各小波段數值</span>
                 </label>
               </div>
             </div>
+            <div id="chartPatternLegend" class="hidden mb-1.5 rounded-lg bg-fuchsia-950/35 border border-fuchsia-500/35 px-2.5 py-1 text-[10px] text-fuchsia-100 flex flex-wrap items-center justify-between gap-2 tabular-nums"></div>
             <div id="tvMainChart" class="relative h-64 sm:h-72 w-full"></div>
           </div>
 
@@ -2908,11 +2917,72 @@
       }
     }
 
-    function apply8StepChartOverlay(item, bars, tf) {
-      const candle = state.tvCharts && state.tvCharts.candle;
-      if (!candle) return;
+    function calcChartSwingPivots(bars, tf) {
+      if (!Array.isArray(bars) || bars.length < 8) return [];
+      const pct = tf === 'M' ? 0.065 : (tf === 'W' ? 0.042 : 0.028);
+      const pivots = [];
+      let trend = 0; // 1 = up, -1 = down
+      let extIdx = 0;
+      let extHigh = Number(bars[0].h), extLow = Number(bars[0].l);
+      let hiIdx = 0, loIdx = 0;
 
-      // 清除舊的價格線與標記
+      for (let i = 1; i < bars.length; i++) {
+        const h = Number(bars[i].h), l = Number(bars[i].l);
+        if (trend === 0) {
+          if (h > extHigh) { extHigh = h; hiIdx = i; }
+          if (l < extLow) { extLow = l; loIdx = i; }
+          if (extLow > 0 && (h - extLow) / extLow >= pct && i > loIdx) {
+            pivots.push({ idx: loIdx, date: bars[loIdx].t, price: extLow, type: 'L' });
+            trend = 1;
+            extHigh = h;
+            extIdx = i;
+          } else if (extHigh > 0 && (extHigh - l) / extHigh >= pct && i > hiIdx) {
+            pivots.push({ idx: hiIdx, date: bars[hiIdx].t, price: extHigh, type: 'H' });
+            trend = -1;
+            extLow = l;
+            extIdx = i;
+          }
+        } else if (trend === 1) {
+          if (h >= extHigh) {
+            extHigh = h;
+            extIdx = i;
+          } else if (extHigh > 0 && (extHigh - l) / extHigh >= pct) {
+            pivots.push({ idx: extIdx, date: bars[extIdx].t, price: extHigh, type: 'H' });
+            trend = -1;
+            extLow = l;
+            extIdx = i;
+          }
+        } else {
+          if (l <= extLow) {
+            extLow = l;
+            extIdx = i;
+          } else if (extLow > 0 && (h - extLow) / extLow >= pct) {
+            pivots.push({ idx: extIdx, date: bars[extIdx].t, price: extLow, type: 'L' });
+            trend = 1;
+            extHigh = h;
+            extIdx = i;
+          }
+        }
+      }
+      if (trend === 1) {
+        pivots.push({ idx: extIdx, date: bars[extIdx].t, price: extHigh, type: 'H' });
+      } else if (trend === -1) {
+        pivots.push({ idx: extIdx, date: bars[extIdx].t, price: extLow, type: 'L' });
+      }
+      // 計算每個小波段漲跌幅
+      for (let i = 1; i < pivots.length; i++) {
+        const prevP = pivots[i - 1].price;
+        pivots[i].chgPct = prevP > 0 ? ((pivots[i].price - prevP) / prevP) * 100 : 0;
+      }
+      return pivots;
+    }
+
+    function refreshChartOverlays(item, bars, tf) {
+      const mainChart = state.tvCharts && state.tvCharts.main;
+      const candle = state.tvCharts && state.tvCharts.candle;
+      if (!mainChart || !candle) return;
+
+      // 1. 清除舊 PriceLines 與 Overlay LineSeries
       if (Array.isArray(state.tvCharts.stepPriceLines)) {
         state.tvCharts.stepPriceLines.forEach(pl => {
           try { candle.removePriceLine(pl); } catch (e) {}
@@ -2920,89 +2990,178 @@
       }
       state.tvCharts.stepPriceLines = [];
 
-      if (!state.show8StepOnChart || !Array.isArray(bars) || bars.length < 5 || !item) {
+      if (Array.isArray(state.tvCharts.overlaySeries)) {
+        state.tvCharts.overlaySeries.forEach(s => {
+          try { mainChart.removeSeries(s); } catch (e) {}
+        });
+      }
+      state.tvCharts.overlaySeries = [];
+
+      const legendEl = document.getElementById('chartPatternLegend');
+      if (legendEl) { legendEl.classList.add('hidden'); legendEl.innerHTML = ''; }
+
+      if (!Array.isArray(bars) || bars.length < 5) {
         try { candle.setMarkers([]); } catch (e) {}
         return;
       }
 
-      const botHits = parseTriggeredStepNums(item['底部 8 步曲']);
-      const topHits = parseTriggeredStepNums(item['頭部 8 步曲']);
-      const markers = [];
+      const fmtP = (v) => (Math.abs(v) >= 1000 ? v.toFixed(1) : v.toFixed(2));
+      const allMarkers = [];
       const lastIdx = bars.length - 1;
       const lastBar = bars[lastIdx];
 
-      // 找最近交叉 20MA / 60MA 的 K 棒來標記 ② 與 ⑤/⑧
-      const findRecentCrossIdx = (maKey, above) => {
-        for (let i = lastIdx; i >= Math.max(1, lastIdx - 45); i--) {
-          const cur = bars[i], prev = bars[i - 1];
-          if (cur[maKey] == null || prev[maKey] == null) continue;
-          if (above && cur.c > cur[maKey] && prev.c <= prev[maKey]) return i;
-          if (!above && cur.c < cur[maKey] && prev.c >= prev[maKey]) return i;
+      // --- A. 疊加底／頭 8 步曲 ---
+      if (state.show8StepOnChart && item) {
+        const botHits = parseTriggeredStepNums(item['底部 8 步曲']);
+        const topHits = parseTriggeredStepNums(item['頭部 8 步曲']);
+        const findRecentCrossIdx = (maKey, above) => {
+          for (let i = lastIdx; i >= Math.max(1, lastIdx - 45); i--) {
+            const cur = bars[i], prev = bars[i - 1];
+            if (cur[maKey] == null || prev[maKey] == null) continue;
+            if (above && cur.c > cur[maKey] && prev.c <= prev[maKey]) return i;
+            if (!above && cur.c < cur[maKey] && prev.c >= prev[maKey]) return i;
+          }
+          return lastIdx;
+        };
+        const recentSlice = bars.slice(-70);
+        const localPivots = calcLocalSwingPivots(recentSlice, tf === 'M' ? 2 : 3);
+
+        if (botHits.includes('①') && localPivots.lows.length > 0) {
+          const lastL = localPivots.lows[localPivots.lows.length - 1];
+          allMarkers.push({ time: lastL.date, position: 'belowBar', color: '#fb7185', shape: 'arrowUp', text: '底①背離' });
         }
-        return lastIdx;
-      };
+        if (botHits.includes('②')) {
+          const idx = findRecentCrossIdx('ma20', true);
+          allMarkers.push({ time: bars[idx].t, position: 'belowBar', color: '#fb7185', shape: 'arrowUp', text: '底②站20MA' });
+        }
+        if (botHits.includes('⑤')) {
+          const idx = findRecentCrossIdx('ma60', true);
+          allMarkers.push({ time: bars[idx].t, position: 'belowBar', color: '#f43f5e', shape: 'arrowUp', text: '底⑤站季線' });
+        }
+        if (botHits.includes('⑥') && localPivots.highs.length > 0) {
+          const neckH = localPivots.highs[localPivots.highs.length - 1].price;
+          state.tvCharts.stepPriceLines.push(candle.createPriceLine({
+            price: neckH, color: '#fb7185', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '底⑥前高頸線'
+          }));
+        }
 
-      // 找近期擺盪高低點（作為 ① 背離 / ⑥ 頸線參考）
-      const recentSlice = bars.slice(-70);
-      const offset = bars.length - recentSlice.length;
-      const localPivots = calcLocalSwingPivots(recentSlice, tf === 'M' ? 2 : 3);
+        if (topHits.includes('①') && localPivots.highs.length > 0) {
+          const lastH = localPivots.highs[localPivots.highs.length - 1];
+          allMarkers.push({ time: lastH.date, position: 'aboveBar', color: '#34d399', shape: 'arrowDown', text: '頭①背離' });
+        }
+        if (topHits.includes('②')) {
+          const idx = findRecentCrossIdx('ma20', false);
+          allMarkers.push({ time: bars[idx].t, position: 'aboveBar', color: '#34d399', shape: 'arrowDown', text: '頭②破短均' });
+        }
+        if (topHits.includes('⑤') || topHits.includes('⑧')) {
+          const idx = findRecentCrossIdx('ma60', false);
+          allMarkers.push({ time: bars[idx].t, position: 'aboveBar', color: '#10b981', shape: 'arrowDown', text: topHits.includes('⑧') ? '頭⑤⑧破季線下彎' : '頭⑤破季線' });
+        }
+        if (topHits.includes('⑥') && localPivots.lows.length > 0) {
+          const neckL = localPivots.lows[localPivots.lows.length - 1].price;
+          state.tvCharts.stepPriceLines.push(candle.createPriceLine({
+            price: neckL, color: '#34d399', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '頭⑥前低頸線'
+          }));
+        }
 
-      if (botHits.includes('①') && localPivots.lows.length > 0) {
-        const lastL = localPivots.lows[localPivots.lows.length - 1];
-        markers.push({ time: lastL.date, position: 'belowBar', color: '#10b981', shape: 'arrowUp', text: '底①背離' });
-      }
-      if (botHits.includes('②')) {
-        const idx = findRecentCrossIdx('ma20', true);
-        markers.push({ time: bars[idx].t, position: 'belowBar', color: '#34d399', shape: 'arrowUp', text: '底②站20MA' });
-      }
-      if (botHits.includes('⑤')) {
-        const idx = findRecentCrossIdx('ma60', true);
-        markers.push({ time: bars[idx].t, position: 'belowBar', color: '#059669', shape: 'arrowUp', text: '底⑤站季線' });
-      }
-      if (botHits.includes('⑥') && localPivots.highs.length > 0) {
-        const neckH = localPivots.highs[localPivots.highs.length - 1].price;
-        state.tvCharts.stepPriceLines.push(candle.createPriceLine({
-          price: neckH, color: '#10b981', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '底⑥前高頸線'
-        }));
-      }
-
-      if (topHits.includes('①') && localPivots.highs.length > 0) {
-        const lastH = localPivots.highs[localPivots.highs.length - 1];
-        markers.push({ time: lastH.date, position: 'aboveBar', color: '#f43f5e', shape: 'arrowDown', text: '頭①背離' });
-      }
-      if (topHits.includes('②')) {
-        const idx = findRecentCrossIdx('ma20', false);
-        markers.push({ time: bars[idx].t, position: 'aboveBar', color: '#fb7185', shape: 'arrowDown', text: '頭②破短均' });
-      }
-      if (topHits.includes('⑤') || topHits.includes('⑧')) {
-        const idx = findRecentCrossIdx('ma60', false);
-        markers.push({ time: bars[idx].t, position: 'aboveBar', color: '#e11d48', shape: 'arrowDown', text: topHits.includes('⑧') ? '頭⑤⑧破季線下彎' : '頭⑤破季線' });
-      }
-      if (topHits.includes('⑥') && localPivots.lows.length > 0) {
-        const neckL = localPivots.lows[localPivots.lows.length - 1].price;
-        state.tvCharts.stepPriceLines.push(candle.createPriceLine({
-          price: neckL, color: '#f43f5e', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '頭⑥前低頸線'
-        }));
+        if (botHits.length > 0 || topHits.length > 0) {
+          const domBottom = botHits.length >= topHits.length;
+          allMarkers.push({
+            time: lastBar.t,
+            position: domBottom ? 'belowBar' : 'aboveBar',
+            color: domBottom ? '#fb7185' : '#34d399',
+            shape: 'circle',
+            text: (botHits.length ? '底' + botHits.length + '/8(' + botHits.join('') + ')' : '') +
+                  (botHits.length && topHits.length ? ' | ' : '') +
+                  (topHits.length ? '頭' + topHits.length + '/8(' + topHits.join('') + ')' : '')
+          });
+        }
       }
 
-      // 最新一根 K 棒加上總結標籤
-      if (botHits.length > 0 || topHits.length > 0) {
-        const domBottom = botHits.length >= topHits.length;
-        markers.push({
-          time: lastBar.t,
-          position: domBottom ? 'belowBar' : 'aboveBar',
-          color: domBottom ? '#10b981' : '#f43f5e',
-          shape: 'circle',
-          text: (botHits.length ? '底' + botHits.length + '/8(' + botHits.join('') + ')' : '') +
-                (botHits.length && topHits.length ? ' | ' : '') +
-                (topHits.length ? '頭' + topHits.length + '/8(' + topHits.join('') + ')' : '')
-        });
+      // --- B. 疊加「目前區間型態 ＆ 未來演變推演」 ---
+      if (state.showPatternOnChart) {
+        const pat = analyzeChartPatternAndForecast(bars, tf);
+        if (pat && pat.geometry) {
+          const g = pat.geometry;
+          if (Array.isArray(g.upperLine) && g.upperLine.length >= 2) {
+            const uLine = mainChart.addLineSeries({ color: '#fb7185', lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+            uLine.setData(g.upperLine);
+            state.tvCharts.overlaySeries.push(uLine);
+          }
+          if (Array.isArray(g.lowerLine) && g.lowerLine.length >= 2) {
+            const lLine = mainChart.addLineSeries({ color: '#34d399', lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+            lLine.setData(g.lowerLine);
+            state.tvCharts.overlaySeries.push(lLine);
+          }
+          if (g.neckPrice != null && isFinite(g.neckPrice)) {
+            state.tvCharts.stepPriceLines.push(candle.createPriceLine({
+              price: g.neckPrice, color: '#f472b6', lineWidth: 1.5, lineStyle: 0, axisLabelVisible: true, title: '型態頸線 ' + fmtP(g.neckPrice)
+            }));
+          }
+          if (g.bullTarget != null && isFinite(g.bullTarget)) {
+            state.tvCharts.stepPriceLines.push(candle.createPriceLine({
+              price: g.bullTarget, color: '#fb7185', lineWidth: 1.5, lineStyle: 3, axisLabelVisible: true, title: '🔮多方目標 ' + fmtP(g.bullTarget)
+            }));
+          }
+          if (g.bearTarget != null && isFinite(g.bearTarget)) {
+            state.tvCharts.stepPriceLines.push(candle.createPriceLine({
+              price: g.bearTarget, color: '#34d399', lineWidth: 1.5, lineStyle: 3, axisLabelVisible: true, title: '🔮空方目標 ' + fmtP(g.bearTarget)
+            }));
+          }
+          if (Array.isArray(g.keyMarkers)) {
+            g.keyMarkers.forEach(km => allMarkers.push(km));
+          }
+          if (legendEl) {
+            legendEl.classList.remove('hidden');
+            legendEl.innerHTML = `
+              <span>📐 <strong class="text-white">${escapeHtml(pat.patternName)}</strong></span>
+              <span class="flex flex-wrap items-center gap-3">
+                ${g.neckPrice != null ? `<span class="text-pink-300">頸線 ${fmtP(g.neckPrice)}</span>` : ''}
+                ${g.bullTarget != null ? `<span class="text-rose-300">🔴 多方推演目標 ${fmtP(g.bullTarget)}</span>` : ''}
+                ${g.bearTarget != null ? `<span class="text-emerald-300">🟢 空方推演目標 ${fmtP(g.bearTarget)}</span>` : ''}
+              </span>
+            `;
+          }
+        }
+      }
+
+      // --- C. 疊加「各個小波段數值」 ---
+      if (state.showSwingsOnChart) {
+        const swings = calcChartSwingPivots(bars, tf);
+        if (swings.length >= 2) {
+          const swingLine = mainChart.addLineSeries({
+            color: '#22d3ee',
+            lineWidth: 1.5,
+            lineStyle: 0,
+            priceLineVisible: false,
+            lastValueVisible: false
+          });
+          swingLine.setData(swings.map(sv => ({ time: sv.date, value: sv.price })));
+          state.tvCharts.overlaySeries.push(swingLine);
+
+          swings.forEach((sv, idx) => {
+            const pctStr = (idx > 0 && isFinite(sv.chgPct))
+              ? ` (${sv.chgPct >= 0 ? '+' : ''}${sv.chgPct.toFixed(1)}%)`
+              : '';
+            allMarkers.push({
+              time: sv.date,
+              position: sv.type === 'H' ? 'aboveBar' : 'belowBar',
+              color: sv.type === 'H' ? '#fb7185' : '#34d399',
+              shape: sv.type === 'H' ? 'arrowDown' : 'arrowUp',
+              text: `${fmtP(sv.price)}${pctStr}`
+            });
+          });
+        }
       }
 
       // Lightweight Charts 要求 markers 依時間遞增排序
       const barIndexMap = new Map(bars.map((b, i) => [b.t, i]));
-      markers.sort((a, b) => (barIndexMap.get(a.time) ?? 0) - (barIndexMap.get(b.time) ?? 0));
-      try { candle.setMarkers(markers); } catch (e) {}
+      allMarkers.sort((a, b) => (barIndexMap.get(a.time) ?? 0) - (barIndexMap.get(b.time) ?? 0));
+      try { candle.setMarkers(allMarkers); } catch (e) {}
+    }
+
+    function apply8StepChartOverlay(item, bars, tf) {
+      refreshChartOverlays(item, bars, tf);
     }
 
     // 📐 形態學全景辨識引擎（不只楔形：涵蓋頭肩頂底、M頭W底、三大三角、箱型、通道、旗形、楔形、V轉）＋ 未來演變推演
@@ -3058,6 +3217,12 @@
       let desc = '';
       let bullScenario = '';
       let bearScenario = '';
+      let outNeck = null;
+      let bullTarget = null;
+      let bearTarget = null;
+      let upperLine = null;
+      let lowerLine = null;
+      const keyMarkers = [];
 
       // 1. 檢查頭肩頂（3 個波峰，中峰明顯最高，左右肩相近）
       const h3 = pivotsH.slice(-3);
@@ -3073,8 +3238,12 @@
         bias = 'bear';
         confidence = '高';
         desc = `左肩 ${fmtP(h3[0].price)} (${h3[0].date.slice(2)}) → 頭部 ${fmtP(h3[1].price)} (${h3[1].date.slice(2)}) → 右肩 ${fmtP(h3[2].price)} (${h3[2].date.slice(2)})，頸線關鍵價約 ${fmtP(neckPrice)}。`;
-        bullScenario = `若強勢站回右肩 ${fmtP(h3[2].price)} 並突破頭部 ${fmtP(h3[1].price)}，頭肩頂宣告失敗，將演變為「空頭陷阱 → 軋空續攻型態」（目標看 ${fmtP(h3[1].price + hHeight * 0.618)}）。`;
-        bearScenario = `若收盤有效跌破頸線 ${fmtP(neckPrice)}（確認門檻 ${fmtP(neckPrice * 0.97)}），頭肩頂正式完成，將進入「主跌段／反彈逃命右肩結構」，等幅滿足測算約 ${fmtP(Math.max(0, neckPrice - hHeight))}。`;
+        bullTarget = h3[1].price + hHeight * 0.618;
+        bearTarget = Math.max(0, neckPrice - hHeight);
+        outNeck = neckPrice;
+        keyMarkers.push({ time: h3[0].date, position: 'aboveBar', color: '#34d399', shape: 'circle', text: '左肩' }, { time: h3[1].date, position: 'aboveBar', color: '#34d399', shape: 'circle', text: '頭部' }, { time: h3[2].date, position: 'aboveBar', color: '#34d399', shape: 'circle', text: '右肩' });
+        bullScenario = `若強勢站回右肩 ${fmtP(h3[2].price)} 並突破頭部 ${fmtP(h3[1].price)}，頭肩頂宣告失敗，將演變為「空頭陷阱 → 軋空續攻型態」（目標看 ${fmtP(bullTarget)}）。`;
+        bearScenario = `若收盤有效跌破頸線 ${fmtP(neckPrice)}（確認門檻 ${fmtP(neckPrice * 0.97)}），頭肩頂正式完成，將進入「主跌段／反彈逃命右肩結構」，等幅滿足測算約 ${fmtP(bearTarget)}。`;
         matched = true;
       }
 
@@ -3088,8 +3257,12 @@
         bias = 'bull';
         confidence = '高';
         desc = `左肩 ${fmtP(l3[0].price)} (${l3[0].date.slice(2)}) → 底部 ${fmtP(l3[1].price)} (${l3[1].date.slice(2)}) → 右肩 ${fmtP(l3[2].price)} (${l3[2].date.slice(2)})，頸線壓力約 ${fmtP(neckPrice)}。`;
-        bullScenario = `若帶量站上頸線 ${fmtP(neckPrice)}（真突破門檻 ${fmtP(neckPrice * 1.03)}），頭肩底正式完成，將演變為「多頭初升／主升波」，等幅滿足目標約 ${fmtP(neckPrice + hHeight)}。`;
-        bearScenario = `若跌破右肩低點 ${fmtP(l3[2].price)}，築底型態將拉長演變為「箱型橫盤磨底」或二次回測前低 ${fmtP(l3[1].price)}。`;
+        bullTarget = neckPrice + hHeight;
+        bearTarget = l3[1].price;
+        outNeck = neckPrice;
+        keyMarkers.push({ time: l3[0].date, position: 'belowBar', color: '#fb7185', shape: 'circle', text: '左肩' }, { time: l3[1].date, position: 'belowBar', color: '#fb7185', shape: 'circle', text: '底部' }, { time: l3[2].date, position: 'belowBar', color: '#fb7185', shape: 'circle', text: '右肩' });
+        bullScenario = `若帶量站上頸線 ${fmtP(neckPrice)}（真突破門檻 ${fmtP(neckPrice * 1.03)}），頭肩底正式完成，將演變為「多頭初升／主升波」，等幅滿足目標約 ${fmtP(bullTarget)}。`;
+        bearScenario = `若跌破右肩低點 ${fmtP(l3[2].price)}，築底型態將拉長演變為「箱型橫盤磨底」或二次回測前低 ${fmtP(bearTarget)}。`;
         matched = true;
       }
 
@@ -3106,8 +3279,12 @@
           bias = 'bear';
           confidence = '高';
           desc = `兩次挑戰高點 ${fmtP(h2[0].price)} (${h2[0].date.slice(2)}) 與 ${fmtP(h2[1].price)} (${h2[1].date.slice(2)}) 皆遇壓回落，中間頸線防線落在 ${fmtP(neckPrice)}。`;
+          bullTarget = Math.max(h2[0].price, h2[1].price) + hHeight * 0.5;
+          bearTarget = Math.max(0, neckPrice - hHeight);
+          outNeck = neckPrice;
+          keyMarkers.push({ time: h2[0].date, position: 'aboveBar', color: '#34d399', shape: 'circle', text: 'M左峰' }, { time: h2[1].date, position: 'aboveBar', color: '#34d399', shape: 'circle', text: 'M右峰' });
           bullScenario = `若能守穩頸線 ${fmtP(neckPrice)} 並第三次帶量突破雙峰 ${fmtP(Math.max(h2[0].price, h2[1].price))}，將化解 M 頭轉化為「箱型突破／上升旗形續攻」。`;
-          bearScenario = `若失守頸線 ${fmtP(neckPrice)}（3% 確認價 ${fmtP(neckPrice * 0.97)}），M 頭正式成立，後續恐演變為「空頭 C 浪下跌」，等幅測算區間下看 ${fmtP(Math.max(0, neckPrice - hHeight))}。`;
+          bearScenario = `若失守頸線 ${fmtP(neckPrice)}（3% 確認價 ${fmtP(neckPrice * 0.97)}），M 頭正式成立，後續恐演變為「空頭 C 浪下跌」，等幅測算區間下看 ${fmtP(bearTarget)}。`;
           matched = true;
         }
       }
@@ -3122,8 +3299,12 @@
           bias = 'bull';
           confidence = '高';
           desc = `兩次回測低點 ${fmtP(l2[0].price)} (${l2[0].date.slice(2)}) 與 ${fmtP(l2[1].price)} (${l2[1].date.slice(2)}) 獲買盤承接，上方頸線壓力位約 ${fmtP(neckPrice)}。`;
-          bullScenario = `若帶量突破頸線 ${fmtP(neckPrice)}（3% 確認價 ${fmtP(neckPrice * 1.03)}），W 底正式完成，將演變為「回踩頸線不破 → 多頭推進浪」，等幅滿足目標看 ${fmtP(neckPrice + hHeight)}。`;
-          bearScenario = `若反彈受阻於頸線 ${fmtP(neckPrice)} 且再度跌破雙腳低點 ${fmtP(Math.min(l2[0].price, l2[1].price))}，將演變為「三重底測試或空頭破底續跌」。`;
+          bullTarget = neckPrice + hHeight;
+          bearTarget = Math.min(l2[0].price, l2[1].price);
+          outNeck = neckPrice;
+          keyMarkers.push({ time: l2[0].date, position: 'belowBar', color: '#fb7185', shape: 'circle', text: 'W左腳' }, { time: l2[1].date, position: 'belowBar', color: '#fb7185', shape: 'circle', text: 'W右腳' });
+          bullScenario = `若帶量突破頸線 ${fmtP(neckPrice)}（3% 確認價 ${fmtP(neckPrice * 1.03)}），W 底正式完成，將演變為「回踩頸線不破 → 多頭推進浪」，等幅滿足目標看 ${fmtP(bullTarget)}。`;
+          bearScenario = `若反彈受阻於頸線 ${fmtP(neckPrice)} 且再度跌破雙腳低點 ${fmtP(bearTarget)}，將演變為「三重底測試或空頭破底續跌」。`;
           matched = true;
         }
       }
@@ -3205,6 +3386,24 @@
         }
       }
 
+      const buildBoundLine = (pts, fallbackVal) => {
+        if (pts.length >= 2) {
+          const p1 = pts[pts.length - 2], p2 = pts[pts.length - 1];
+          const dx = Math.max(1, p2.idx - p1.idx);
+          const slope = (p2.price - p1.price) / dx;
+          const endVal = p2.price + slope * ((win.length - 1) - p2.idx);
+          const out = [{ time: p1.date, value: p1.price }, { time: p2.date, value: p2.price }];
+          if (p2.idx < win.length - 1) out.push({ time: win[win.length - 1].t, value: Math.max(0, endVal) });
+          return out;
+        }
+        return [{ time: win[0].t, value: fallbackVal }, { time: win[win.length - 1].t, value: fallbackVal }];
+      };
+      upperLine = buildBoundLine(pivotsH, maxH);
+      lowerLine = buildBoundLine(pivotsL, minL);
+      const boxR = Math.max(maxH - minL, curC * 0.02);
+      if (bullTarget == null) bullTarget = upperRef + boxR * 0.75;
+      if (bearTarget == null) bearTarget = Math.max(0, lowerRef - boxR * 0.75);
+
       return {
         tfLabel,
         periodText: startDate.slice(2) + ' ～ ' + endDate.slice(2) + '（近 ' + winLen + ' 根' + tfLabel + '）',
@@ -3214,7 +3413,15 @@
         confidence,
         desc,
         bullScenario,
-        bearScenario
+        bearScenario,
+        geometry: {
+          upperLine,
+          lowerLine,
+          neckPrice: outNeck,
+          bullTarget,
+          bearTarget,
+          keyMarkers
+        }
       };
     }
 
@@ -3241,7 +3448,12 @@
           <div class="text-xs font-bold text-fuchsia-300 flex items-center gap-1.5">
             <span>📐 形態學深度判讀（目前區間型態 ＆ 未來演變推演）</span>
           </div>
-          <span class="text-[10px] text-slate-400 tabular-nums">觀察區間：${escapeHtml(pat.periodText)}</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[10px] text-slate-400 tabular-nums">觀察區間：${escapeHtml(pat.periodText)}</span>
+            <button type="button" id="btnTogglePatternChart" class="rounded-lg px-2.5 py-1 text-[10px] font-bold border transition ${state.showPatternOnChart ? 'bg-fuchsia-500/25 border-fuchsia-400 text-fuchsia-200' : 'bg-slate-900 border-fuchsia-500/40 text-fuchsia-300 hover:bg-fuchsia-500/15'}">
+              ${state.showPatternOnChart ? '✅ 圖表已顯示型態＆推演（點此隱藏）' : '📐 在上方 K 線圖畫出型態＆推演'}
+            </button>
+          </div>
         </div>
         <div class="rounded-xl bg-slate-950/90 border border-fuchsia-900/60 p-3.5 space-y-2.5 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -3266,6 +3478,21 @@
           </div>
         </div>
       `;
+
+      const pBtn = document.getElementById('btnTogglePatternChart');
+      if (pBtn) {
+        pBtn.addEventListener('click', () => {
+          state.showPatternOnChart = !state.showPatternOnChart;
+          const chkP = document.getElementById('chkOverlayPattern');
+          if (chkP) chkP.checked = state.showPatternOnChart;
+          refreshChartOverlays(item, state.modalChartBars || bars, state.modalTf || tf);
+          renderPatternForecastPanel(item, state.modalChartBars || bars, state.modalTf || tf);
+          if (state.showPatternOnChart) {
+            const chartWrap = document.getElementById('chartsSyncWrap');
+            if (chartWrap) chartWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        });
+      }
     }
 
 
@@ -4876,18 +5103,36 @@
       state.tvCharts.main = mainChart;
       state.tvCharts.candle = candle;
       state.tvCharts.stepPriceLines = [];
+      state.tvCharts.overlaySeries = [];
       const curItemForOverlay = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === state.modalSymbol);
       const chk8 = document.getElementById('chkOverlay8Steps');
+      const chkPat = document.getElementById('chkOverlayPattern');
+      const chkSw = document.getElementById('chkOverlaySwings');
       if (chk8) {
         chk8.checked = !!state.show8StepOnChart;
         chk8.onchange = () => {
           state.show8StepOnChart = chk8.checked;
-          apply8StepChartOverlay(curItemForOverlay, state.modalChartBars, state.modalTf);
+          refreshChartOverlays(curItemForOverlay, state.modalChartBars, state.modalTf);
           render8StepsChecklist(curItemForOverlay, state.modalChartBars, state.modalTf);
         };
       }
-      if (state.show8StepOnChart) {
-        apply8StepChartOverlay(curItemForOverlay, bars, state.modalTf);
+      if (chkPat) {
+        chkPat.checked = !!state.showPatternOnChart;
+        chkPat.onchange = () => {
+          state.showPatternOnChart = chkPat.checked;
+          refreshChartOverlays(curItemForOverlay, state.modalChartBars, state.modalTf);
+          renderPatternForecastPanel(curItemForOverlay, state.modalChartBars, state.modalTf);
+        };
+      }
+      if (chkSw) {
+        chkSw.checked = !!state.showSwingsOnChart;
+        chkSw.onchange = () => {
+          state.showSwingsOnChart = chkSw.checked;
+          refreshChartOverlays(curItemForOverlay, state.modalChartBars, state.modalTf);
+        };
+      }
+      if (state.show8StepOnChart || state.showPatternOnChart || state.showSwingsOnChart) {
+        refreshChartOverlays(curItemForOverlay, bars, state.modalTf);
       }
 
       // 2. KD 副圖（以全時間點補齊確保邏輯索引 100% 對齊）
