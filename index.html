@@ -442,7 +442,14 @@
     </section>
 
     <!-- ==================== 分頁 4：新聞過濾器 ==================== -->
-    <section id="tab-news" class="tab-panel hidden space-y-5">
+    <section id="tab-news" class="tab-panel hidden space-y-4">
+      <div class="rounded-2xl border border-indigo-500/35 bg-gradient-to-r from-indigo-950/60 via-slate-900/90 to-slate-900/90 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 text-indigo-100">
+          <span class="rounded-lg bg-indigo-500/25 border border-indigo-400/40 px-2 py-0.5 font-extrabold text-indigo-200">🧭 老師核心觀念</span>
+          <span class="font-bold text-white">邏輯為先、技術為主、新聞為輔</span>
+          <span class="text-slate-300 hidden sm:inline">｜ 新聞僅供輔助思考與事件驗證，一切判斷仍以總經邏輯與月／週／日技術架構為核心。</span>
+        </div>
+      </div>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <form id="newsFilterForm" class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-4 text-xs">
           <div class="border-b border-slate-800 pb-3">
@@ -5566,7 +5573,8 @@
       }
 
       if (document.getElementById('chkIncludeNews').checked && (d.dailyNews || []).length > 0) {
-        lines.push('## 五、 近期重要財經新聞與 FOMC 四維度');
+        lines.push('## 五、 近期重要財經新聞與 FOMC 四維度（新聞為輔）');
+        lines.push('> 🧭 **啟富達鐵律：邏輯為先、技術為主、新聞為輔** — 以下新聞僅供輔助思考與催化驗證，不推翻總經邏輯與月週日技術結構。');
         d.dailyNews.slice(0, 10).forEach(n => {
           lines.push(`- **${n['日期']}** [${n['WMA 傳導分類']}] ${n['新聞標題與摘要']}（降息門檻：${n['降息門檻判定'] || '-'}｜事件窗：${n['事件時間窗'] || '無'}）`);
         });
