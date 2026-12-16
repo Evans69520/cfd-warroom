@@ -698,23 +698,16 @@
             <div id="tvMainChart" class="relative h-64 sm:h-72 w-full"></div>
           </div>
 
-          <!-- 2. KD 副圖（同寬垂直對齊） -->
-          <div class="border-t border-slate-800/90 pt-1.5">
-            <div class="flex items-center justify-between mb-1 text-[11px]">
-              <span class="font-bold text-slate-300">KD (9,3,3)</span>
-              <span class="text-slate-400"><span class="text-amber-400">K線</span> / <span class="text-cyan-400">D線</span> (20/80 軸線)</span>
+          <!-- 副圖指標選擇列 -->
+          <div class="border-t border-slate-800/90 pt-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+              <span class="font-bold text-slate-400 mr-0.5">📊 副圖指標：</span>
+              <div id="indicatorToggleBar" class="flex flex-wrap items-center gap-1"></div>
             </div>
-            <div id="tvKdChart" class="relative h-28 sm:h-32 w-full"></div>
           </div>
 
-          <!-- 3. MACD 副圖（同寬垂直對齊＋底部共同時間軸） -->
-          <div class="border-t border-slate-800/90 pt-1.5">
-            <div class="flex items-center justify-between mb-1 text-[11px]">
-              <span class="font-bold text-slate-300">MACD (12,26,9)</span>
-              <span class="text-slate-400"><span class="text-indigo-400">DIF</span> / <span class="text-amber-400">DEA</span> / 柱狀體</span>
-            </div>
-            <div id="tvMacdChart" class="relative h-32 sm:h-36 w-full"></div>
-          </div>
+          <!-- 動態副圖容器（依選擇呈現：預設 成交量、KD、MACD） -->
+          <div id="subChartsContainer" class="space-y-1.5"></div>
         </div>
 
         <!-- 🌊 波浪劃線判讀（老師雙層畫法）× 課後講義自動同步 ＆ 費波南西時間轉折／重大事件 -->
@@ -2429,6 +2422,179 @@
       return demo;
     }
 
+    const INDICATOR_DEFS = [
+      { key: 'VOL',  label: '成交量',   desc: '紅漲綠跌量柱 / 20均量' },
+      { key: 'KD',   label: 'KD',       desc: 'K線(黃) / D線(青) (20/80)' },
+      { key: 'MACD', label: 'MACD',     desc: 'DIF(紫) / DEA(黃) / 柱狀體' },
+      { key: 'RSI',  label: 'RSI',      desc: 'RSI6(粉) / RSI14(青) (30/70)' },
+      { key: 'DMI',  label: 'DMI',      desc: '+DI(紅) / -DI(綠) / ADX(黃)' },
+      { key: 'TRIX', label: 'TRIX',     desc: 'TRIX(紫) / TRMA(黃) (0軸)' },
+      { key: 'CCI',  label: 'CCI',      desc: 'CCI(14) (+100/-100)' },
+      { key: 'WR',   label: 'WR',       desc: '威廉指標(14) (-20/-80)' }
+    ];
+    const DEFAULT_INDICATORS = { VOL: true, KD: true, MACD: true, RSI: false, DMI: false, TRIX: false, CCI: false, WR: false };
+    (function initActiveIndicators() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('cfd_active_indicators_v1') || 'null');
+        state.activeIndicators = Object.assign({}, DEFAULT_INDICATORS, saved || {});
+      } catch (e) {
+        state.activeIndicators = Object.assign({}, DEFAULT_INDICATORS);
+      }
+    })();
+
+    function renderIndicatorToggleBar() {
+      const bar = document.getElementById('indicatorToggleBar');
+      if (!bar) return;
+      bar.innerHTML = INDICATOR_DEFS.map(def => {
+        const on = !!(state.activeIndicators && state.activeIndicators[def.key]);
+        const cls = on
+          ? 'bg-sky-600/30 border-sky-400 text-sky-100 font-bold'
+          : 'bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-500 hover:text-slate-200';
+        return `<button type="button" data-ind-key="${def.key}" title="${escapeHtml(def.desc)}" class="ind-toggle-btn rounded-md border px-2 py-0.5 text-[10px] transition ${cls}">${on ? '✓ ' : ''}${escapeHtml(def.label)}</button>`;
+      }).join('');
+      bar.querySelectorAll('.ind-toggle-btn').forEach(btn => {
+        btn.onclick = () => {
+          const k = btn.dataset.indKey;
+          state.activeIndicators[k] = !state.activeIndicators[k];
+          try { localStorage.setItem('cfd_active_indicators_v1', JSON.stringify(state.activeIndicators)); } catch (e) {}
+          renderIndicatorToggleBar();
+          renderModalCharts();
+        };
+      });
+    }
+
+    function enrichExtraIndicators(bars) {
+      if (!Array.isArray(bars) || !bars.length) return;
+      const n = bars.length;
+
+      // 1) Volume MA20
+      for (let i = 0; i < n; i++) {
+        let sumV = 0, cntV = 0;
+        for (let j = Math.max(0, i - 19); j <= i; j++) {
+          const vv = Number(bars[j].v || 0);
+          sumV += vv;
+          cntV++;
+        }
+        bars[i].volMa20 = cntV > 0 ? sumV / cntV : 0;
+      }
+
+      // 2) RSI(6) & RSI(14)
+      const calcRsi = (period, key) => {
+        let avgG = 0, avgL = 0;
+        for (let i = 1; i < n; i++) {
+          const chg = Number(bars[i].c) - Number(bars[i - 1].c);
+          const g = chg > 0 ? chg : 0;
+          const l = chg < 0 ? -chg : 0;
+          if (i <= period) {
+            avgG += g / period;
+            avgL += l / period;
+            if (i === period) {
+              bars[i][key] = avgL === 0 ? 100 : (100 - 100 / (1 + avgG / avgL));
+            }
+          } else {
+            avgG = (avgG * (period - 1) + g) / period;
+            avgL = (avgL * (period - 1) + l) / period;
+            bars[i][key] = avgL === 0 ? 100 : (100 - 100 / (1 + avgG / avgL));
+          }
+        }
+      };
+      calcRsi(6, 'rsi6');
+      calcRsi(14, 'rsi14');
+
+      // 3) DMI(14): +DI, -DI, ADX
+      const pDmi = 14;
+      let smTr = 0, smPdm = 0, smMdm = 0, smDx = 0;
+      const dxList = [];
+      for (let i = 1; i < n; i++) {
+        const h = Number(bars[i].h), l = Number(bars[i].l), pc = Number(bars[i - 1].c);
+        const ph = Number(bars[i - 1].h), pl = Number(bars[i - 1].l);
+        const tr = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
+        const upMove = h - ph, downMove = pl - l;
+        const pdm = (upMove > downMove && upMove > 0) ? upMove : 0;
+        const mdm = (downMove > upMove && downMove > 0) ? downMove : 0;
+
+        if (i <= pDmi) {
+          smTr += tr; smPdm += pdm; smMdm += mdm;
+          if (i === pDmi && smTr > 0) {
+            const pdi = (smPdm / smTr) * 100;
+            const mdi = (smMdm / smTr) * 100;
+            const dx = (pdi + mdi) > 0 ? (Math.abs(pdi - mdi) / (pdi + mdi)) * 100 : 0;
+            bars[i].pdi = pdi; bars[i].mdi = mdi;
+            dxList.push({ i, dx });
+          }
+        } else {
+          smTr = smTr - (smTr / pDmi) + tr;
+          smPdm = smPdm - (smPdm / pDmi) + pdm;
+          smMdm = smMdm - (smMdm / pDmi) + mdm;
+          if (smTr > 0) {
+            const pdi = (smPdm / smTr) * 100;
+            const mdi = (smMdm / smTr) * 100;
+            const dx = (pdi + mdi) > 0 ? (Math.abs(pdi - mdi) / (pdi + mdi)) * 100 : 0;
+            bars[i].pdi = pdi; bars[i].mdi = mdi;
+            dxList.push({ i, dx });
+          }
+        }
+      }
+      if (dxList.length >= pDmi) {
+        for (let k = 0; k < pDmi; k++) smDx += dxList[k].dx / pDmi;
+        bars[dxList[pDmi - 1].i].adx = smDx;
+        for (let k = pDmi; k < dxList.length; k++) {
+          smDx = ((smDx * (pDmi - 1)) + dxList[k].dx) / pDmi;
+          bars[dxList[k].i].adx = smDx;
+        }
+      }
+
+      // 4) TRIX(12, 9)
+      const kEma = 2 / (12 + 1);
+      let e1 = Number(bars[0].c), e2 = e1, e3 = e1;
+      const trixArr = [];
+      for (let i = 0; i < n; i++) {
+        const c = Number(bars[i].c);
+        if (i > 0) {
+          e1 = c * kEma + e1 * (1 - kEma);
+          e2 = e1 * kEma + e2 * (1 - kEma);
+          const prevE3 = e3;
+          e3 = e2 * kEma + e3 * (1 - kEma);
+          if (i >= 12 && prevE3 !== 0) {
+            const tx = ((e3 - prevE3) / prevE3) * 100;
+            bars[i].trix = tx;
+            trixArr.push({ i, tx });
+          }
+        }
+      }
+      for (let k = 8; k < trixArr.length; k++) {
+        let sTx = 0;
+        for (let m = k - 8; m <= k; m++) sTx += trixArr[m].tx;
+        bars[trixArr[k].i].trma = sTx / 9;
+      }
+
+      // 5) CCI(14)
+      for (let i = 13; i < n; i++) {
+        let sumTp = 0;
+        const tps = [];
+        for (let j = i - 13; j <= i; j++) {
+          const tp = (Number(bars[j].h) + Number(bars[j].l) + Number(bars[j].c)) / 3;
+          tps.push(tp);
+          sumTp += tp;
+        }
+        const maTp = sumTp / 14;
+        let sumDev = 0;
+        for (let j = 0; j < 14; j++) sumDev += Math.abs(tps[j] - maTp);
+        const md = sumDev / 14;
+        bars[i].cci = md > 0 ? (tps[13] - maTp) / (0.015 * md) : 0;
+      }
+
+      // 6) WR(14) 威廉指標
+      for (let i = 13; i < n; i++) {
+        let hh = -Infinity, ll = Infinity;
+        for (let j = i - 13; j <= i; j++) {
+          hh = Math.max(hh, Number(bars[j].h));
+          ll = Math.min(ll, Number(bars[j].l));
+        }
+        bars[i].wr = (hh - ll) > 0 ? ((hh - Number(bars[i].c)) / (hh - ll)) * -100 : -50;
+      }
+    }
+
     function destroyTvCharts() {
       ['main', 'kd', 'macd'].forEach(k => {
         if (state.tvCharts[k]) {
@@ -2436,6 +2602,12 @@
           state.tvCharts[k] = null;
         }
       });
+      if (Array.isArray(state.tvCharts.allSubCharts)) {
+        state.tvCharts.allSubCharts.forEach(c => {
+          try { c.remove(); } catch (e) {}
+        });
+      }
+      state.tvCharts.allSubCharts = [];
     }
 
     function fmtVolumeHuman(v) {
@@ -5260,6 +5432,8 @@
         return true;
       }).sort((a, b) => a.t.localeCompare(b.t));
 
+      enrichExtraIndicators(bars);
+      renderIndicatorToggleBar();
       const barMap = new Map();
       bars.forEach(b => barMap.set(b.t, b));
 
@@ -5350,46 +5524,125 @@
         };
       }
 
-      // 2. KD 副圖（以全時間點補齊確保邏輯索引 100% 對齊）
-      const kdEl = document.getElementById('tvKdChart');
-      kdEl.innerHTML = '';
-      const kdChart = LightweightCharts.createChart(kdEl, Object.assign({}, commonOpts, {
-        width: kdEl.clientWidth,
-        height: kdEl.clientHeight,
-        timeScale: { borderColor: '#334155', timeVisible: false, visible: false }
-      }));
-      const ks = kdChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
-      ks.setData(bars.map(b => b.k != null ? { time: b.t, value: b.k } : { time: b.t }));
-      ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-      ks.createPriceLine({ price: 20, color: 'rgba(16,185,129,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-      const ds = kdChart.addLineSeries({ color: '#22d3ee', lineWidth: 1.5, priceLineVisible: false });
-      ds.setData(bars.map(b => b.d != null ? { time: b.t, value: b.d } : { time: b.t }));
-      state.tvCharts.kd = kdChart;
-      state.tvCharts.ks = ks;
-      state.tvCharts.kdOverlaySeries = [];
+      // 2. 動態建立所有已啟用的副圖（預設：成交量、KD、MACD）
+      const subContainer = document.getElementById('subChartsContainer');
+      subContainer.innerHTML = '';
+      const activeKeys = INDICATOR_DEFS.map(d => d.key).filter(k => state.activeIndicators && state.activeIndicators[k]);
+      state.tvCharts.allSubCharts = [];
+      state.tvCharts.kd = null; state.tvCharts.ks = null; state.tvCharts.kdOverlaySeries = [];
+      state.tvCharts.macd = null; state.tvCharts.difSeries = null; state.tvCharts.macdOverlaySeries = [];
 
-      // 3. MACD 副圖（底部統一顯示共同時間軸）
-      const macdEl = document.getElementById('tvMacdChart');
-      macdEl.innerHTML = '';
-      const macdChart = LightweightCharts.createChart(macdEl, Object.assign({}, commonOpts, {
-        width: macdEl.clientWidth,
-        height: macdEl.clientHeight,
-        timeScale: { borderColor: '#334155', timeVisible: false, visible: true }
-      }));
-      const oscSeries = macdChart.addHistogramSeries({ priceLineVisible: false });
-      oscSeries.setData(bars.map(b => b.osc != null ? { time: b.t, value: b.osc, color: b.osc >= 0 ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)' } : { time: b.t }));
-      const difSeries = macdChart.addLineSeries({ color: '#818cf8', lineWidth: 1.5, priceLineVisible: false });
-      difSeries.setData(bars.map(b => b.dif != null ? { time: b.t, value: b.dif } : { time: b.t }));
-      const deaSeries = macdChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
-      deaSeries.setData(bars.map(b => b.dea != null ? { time: b.t, value: b.dea } : { time: b.t }));
-      state.tvCharts.macd = macdChart;
-      state.tvCharts.difSeries = difSeries;
-      state.tvCharts.macdOverlaySeries = [];
+      // 若沒有任何副圖，讓主圖顯示時間軸
+      if (activeKeys.length === 0) {
+        mainChart.applyOptions({ timeScale: { borderColor: '#334155', timeVisible: false, visible: true } });
+      }
+
+      const allPanes = [
+        { chart: mainChart, series: candle, el: mainEl, valKey: 'c' }
+      ];
+
+      const hasAnyVol = bars.some(b => Number(b.v) > 0);
+      const LEGEND_HTML = {
+        VOL:  `<span class="font-bold text-slate-300">成交量 (VOL)</span><span class="text-slate-400">${hasAnyVol ? '<span class="text-rose-400">紅量</span> / <span class="text-emerald-400">綠量</span> / <span class="text-amber-400">20均量</span>' : '<span class="text-amber-300">此標的無成交量數據</span>'}</span>`,
+        KD:   `<span class="font-bold text-slate-300">KD (9,3,3)</span><span class="text-slate-400"><span class="text-amber-400">K線</span> / <span class="text-cyan-400">D線</span> (20/80)</span>`,
+        MACD: `<span class="font-bold text-slate-300">MACD (12,26,9)</span><span class="text-slate-400"><span class="text-indigo-400">DIF</span> / <span class="text-amber-400">DEA</span> / 柱狀體</span>`,
+        RSI:  `<span class="font-bold text-slate-300">RSI (6,14)</span><span class="text-slate-400"><span class="text-pink-400">RSI6</span> / <span class="text-cyan-400">RSI14</span> (30/70)</span>`,
+        DMI:  `<span class="font-bold text-slate-300">DMI (14)</span><span class="text-slate-400"><span class="text-rose-400">+DI</span> / <span class="text-emerald-400">-DI</span> / <span class="text-amber-400">ADX</span> (25軸線)</span>`,
+        TRIX: `<span class="font-bold text-slate-300">TRIX (12,9)</span><span class="text-slate-400"><span class="text-purple-400">TRIX</span> / <span class="text-amber-400">TRMA</span> (0軸線)</span>`,
+        CCI:  `<span class="font-bold text-slate-300">CCI (14)</span><span class="text-slate-400"><span class="text-orange-400">CCI</span> (+100 / -100)</span>`,
+        WR:   `<span class="font-bold text-slate-300">WR 威廉指標 (14)</span><span class="text-slate-400"><span class="text-sky-400">WR</span> (-20 / -80)</span>`
+      };
+
+      activeKeys.forEach((key, idx) => {
+        const isLast = (idx === activeKeys.length - 1);
+        const wrapDiv = document.createElement('div');
+        wrapDiv.className = 'border-t border-slate-800/90 pt-1.5';
+        wrapDiv.innerHTML = `
+          <div class="flex items-center justify-between mb-1 text-[11px]">${LEGEND_HTML[key] || ''}</div>
+          <div class="relative ${key === 'VOL' ? 'h-24 sm:h-28' : 'h-28 sm:h-32'} w-full"></div>
+        `;
+        subContainer.appendChild(wrapDiv);
+        const chartEl = wrapDiv.lastElementChild;
+        const subChart = LightweightCharts.createChart(chartEl, Object.assign({}, commonOpts, {
+          width: chartEl.clientWidth,
+          height: chartEl.clientHeight,
+          timeScale: { borderColor: '#334155', timeVisible: false, visible: isLast }
+        }));
+        state.tvCharts.allSubCharts.push(subChart);
+
+        let primarySeries = null;
+        let valKey = 'c';
+        if (key === 'VOL') {
+          const vs = subChart.addHistogramSeries({ priceLineVisible: false, priceFormat: { type: 'volume' } });
+          vs.setData(bars.map(b => b.v != null ? { time: b.t, value: Number(b.v || 0), color: b.c >= b.o ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)' } : { time: b.t }));
+          const vma = subChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.2, priceLineVisible: false });
+          vma.setData(bars.map(b => b.volMa20 != null ? { time: b.t, value: b.volMa20 } : { time: b.t }));
+          primarySeries = vs; valKey = 'v';
+        } else if (key === 'KD') {
+          const ks = subChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
+          ks.setData(bars.map(b => b.k != null ? { time: b.t, value: b.k } : { time: b.t }));
+          ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          ks.createPriceLine({ price: 20, color: 'rgba(16,185,129,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          const ds = subChart.addLineSeries({ color: '#22d3ee', lineWidth: 1.5, priceLineVisible: false });
+          ds.setData(bars.map(b => b.d != null ? { time: b.t, value: b.d } : { time: b.t }));
+          state.tvCharts.kd = subChart;
+          state.tvCharts.ks = ks;
+          primarySeries = ks; valKey = 'k';
+        } else if (key === 'MACD') {
+          const oscSeries = subChart.addHistogramSeries({ priceLineVisible: false });
+          oscSeries.setData(bars.map(b => b.osc != null ? { time: b.t, value: b.osc, color: b.osc >= 0 ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)' } : { time: b.t }));
+          const difSeries = subChart.addLineSeries({ color: '#818cf8', lineWidth: 1.5, priceLineVisible: false });
+          difSeries.setData(bars.map(b => b.dif != null ? { time: b.t, value: b.dif } : { time: b.t }));
+          const deaSeries = subChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
+          deaSeries.setData(bars.map(b => b.dea != null ? { time: b.t, value: b.dea } : { time: b.t }));
+          state.tvCharts.macd = subChart;
+          state.tvCharts.difSeries = difSeries;
+          primarySeries = difSeries; valKey = 'dif';
+        } else if (key === 'RSI') {
+          const r6 = subChart.addLineSeries({ color: '#f472b6', lineWidth: 1.4, priceLineVisible: false });
+          r6.setData(bars.map(b => b.rsi6 != null ? { time: b.t, value: b.rsi6 } : { time: b.t }));
+          const r14 = subChart.addLineSeries({ color: '#22d3ee', lineWidth: 1.6, priceLineVisible: false });
+          r14.setData(bars.map(b => b.rsi14 != null ? { time: b.t, value: b.rsi14 } : { time: b.t }));
+          r14.createPriceLine({ price: 70, color: 'rgba(244,63,94,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          r14.createPriceLine({ price: 30, color: 'rgba(16,185,129,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          primarySeries = r14; valKey = 'rsi14';
+        } else if (key === 'DMI') {
+          const pdiS = subChart.addLineSeries({ color: '#fb7185', lineWidth: 1.5, priceLineVisible: false });
+          pdiS.setData(bars.map(b => b.pdi != null ? { time: b.t, value: b.pdi } : { time: b.t }));
+          const mdiS = subChart.addLineSeries({ color: '#34d399', lineWidth: 1.5, priceLineVisible: false });
+          mdiS.setData(bars.map(b => b.mdi != null ? { time: b.t, value: b.mdi } : { time: b.t }));
+          const adxS = subChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.6, priceLineVisible: false });
+          adxS.setData(bars.map(b => b.adx != null ? { time: b.t, value: b.adx } : { time: b.t }));
+          adxS.createPriceLine({ price: 25, color: 'rgba(148,163,184,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          primarySeries = adxS; valKey = 'adx';
+        } else if (key === 'TRIX') {
+          const txS = subChart.addLineSeries({ color: '#c084fc', lineWidth: 1.5, priceLineVisible: false });
+          txS.setData(bars.map(b => b.trix != null ? { time: b.t, value: b.trix } : { time: b.t }));
+          const tmS = subChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
+          tmS.setData(bars.map(b => b.trma != null ? { time: b.t, value: b.trma } : { time: b.t }));
+          txS.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          primarySeries = txS; valKey = 'trix';
+        } else if (key === 'CCI') {
+          const cciS = subChart.addLineSeries({ color: '#fb923c', lineWidth: 1.6, priceLineVisible: false });
+          cciS.setData(bars.map(b => b.cci != null ? { time: b.t, value: b.cci } : { time: b.t }));
+          cciS.createPriceLine({ price: 100, color: 'rgba(244,63,94,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          cciS.createPriceLine({ price: -100, color: 'rgba(16,185,129,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          primarySeries = cciS; valKey = 'cci';
+        } else if (key === 'WR') {
+          const wrS = subChart.addLineSeries({ color: '#38bdf8', lineWidth: 1.6, priceLineVisible: false });
+          wrS.setData(bars.map(b => b.wr != null ? { time: b.t, value: b.wr } : { time: b.t }));
+          wrS.createPriceLine({ price: -20, color: 'rgba(244,63,94,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          wrS.createPriceLine({ price: -80, color: 'rgba(16,185,129,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          primarySeries = wrS; valKey = 'wr';
+        }
+
+        if (primarySeries) {
+          allPanes.push({ chart: subChart, series: primarySeries, el: chartEl, valKey });
+        }
+      });
 
       // 初始全部對齊顯示範圍，並套用目前選擇的時間區間（預設全部）
-      mainChart.timeScale().fitContent();
-      kdChart.timeScale().fitContent();
-      macdChart.timeScale().fitContent();
+      allPanes.forEach(p => { try { p.chart.timeScale().fitContent(); } catch (e) {} });
       if (typeof applyChartTimeRange === 'function') {
         applyChartTimeRange(state.modalRange || 'ALL');
       }
@@ -5406,13 +5659,6 @@
           refreshChartOverlays(curItemForOverlay, state.modalChartBars || bars, state.modalTf);
         }, 180);
       });
-
-      // 雙向時間軸縮放與拖曳連動
-      const allPanes = [
-        { chart: mainChart, series: candle, el: mainEl, valKey: 'c' },
-        { chart: kdChart, series: ks, el: kdEl, valKey: 'k' },
-        { chart: macdChart, series: difSeries, el: macdEl, valKey: 'dif' }
-      ];
       let isSyncingRange = false;
       allPanes.forEach(src => {
         src.chart.timeScale().subscribeVisibleLogicalRangeChange(range => {
@@ -5452,6 +5698,12 @@
           <span class="text-indigo-300">DIF:${fmt(b.dif)}</span>
           <span class="text-amber-300">DEA:${fmt(b.dea)}</span>
           <span class="${(b.osc || 0) >= 0 ? 'text-rose-300' : 'text-emerald-300'}">OSC:${fmt(b.osc)}</span>
+          ${state.activeIndicators.VOL && b.v != null ? '<span class="text-slate-300">量:' + fmtVolumeHuman(b.v) + '</span>' : ''}
+          ${state.activeIndicators.RSI && b.rsi14 != null ? '<span class="text-cyan-300">RSI14:' + fmt(b.rsi14) + '</span>' : ''}
+          ${state.activeIndicators.DMI && b.pdi != null ? '<span class="text-rose-300">+DI:' + fmt(b.pdi) + '</span> <span class="text-emerald-300">-DI:' + fmt(b.mdi) + '</span> <span class="text-amber-300">ADX:' + fmt(b.adx) + '</span>' : ''}
+          ${state.activeIndicators.TRIX && b.trix != null ? '<span class="text-purple-300">TRIX:' + Number(b.trix).toFixed(3) + '</span>' : ''}
+          ${state.activeIndicators.CCI && b.cci != null ? '<span class="text-orange-300">CCI:' + fmt(b.cci) + '</span>' : ''}
+          ${state.activeIndicators.WR && b.wr != null ? '<span class="text-sky-300">WR:' + fmt(b.wr) + '</span>' : ''}
         `;
       };
       renderReadout(bars[bars.length - 1]);
@@ -7152,7 +7404,7 @@
         b.className = 'chart-range-btn rounded px-2 py-1 transition ' + (active ? 'font-bold bg-sky-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
       });
       const bars = state.modalChartBars || [];
-      const charts = [state.tvCharts.main, state.tvCharts.kd, state.tvCharts.macd].filter(Boolean);
+      const charts = [state.tvCharts.main].concat(state.tvCharts.allSubCharts || []).filter(Boolean);
       if (!bars.length || !charts.length) return;
       if (state.modalRange === 'ALL') {
         charts.forEach(c => { try { c.timeScale().fitContent(); } catch (e) {} });
