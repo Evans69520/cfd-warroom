@@ -5542,15 +5542,86 @@
       ];
 
       const hasAnyVol = bars.some(b => Number(b.v) > 0);
+      const lastB = bars[bars.length - 1] || {};
+      const prevB = bars[bars.length - 2] || lastB;
+      const fmtInd = (v, d = 1) => (v != null && isFinite(v)) ? Number(v).toFixed(d) : '-';
+
+      function getIndicatorMeaning(key) {
+        if (key === 'VOL') {
+          if (!hasAnyVol) return '<span class="text-slate-400">此指數/匯率無公開成交量</span>';
+          const v = Number(lastB.v || 0), ma = Number(lastB.volMa20 || 0);
+          const ratio = ma > 0 ? Math.round(((v - ma) / ma) * 100) : 0;
+          const up = Number(lastB.c) >= Number(lastB.o);
+          if (ma > 0 && v >= ma * 1.5) return `<span class="${up ? 'text-rose-300' : 'text-emerald-300'}">量 ${fmtVolumeHuman(v)}（爆量 +${ratio}%，${up ? '買盤積極' : '留意賣壓'}）</span>`;
+          if (ma > 0 && v >= ma) return `<span class="text-amber-200">量 ${fmtVolumeHuman(v)}（高於20均量 +${ratio}%，動能活絡）</span>`;
+          return `<span class="text-slate-300">量 ${fmtVolumeHuman(v)}（低於20均量 ${ratio}%，量縮觀望）</span>`;
+        }
+        if (key === 'KD') {
+          const k = lastB.k, d = lastB.d;
+          if (k == null || d == null) return '';
+          const crossUp = k > d && (prevB.k != null && prevB.k <= prevB.d);
+          const crossDn = k < d && (prevB.k != null && prevB.k >= prevB.d);
+          let status = k >= 80 ? '高檔超買/鈍化區(>80)' : (k <= 20 ? '低檔超賣區(<20)' : (k >= d ? 'K>D 偏多整理' : 'K<D 偏空整理'));
+          if (crossUp) status = '黃金交叉向上';
+          else if (crossDn) status = '死亡交叉向下';
+          return `<span class="${k >= d ? 'text-rose-300' : 'text-emerald-300'}">K ${fmtInd(k)} / D ${fmtInd(d)}｜${status}</span>`;
+        }
+        if (key === 'MACD') {
+          const dif = lastB.dif, dea = lastB.dea, osc = lastB.osc;
+          if (dif == null || dea == null) return '';
+          const aboveZero = dif >= 0 && dea >= 0;
+          const bull = dif >= dea;
+          let msg = aboveZero
+            ? (bull ? '零軸上多頭排列' : '零軸上回檔修正')
+            : (bull ? '零軸下反彈金叉' : '零軸下空頭排列');
+          return `<span class="${bull ? 'text-rose-300' : 'text-emerald-300'}">DIF ${fmtInd(dif, 2)} / OSC ${osc >= 0 ? '+' : ''}${fmtInd(osc, 2)}｜${msg}</span>`;
+        }
+        if (key === 'RSI') {
+          const r6 = lastB.rsi6, r14 = lastB.rsi14;
+          if (r14 == null) return '';
+          let msg = r14 >= 70 ? '進入超買區(>70)，留意高檔震盪' : (r14 <= 30 ? '進入超賣區(<30)，醞釀反彈' : (r14 >= 50 ? '50中軸之上偏強' : '50中軸之下偏弱'));
+          return `<span class="${r14 >= 50 ? 'text-rose-300' : 'text-emerald-300'}">RSI6 ${fmtInd(r6)} / RSI14 ${fmtInd(r14)}｜${msg}</span>`;
+        }
+        if (key === 'DMI') {
+          const pdi = lastB.pdi, mdi = lastB.mdi, adx = lastB.adx;
+          if (pdi == null || mdi == null) return '';
+          const adxVal = adx != null ? adx : 0;
+          let msg = adxVal < 20
+            ? 'ADX<20 盤整無明確趨勢'
+            : (pdi >= mdi ? '+DI>-DI 且 ADX≥20，多頭趨勢明確' : '-DI>+DI 且 ADX≥20，空頭趨勢明確');
+          return `<span class="${pdi >= mdi ? 'text-rose-300' : 'text-emerald-300'}">+DI ${fmtInd(pdi)} / -DI ${fmtInd(mdi)} / ADX ${fmtInd(adx)}｜${msg}</span>`;
+        }
+        if (key === 'TRIX') {
+          const tx = lastB.trix, tm = lastB.trma;
+          if (tx == null) return '';
+          const bull = tm != null ? tx >= tm : tx >= 0;
+          let msg = (tx >= 0 && bull) ? '0軸上金叉，中長線偏多' : (tx < 0 && !bull ? '0軸下死叉，中長線偏空' : (bull ? '低檔轉強金叉' : '高檔轉弱死叉'));
+          return `<span class="${bull ? 'text-rose-300' : 'text-emerald-300'}">TRIX ${fmtInd(tx, 3)} / TRMA ${fmtInd(tm, 3)}｜${msg}</span>`;
+        }
+        if (key === 'CCI') {
+          const cci = lastB.cci;
+          if (cci == null) return '';
+          let msg = cci >= 100 ? '突破 +100，進入強勢動能區' : (cci <= -100 ? '跌破 -100，進入超賣弱勢區' : '-100~+100 常態震盪');
+          return `<span class="${cci >= 0 ? 'text-rose-300' : 'text-emerald-300'}">CCI ${cci >= 0 ? '+' : ''}${fmtInd(cci)}｜${msg}</span>`;
+        }
+        if (key === 'WR') {
+          const wr = lastB.wr;
+          if (wr == null) return '';
+          let msg = wr >= -20 ? '>-20 超買區，留意短線拉回' : (wr <= -80 ? '<-80 超賣區，留意止穩反彈' : '-20~-80 區間整理');
+          return `<span class="${wr >= -50 ? 'text-rose-300' : 'text-emerald-300'}">WR ${fmtInd(wr)}｜${msg}</span>`;
+        }
+        return '';
+      }
+
       const LEGEND_HTML = {
-        VOL:  `<span class="font-bold text-slate-300">成交量 (VOL)</span><span class="text-slate-400">${hasAnyVol ? '<span class="text-rose-400">紅量</span> / <span class="text-emerald-400">綠量</span> / <span class="text-amber-400">20均量</span>' : '<span class="text-amber-300">此標的無成交量數據</span>'}</span>`,
-        KD:   `<span class="font-bold text-slate-300">KD (9,3,3)</span><span class="text-slate-400"><span class="text-amber-400">K線</span> / <span class="text-cyan-400">D線</span> (20/80)</span>`,
-        MACD: `<span class="font-bold text-slate-300">MACD (12,26,9)</span><span class="text-slate-400"><span class="text-indigo-400">DIF</span> / <span class="text-amber-400">DEA</span> / 柱狀體</span>`,
-        RSI:  `<span class="font-bold text-slate-300">RSI (6,14)</span><span class="text-slate-400"><span class="text-pink-400">RSI6</span> / <span class="text-cyan-400">RSI14</span> (30/70)</span>`,
-        DMI:  `<span class="font-bold text-slate-300">DMI (14)</span><span class="text-slate-400"><span class="text-rose-400">+DI</span> / <span class="text-emerald-400">-DI</span> / <span class="text-amber-400">ADX</span> (25軸線)</span>`,
-        TRIX: `<span class="font-bold text-slate-300">TRIX (12,9)</span><span class="text-slate-400"><span class="text-purple-400">TRIX</span> / <span class="text-amber-400">TRMA</span> (0軸線)</span>`,
-        CCI:  `<span class="font-bold text-slate-300">CCI (14)</span><span class="text-slate-400"><span class="text-orange-400">CCI</span> (+100 / -100)</span>`,
-        WR:   `<span class="font-bold text-slate-300">WR 威廉指標 (14)</span><span class="text-slate-400"><span class="text-sky-400">WR</span> (-20 / -80)</span>`
+        VOL:  `<span class="font-bold text-slate-300">成交量 (VOL) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('VOL')}</span></span><span class="text-slate-400">${hasAnyVol ? '<span class="text-rose-400">紅量</span> / <span class="text-emerald-400">綠量</span> / <span class="text-amber-400">20均量</span>' : '<span class="text-amber-300">無成交量</span>'}</span>`,
+        KD:   `<span class="font-bold text-slate-300">KD (9,3,3) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('KD')}</span></span><span class="text-slate-400"><span class="text-amber-400">K線</span> / <span class="text-cyan-400">D線</span> (20/80)</span>`,
+        MACD: `<span class="font-bold text-slate-300">MACD (12,26,9) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('MACD')}</span></span><span class="text-slate-400"><span class="text-indigo-400">DIF</span> / <span class="text-amber-400">DEA</span> / 柱狀體</span>`,
+        RSI:  `<span class="font-bold text-slate-300">RSI (6,14) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('RSI')}</span></span><span class="text-slate-400"><span class="text-pink-400">RSI6</span> / <span class="text-cyan-400">RSI14</span> (30/70)</span>`,
+        DMI:  `<span class="font-bold text-slate-300">DMI (14) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('DMI')}</span></span><span class="text-slate-400"><span class="text-rose-400">+DI</span> / <span class="text-emerald-400">-DI</span> / <span class="text-amber-400">ADX</span> (25軸線)</span>`,
+        TRIX: `<span class="font-bold text-slate-300">TRIX (12,9) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('TRIX')}</span></span><span class="text-slate-400"><span class="text-purple-400">TRIX</span> / <span class="text-amber-400">TRMA</span> (0軸線)</span>`,
+        CCI:  `<span class="font-bold text-slate-300">CCI (14) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('CCI')}</span></span><span class="text-slate-400"><span class="text-orange-400">CCI</span> (+100 / -100)</span>`,
+        WR:   `<span class="font-bold text-slate-300">WR 威廉指標 (14) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('WR')}</span></span><span class="text-slate-400"><span class="text-sky-400">WR</span> (-20 / -80)</span>`
       };
 
       activeKeys.forEach((key, idx) => {
