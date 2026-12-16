@@ -708,6 +708,9 @@
 
           <!-- 動態副圖容器（依選擇呈現：預設 成交量、KD、MACD） -->
           <div id="subChartsContainer" class="space-y-1.5"></div>
+
+          <!-- 指標綜合小結與判讀參考 -->
+          <div id="chartIndicatorSummary" class="border-t border-slate-800/90 pt-2.5"></div>
         </div>
 
         <!-- 🌊 波浪劃線判讀（老師雙層畫法）× 課後講義自動同步 ＆ 費波南西時間轉折／重大事件 -->
@@ -5711,6 +5714,105 @@
           allPanes.push({ chart: subChart, series: primarySeries, el: chartEl, valKey });
         }
       });
+
+      function renderChartIndicatorSummary() {
+        const sumEl = document.getElementById('chartIndicatorSummary');
+        if (!sumEl) return;
+        if (!activeKeys.length) {
+          sumEl.innerHTML = '<div class="rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2 text-[11px] text-slate-400">目前未開啟任何副圖指標；點上方「📊 副圖指標」按鈕即可加入並顯示綜合判讀小結。</div>';
+          return;
+        }
+
+        const votes = [];
+        const addVote = (name, group, bias, reason) => votes.push({ name, group, bias, reason });
+
+        if (state.activeIndicators.VOL && hasAnyVol) {
+          const v = Number(lastB.v || 0), ma = Number(lastB.volMa20 || 0), up = Number(lastB.c) >= Number(lastB.o);
+          if (ma > 0 && v >= ma) addVote('成交量', '量能', up ? 'bull' : 'bear', up ? '量增收紅，買盤承接' : '量增收黑，留意賣壓');
+          else addVote('成交量', '量能', 'mid', '量能低於20均量，追價意願不足');
+        }
+        if (state.activeIndicators.KD && lastB.k != null && lastB.d != null) {
+          const b = lastB.k >= lastB.d ? 'bull' : 'bear';
+          const ext = lastB.k >= 80 ? '（高檔鈍化/超買>80）' : (lastB.k <= 20 ? '（低檔超賣<20）' : '');
+          addVote('KD', '擺盪', b, (b === 'bull' ? 'K>D 偏多' : 'K<D 偏空') + ext);
+        }
+        if (state.activeIndicators.MACD && lastB.dif != null && lastB.dea != null) {
+          const bull = lastB.dif >= lastB.dea;
+          const zeroTxt = (lastB.dif >= 0 && lastB.dea >= 0) ? '零軸上' : '零軸下';
+          addVote('MACD', '趨勢', bull ? 'bull' : 'bear', zeroTxt + (bull ? '金叉/多頭' : '死叉/偏空'));
+        }
+        if (state.activeIndicators.RSI && lastB.rsi14 != null) {
+          const r = lastB.rsi14;
+          if (r >= 70) addVote('RSI', '擺盪', 'mid', 'RSI14≥70 超買警戒，防高檔震盪');
+          else if (r <= 30) addVote('RSI', '擺盪', 'mid', 'RSI14≤30 超賣區，觀察止穩');
+          else addVote('RSI', '擺盪', r >= 50 ? 'bull' : 'bear', r >= 50 ? '站上50中軸偏強' : '低於50中軸偏弱');
+        }
+        if (state.activeIndicators.DMI && lastB.pdi != null && lastB.mdi != null) {
+          const adx = lastB.adx != null ? lastB.adx : 0;
+          if (adx < 20) addVote('DMI', '趨勢', 'mid', 'ADX<20 盤整無趨勢，指標易鈍化');
+          else addVote('DMI', '趨勢', lastB.pdi >= lastB.mdi ? 'bull' : 'bear', lastB.pdi >= lastB.mdi ? '+DI>-DI 多頭趨勢成型' : '-DI>+DI 空頭趨勢成型');
+        }
+        if (state.activeIndicators.TRIX && lastB.trix != null) {
+          const bull = lastB.trma != null ? lastB.trix >= lastB.trma : lastB.trix >= 0;
+          addVote('TRIX', '趨勢', bull ? 'bull' : 'bear', bull ? '中長線金叉偏多' : '中長線死叉偏空');
+        }
+        if (state.activeIndicators.CCI && lastB.cci != null) {
+          if (lastB.cci >= 100) addVote('CCI', '擺盪', 'bull', '突破+100 動能轉強');
+          else if (lastB.cci <= -100) addVote('CCI', '擺盪', 'bear', '跌破-100 動能偏弱');
+          else addVote('CCI', '擺盪', 'mid', '-100~+100 常態區間震盪');
+        }
+        if (state.activeIndicators.WR && lastB.wr != null) {
+          if (lastB.wr >= -20) addVote('WR', '擺盪', 'mid', '>-20 短線過熱超買');
+          else if (lastB.wr <= -80) addVote('WR', '擺盪', 'mid', '<-80 短線超賣醞釀反彈');
+          else addVote('WR', '擺盪', lastB.wr >= -50 ? 'bull' : 'bear', lastB.wr >= -50 ? '位於中軸上方偏多' : '位於中軸下方偏空');
+        }
+
+        const bullCnt = votes.filter(v => v.bias === 'bull').length;
+        const bearCnt = votes.filter(v => v.bias === 'bear').length;
+        const midCnt  = votes.filter(v => v.bias === 'mid').length;
+        const trendBull = votes.filter(v => v.group === '趨勢' && v.bias === 'bull').length;
+        const trendBear = votes.filter(v => v.group === '趨勢' && v.bias === 'bear').length;
+
+        let badgeCls = 'pill-mid', overallTitle = '🟡 多空分歧／區間震盪', advice = '';
+        if (bullCnt > bearCnt + 1 || (bullCnt > bearCnt && trendBull >= trendBear)) {
+          badgeCls = 'pill-bull';
+          overallTitle = '🔴 指標共振偏多（順勢動能較強）';
+          advice = '多數開啟指標站在多方，若同步符合「月／週大格局方向」與均線支撐，可偏多順勢看待；若 KD/RSI/WR 已進超買區則切忌過度追高，等回測均線或量縮止穩。';
+        } else if (bearCnt > bullCnt + 1 || (bearCnt > bullCnt && trendBear >= trendBull)) {
+          badgeCls = 'pill-bear';
+          overallTitle = '🟢 指標共振偏空（下行動能占優）';
+          advice = '多數開啟指標偏弱或趨勢向下，宜保守控管部位或逢彈減碼；即使擺盪指標落入超賣區（KD<20、RSI<30），在趨勢未翻多前仍應避免急著接刀。';
+        } else {
+          badgeCls = 'pill-mid';
+          overallTitle = '🟡 多空拉鋸／整理過渡期';
+          advice = '趨勢指標與擺盪指標意見不一致（或量能不足），代表目前處於區間震盪或轉折醞釀期，應回歸價格型態與關鍵頸線／均線支撐壓力再做決定。';
+        }
+
+        const tfName = state.modalTf === 'M' ? '月線' : (state.modalTf === 'W' ? '週線' : '日線');
+        const chipHtml = votes.map(v => {
+          const c = v.bias === 'bull' ? 'border-rose-500/40 bg-rose-500/10 text-rose-200' : (v.bias === 'bear' ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-amber-500/35 bg-amber-500/10 text-amber-200');
+          const icon = v.bias === 'bull' ? '🔴' : (v.bias === 'bear' ? '🟢' : '🟡');
+          return `<span class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] ${c}">${icon} <strong>${escapeHtml(v.name)}</strong>：${escapeHtml(v.reason)}</span>`;
+        }).join('');
+
+        sumEl.innerHTML = `
+          <div class="rounded-xl bg-slate-900/90 border border-slate-700/80 p-3 space-y-2 text-[11px]">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-white">📌 ${tfName}指標綜合小結與判讀參考</span>
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeCls}">${overallTitle}</span>
+              </div>
+              <span class="text-[10px] text-slate-400 tabular-nums">🔴 偏多 ${bullCnt} ｜ 🟢 偏空 ${bearCnt} ｜ 🟡 中性/警戒 ${midCnt}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">${chipHtml}</div>
+            <div class="rounded-lg bg-slate-950/80 border border-slate-800 px-2.5 py-2 text-[11px] text-slate-200 leading-relaxed">
+              <strong class="text-amber-300">🧭 綜合判讀參考：</strong>${escapeHtml(advice)}
+              <span class="block mt-1 text-[10px] text-slate-400">提醒：依《CFD 啟富達》邏輯「邏輯為先、技術為主」，指標屬於落後或輔助節奏工具，仍須以月週日大格局與波浪／型態／成交量支撐壓力為主軸。</span>
+            </div>
+          </div>
+        `;
+      }
+      renderChartIndicatorSummary();
 
       // 初始全部對齊顯示範圍，並套用目前選擇的時間區間（預設全部）
       allPanes.forEach(p => { try { p.chart.timeScale().fitContent(); } catch (e) {} });
