@@ -203,18 +203,26 @@
               <span id="clockBasis" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] text-slate-300">PMI:↑ / CPI:↓</span>
             </div>
             <div class="mt-3 flex items-baseline gap-3">
-              <span id="clockQuadrant" class="text-3xl sm:text-4xl font-black tracking-tight text-emerald-400">復甦</span>
-              <span id="clockLogic" class="text-xs text-slate-300 leading-relaxed">低利率＋業績修復，戴維斯雙擊</span>
+              <span id="clockQuadrant" class="text-3xl sm:text-4xl font-black tracking-tight text-rose-400">滯脹</span>
+              <span id="clockLogic" class="text-xs text-slate-300 leading-relaxed">經濟惡化、失業上升、通脹仍高</span>
+            </div>
+            <div class="mt-2.5 flex flex-wrap items-center gap-1.5" id="merrillSwitcherBar">
+              <span class="text-[10px] text-slate-400 mr-0.5">切換象限：</span>
+              <button type="button" data-merrill-quad="再通脹" class="merrill-quad-btn rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-cyan-400 transition">再通脹</button>
+              <button type="button" data-merrill-quad="復甦" class="merrill-quad-btn rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-emerald-400 transition">復甦</button>
+              <button type="button" data-merrill-quad="過熱" class="merrill-quad-btn rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-amber-400 transition">過熱</button>
+              <button type="button" data-merrill-quad="滯脹" class="merrill-quad-btn rounded-md border border-rose-400 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-200 transition">滯脹</button>
+              <button type="button" id="btnMerrillAuto" class="rounded-md border border-slate-700 bg-slate-950 px-2 py-0.5 text-[10px] text-slate-400 hover:text-white transition" title="解除手動鎖定，改依總經面板 PMI/CPI 方向自動判定">🔄 自動判定</button>
             </div>
           </div>
           <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
             <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3">
               <div class="font-bold text-emerald-300 mb-1">✅ 超配資產</div>
-              <div id="clockOverweight" class="text-slate-200 leading-relaxed">股票(S&amp;P500、費半、台股)、原油、金屬</div>
+              <div id="clockOverweight" class="text-slate-200 leading-relaxed">空倉或持有現金／貨幣市場基金</div>
             </div>
             <div class="rounded-xl bg-rose-500/10 border border-rose-500/30 p-3">
               <div class="font-bold text-rose-300 mb-1">⛔ 避開 / 低配</div>
-              <div id="clockAvoid" class="text-slate-200 leading-relaxed">債券、黃金</div>
+              <div id="clockAvoid" class="text-slate-200 leading-relaxed">所有風險資產(股債雙殺，勝率皆&lt;70%)</div>
             </div>
           </div>
         </div>
@@ -227,7 +235,10 @@
               <h2 class="text-sm font-bold text-white">低頻總經面板（05_Macro_Panel）</h2>
               <button type="button" data-guide="section:macro" class="guide-link inline-flex items-center gap-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-400/35 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 transition">ⓘ 說明與現況</button>
             </div>
-            <span class="text-[11px] text-slate-400">每月手動更新 1 次</span>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-cyan-300/90">進站自動同步 FRED／證交所</span>
+              <button type="button" id="btnRefreshMacroPanel" class="rounded-lg bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-500/40 px-2 py-0.5 text-[11px] font-semibold text-cyan-200 transition">🔄 更新總經</button>
+            </div>
           </div>
           <div id="macroGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
         </div>
@@ -982,16 +993,16 @@
       isDemo: true,
       generatedAt: '2026-12-11 14:29 (試算表快照)',
       merrillClock: {
-        quadrant: '復甦',
-        overweight: '股票(S&P500、費半、台股)、原油、金屬',
-        avoid: '債券、黃金',
-        logic: '低利率＋業績修復，戴維斯雙擊',
-        basis: 'PMI:↑ 向上 / CPI:↓ 向下'
+        quadrant: '滯脹',
+        overweight: '空倉或持有現金／貨幣市場基金',
+        avoid: '所有風險資產(股債雙殺，勝率皆<70%)',
+        logic: '經濟惡化、失業上升、通脹仍高',
+        basis: 'PMI:↓ 向下 / CPI:↑ 向上'
       },
       macroIndicators: [
-        { name: '美國 ISM 製造業 PMI (MA12)', value: '48.5', direction: '↑ 向上', prev: '47.9', note: '🟢 經濟動能修復/擴張', updated: '2026-12-10' },
-        { name: '美國 CPI YoY (MA12)', value: '2.7', direction: '↓ 向下', prev: '2.9', note: '🟢 通膨壓力趨緩', updated: '2026-12-10' },
-        { name: '美國失業率 (%) & 續請失業金(萬)', value: '4.2% / 188萬', direction: '→ 持平', prev: '4.1% / 185萬', note: '🟢 就業尚屬穩健', updated: '2026-12-10' },
+        { name: '美國 ISM 製造業 PMI (MA12)', value: '55.4', direction: '↓ 向下', prev: '55.5', note: '🔴 經濟動能承壓/放緩', updated: '2026-12-16' },
+        { name: '美國 CPI YoY (MA12)', value: '3.7', direction: '↑ 向上', prev: '3.4', note: '🔴 通膨黏性/升溫', updated: '2026-12-16' },
+        { name: '美國失業率 (%) & 續請失業金(萬)', value: '4.0% / 188萬', direction: '→ 持平', prev: '4.1% / 185萬', note: '🟢 就業尚屬穩健', updated: '2026-12-16' },
         { name: '美國私人部門工資年增率 (%)', value: '3.9', direction: '→ 持平', prev: '4.0', note: '🟢 尚未觸發工資見頂衰退訊號', updated: '2026-12-10' },
         { name: '台灣 M1B - M2 剪刀差 (%)', value: '-0.8', direction: '↓ 向下', prev: '-0.5', note: '🟡 資金偏緊，觀察剪刀差何時翻正', updated: '2026-12-10' },
         { name: '台股大盤 PB 分位數 (%)', value: '78', direction: '↑ 向上', prev: '75', note: '🔴 估值高檔(>70%)+資金下行：未來2年預期報酬趨近於0', updated: '2026-12-10' }
@@ -1717,16 +1728,64 @@
       `;
     }
 
+    const MERRILL_QUAD_PRESETS = {
+      '再通脹': {
+        quadrant: '再通脹',
+        overweight: '美國國債、AAA投資級債、成長股(納指)、黃金',
+        avoid: '大宗商品',
+        logic: '經濟承壓、聯準會降息意願強',
+        basis: 'PMI:↓ 向下 / CPI:↓ 向下'
+      },
+      '復甦': {
+        quadrant: '復甦',
+        overweight: '股票(S&P500、費半、台股)、原油、金屬',
+        avoid: '債券、黃金',
+        logic: '低利率＋業績修復，戴維斯雙擊',
+        basis: 'PMI:↑ 向上 / CPI:↓ 向下'
+      },
+      '過熱': {
+        quadrant: '過熱',
+        overweight: '商品(原油、金屬)、股票',
+        avoid: '債券、黃金',
+        logic: '經濟強勁、聯準會加息升溫',
+        basis: 'PMI:↑ 向上 / CPI:↑ 向上'
+      },
+      '滯脹': {
+        quadrant: '滯脹',
+        overweight: '空倉或持有現金／貨幣市場基金',
+        avoid: '所有風險資產(股債雙殺，勝率皆<70%)',
+        logic: '經濟惡化、失業上升、通脹仍高',
+        basis: 'PMI:↓ 向下 / CPI:↑ 向上'
+      }
+    };
+
     function renderMerrillAndMacro() {
-      const c = state.data.merrillClock || {};
+      const overrideQuad = localStorage.getItem('cfd_merrill_override') || '';
+      if (overrideQuad && MERRILL_QUAD_PRESETS[overrideQuad]) {
+        state.data.merrillClock = Object.assign({}, MERRILL_QUAD_PRESETS[overrideQuad], { isManualOverride: true });
+      }
+      const c = state.data.merrillClock || MERRILL_QUAD_PRESETS['滯脹'];
       const qEl = document.getElementById('clockQuadrant');
       qEl.textContent = c.quadrant || '待確認';
-      const qColors = { '復甦': 'text-emerald-400', '再通脹': 'text-cyan-400', '過熱': 'text-amber-400', '滯漲': 'text-rose-400' };
+      const qColors = { '復甦': 'text-emerald-400', '再通脹': 'text-cyan-400', '過熱': 'text-amber-400', '滯脹': 'text-rose-400' };
       qEl.className = 'text-3xl sm:text-4xl font-black tracking-tight ' + (qColors[c.quadrant] || 'text-slate-200');
       document.getElementById('clockLogic').textContent = c.logic || '-';
       document.getElementById('clockOverweight').textContent = c.overweight || '-';
       document.getElementById('clockAvoid').textContent = c.avoid || '-';
-      document.getElementById('clockBasis').textContent = c.basis || '-';
+      document.getElementById('clockBasis').textContent = (c.basis || '-') + (overrideQuad ? ' (手動鎖定)' : '');
+
+      const activeBtnCls = {
+        '再通脹': 'border-cyan-400 bg-cyan-500/20 text-cyan-200 font-bold',
+        '復甦': 'border-emerald-400 bg-emerald-500/20 text-emerald-200 font-bold',
+        '過熱': 'border-amber-400 bg-amber-500/20 text-amber-200 font-bold',
+        '滯脹': 'border-rose-400 bg-rose-500/20 text-rose-200 font-bold'
+      };
+      document.querySelectorAll('.merrill-quad-btn').forEach(btn => {
+        const q = btn.getAttribute('data-merrill-quad');
+        const isOn = q === c.quadrant;
+        btn.className = 'merrill-quad-btn rounded-md border px-2 py-0.5 text-[10px] transition ' +
+          (isOn ? (activeBtnCls[q] || 'border-indigo-400 bg-indigo-500/20 text-white font-bold') : 'border-slate-700 bg-slate-900 text-slate-300 font-semibold hover:border-slate-500');
+      });
 
       const grid = document.getElementById('macroGrid');
       const items = state.data.macroIndicators || [];
@@ -5896,6 +5955,68 @@
 
       initEvents();
       renderAll();
+
+      // 改版美林時鐘：一鍵切換象限（同步存 localStorage 並寫回 Google Sheets 05_Macro_Panel）
+      document.querySelectorAll('.merrill-quad-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const q = btn.getAttribute('data-merrill-quad');
+          if (!q || !MERRILL_QUAD_PRESETS[q]) return;
+          localStorage.setItem('cfd_merrill_override', q);
+          state.data.merrillClock = Object.assign({}, MERRILL_QUAD_PRESETS[q]);
+          renderMerrillAndMacro();
+          showToast('🧭 已將美林時鐘切換為「' + q + '」象限', 'success');
+          if (state.gasUrl) {
+            try {
+              await gasPost({ action: 'update_macro', quadrantOverride: q });
+            } catch (e) {
+              console.warn('GAS 美林象限同步略過：', e);
+            }
+          }
+        });
+      });
+
+      const btnMerrillAuto = document.getElementById('btnMerrillAuto');
+      if (btnMerrillAuto) {
+        btnMerrillAuto.addEventListener('click', async () => {
+          localStorage.removeItem('cfd_merrill_override');
+          if (state.gasUrl) {
+            showToast('🔄 正在解除手動鎖定並依總經數據重新判定...', 'info');
+            try {
+              await gasPost({ action: 'update_macro', unlockAuto: true });
+              await loadDashboardFromGas(true);
+              showToast('✅ 已依總經面板數據自動判定象限', 'success');
+            } catch (e) {
+              showToast('自動判定同步失敗：' + e.message, 'error');
+            }
+          } else {
+            state.data.merrillClock = Object.assign({}, SNAPSHOT_DATA.merrillClock);
+            renderMerrillAndMacro();
+          }
+        });
+      }
+
+      const btnRefreshMacro = document.getElementById('btnRefreshMacroPanel');
+      if (btnRefreshMacro) {
+        btnRefreshMacro.addEventListener('click', async () => {
+          if (!state.gasUrl) {
+            showToast('請先於右上角「連線設定」貼上 GAS 網址，即可同步最新 FRED 與證交所總經數據', 'info');
+            return;
+          }
+          btnRefreshMacro.disabled = true;
+          btnRefreshMacro.textContent = '同步中...';
+          showToast('⏳ 正在從 FRED 與證交所更新最新總經數據...', 'info');
+          try {
+            await gasGet('refresh');
+            await loadDashboardFromGas(true);
+            showToast('✅ 低頻總經面板與市場數據已更新至最新！', 'success');
+          } catch (err) {
+            showToast('總經更新失敗：' + err.message, 'error');
+          } finally {
+            btnRefreshMacro.disabled = false;
+            btnRefreshMacro.textContent = '🔄 更新總經';
+          }
+        });
+      }
 
       if (state.gasUrl) {
         const lbl = document.getElementById('btnRefreshMarketLabel');
