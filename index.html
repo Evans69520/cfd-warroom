@@ -3134,16 +3134,13 @@
           swingLine.setData(swings.map(sv => ({ time: sv.date, value: sv.price })));
           state.tvCharts.overlaySeries.push(swingLine);
 
-          swings.forEach((sv, idx) => {
-            const pctStr = (idx > 0 && isFinite(sv.chgPct))
-              ? ` (${sv.chgPct >= 0 ? '+' : ''}${sv.chgPct.toFixed(1)}%)`
-              : '';
+          swings.forEach((sv) => {
             allMarkers.push({
               time: sv.date,
               position: sv.type === 'H' ? 'aboveBar' : 'belowBar',
               color: sv.type === 'H' ? '#fb7185' : '#34d399',
               shape: sv.type === 'H' ? 'arrowDown' : 'arrowUp',
-              text: `${fmtP(sv.price)}${pctStr}`
+              text: `${fmtP(sv.price)}`
             });
           });
         }
