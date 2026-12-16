@@ -457,22 +457,28 @@
             <p class="text-slate-400 mt-0.5">依 WMA 傳導鏈與 FOMC 降息四維度計分法快速歸檔</p>
           </div>
 
-          <!-- ✨ AI 新聞智慧判讀與一鍵自動填表區 -->
-          <div class="rounded-xl bg-amber-500/10 border border-amber-500/35 p-3.5 space-y-2.5 text-xs">
+          <!-- ✨ 智慧自動解析區（直接貼網址、新聞內文，或上傳/拖曳 PDF） -->
+          <div id="newsSmartDropZone" class="rounded-xl bg-amber-500/10 border border-amber-500/35 p-3.5 space-y-2.5 text-xs transition">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="font-bold text-amber-200 flex items-center gap-1.5">
                 <i data-lucide="sparkles" class="h-4 w-4 text-amber-400"></i>
-                <span>AI 智慧判讀（丟新聞網址／PDF 給 AI 後貼這自動分類）</span>
+                <span>智慧自動解析（直接貼網址、內文，或上傳 PDF）</span>
               </div>
-              <button type="button" id="btnCopyAiNewsPrompt" class="inline-flex items-center gap-1 rounded-lg bg-amber-600/90 hover:bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white transition">
-                <i data-lucide="copy" class="h-3 w-3"></i>① 複製給 AI 的判讀指令
-              </button>
+              <div class="flex items-center gap-1.5">
+                <input type="file" id="newsPdfInput" accept="application/pdf" class="hidden" />
+                <button type="button" id="btnUploadNewsPdf" class="inline-flex items-center gap-1 rounded-lg bg-cyan-600/90 hover:bg-cyan-500 px-2.5 py-1 text-[11px] font-bold text-white transition">
+                  <i data-lucide="file-text" class="h-3 w-3"></i>上傳 PDF
+                </button>
+                <button type="button" id="btnCopyAiNewsPrompt" class="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2 py-1 text-[11px] font-semibold text-slate-200 transition" title="若遇付費牆或圖片版 PDF，可複製指令貼給 AI">
+                  <i data-lucide="copy" class="h-3 w-3"></i>AI 指令
+                </button>
+              </div>
             </div>
-            <textarea id="aiNewsPaste" rows="4" placeholder="② 把 AI 判讀後的整段回覆貼在這裡（或直接貼新聞重點／網址），按下方「自動解析填入」，分類與 FOMC 四維度會自動判斷填好..." class="w-full rounded-lg bg-slate-950/90 border border-slate-700 p-2.5 text-slate-100 placeholder-slate-500 focus:border-amber-400 focus:outline-none"></textarea>
+            <textarea id="aiNewsPaste" rows="3" placeholder="直接貼上新聞網址（https://...）、新聞內文，或把 PDF 拖曳到這個框內..." class="w-full rounded-lg bg-slate-950/90 border border-slate-700 p-2.5 text-slate-100 placeholder-slate-500 focus:border-amber-400 focus:outline-none"></textarea>
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-[11px] text-slate-400">沒提到的 FOMC 維度與事件窗會自動留預設，不用手選。</span>
+              <span class="text-[11px] text-slate-400">貼上網址或上傳 PDF 後會自動擷取日期、分類、重點摘要並填入下方欄位。</span>
               <button type="button" id="btnParseAiNews" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition">
-                <i data-lucide="wand-2" class="h-3.5 w-3.5"></i>② 自動解析並填入下方欄位
+                <i data-lucide="wand-2" class="h-3.5 w-3.5"></i>自動解析並填入下方欄位
               </button>
             </div>
           </div>
@@ -6427,12 +6433,145 @@
         }
       });
 
-      document.getElementById('btnParseAiNews').addEventListener('click', () => {
-        const raw = (document.getElementById('aiNewsPaste').value || '').trim();
-        if (!raw) {
-          showToast('請先在上方貼上 AI 判讀回覆或新聞內容', 'error');
+      function classifyNewsTextLocal(text) {
+        const s = String(text || '');
+        if (/(利率|通膨|經濟|殖利率|美債|Fed|聯準會|央行|CPI|PCE|GDP|非農|PMI|升息|降息)/i.test(s)) return '1. 殖利率和美元';
+        if (/(匯率|美元|美金|台幣|日圓|歐元|人民幣|黃金|比特幣)/i.test(s)) return '2. 匯市';
+        if (/(股市|美股|台股|那斯達克|費半|S&P|英偉達|輝達|AI|財報|IPO|台積電|加權)/i.test(s)) return '3. 股市';
+        if (/(油價|原油|布蘭特|能源|天然氣|大宗|銅|白銀|貴金屬)/i.test(s)) return '4. 大宗商品';
+        return '5. 其他（關注標的）';
+      }
+
+      function applyParsedNewsToForm(data) {
+        if (data.date && /^\d{4}-\d{2}-\d{2}$/.test(String(data.date).trim())) {
+          document.getElementById('newsDate').value = String(data.date).trim();
+        }
+        if (data.wmaCategory) {
+          document.getElementById('newsWma').value = mapNewsToTeacherCat(data.wmaCategory);
+        }
+        if (data.summary) {
+          document.getElementById('newsSummary').value = String(data.summary).trim();
+        }
+        const keyEl = document.getElementById('newsKeyTakeaway');
+        if (keyEl && data.keyTakeaway !== undefined) {
+          keyEl.value = String(data.keyTakeaway || '').trim();
+        }
+        if (data.sourceUrl !== undefined) {
+          const uv = String(data.sourceUrl || '').trim();
+          document.getElementById('newsUrl').value = (uv === '無' || uv === '-') ? '' : uv;
+        }
+      }
+
+      async function ensurePdfJsLoaded() {
+        if (window.pdfjsLib) return window.pdfjsLib;
+        await new Promise((resolve, reject) => {
+          const sc = document.createElement('script');
+          sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+          sc.onload = resolve;
+          sc.onerror = () => reject(new Error('無法載入 PDF 解析元件'));
+          document.head.appendChild(sc);
+        });
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        return window.pdfjsLib;
+      }
+
+      async function handleNewsPdfFile(file) {
+        if (!file || !/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
+          showToast('請選擇 PDF 格式的檔案', 'error');
           return;
         }
+        const btn = document.getElementById('btnUploadNewsPdf');
+        const oldHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.textContent = '⏳ 解析 PDF 中...';
+        try {
+          const pdfjs = await ensurePdfJsLoaded();
+          const buf = await file.arrayBuffer();
+          const pdf = await pdfjs.getDocument({ data: buf }).promise;
+          const maxPages = Math.min(pdf.numPages, 5);
+          let fullText = '';
+          for (let i = 1; i <= maxPages; i++) {
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            fullText += content.items.map(it => it.str).join(' ') + '\n';
+          }
+          fullText = fullText.replace(/\s+/g, ' ').trim();
+          if (fullText.length < 15) {
+            showToast('⚠️ 這份 PDF 可能是純圖片掃描檔（無可選取文字），建議改用「AI 指令」貼給 Gemini 判讀', 'error');
+            return;
+          }
+
+          let dateStr = new Date().toISOString().slice(0, 10);
+          const isoM = fullText.match(/(20\d{2})[-.\/](\d{1,2})[-.\/](\d{1,2})/);
+          const rocM = fullText.match(/(1\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+          if (isoM) {
+            dateStr = isoM[1] + '-' + String(isoM[2]).padStart(2, '0') + '-' + String(isoM[3]).padStart(2, '0');
+          } else if (rocM) {
+            dateStr = (parseInt(rocM[1], 10) + 1911) + '-' + String(rocM[2]).padStart(2, '0') + '-' + String(rocM[3]).padStart(2, '0');
+          }
+
+          const cleanTitle = file.name.replace(/\.pdf$/i, '').trim();
+          const excerpt = fullText.slice(0, 220) + (fullText.length > 220 ? '...' : '');
+          const cat = classifyNewsTextLocal(cleanTitle + ' ' + fullText.slice(0, 800));
+
+          document.getElementById('aiNewsPaste').value = '[PDF] ' + file.name + '\n' + excerpt;
+          applyParsedNewsToForm({
+            date: dateStr,
+            wmaCategory: cat,
+            summary: cleanTitle,
+            keyTakeaway: excerpt,
+            sourceUrl: 'PDF：' + file.name
+          });
+          showToast('✅ 已解析 PDF《' + file.name + '》並自動分類為【' + cat + '】！', 'success');
+        } catch (err) {
+          showToast('PDF 解析失敗：' + err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = oldHtml;
+        }
+      }
+
+      async function runSmartNewsParse() {
+        const raw = (document.getElementById('aiNewsPaste').value || '').trim();
+        if (!raw) {
+          showToast('請先貼上新聞網址、內文，或上傳 PDF', 'error');
+          return;
+        }
+
+        // 1) 若是純網址，直接透過 GAS 抓取網頁標題、日期與重點摘要
+        const singleUrlMatch = raw.match(/^https?:\/\/[^\s]+$/i);
+        if (singleUrlMatch) {
+          const url = singleUrlMatch[0];
+          const btn = document.getElementById('btnParseAiNews');
+          const oldHtml = btn.innerHTML;
+          btn.disabled = true;
+          btn.textContent = '⏳ 抓取網址內容中...';
+          try {
+            if (!state.gasUrl) {
+              const cat = classifyNewsTextLocal(url);
+              applyParsedNewsToForm({ wmaCategory: cat, summary: url, sourceUrl: url });
+              showToast('未設定 GAS 網址，已先填入連結（設定 GAS 後可自動抓新聞內文）', 'info');
+              return;
+            }
+            const res = await gasPost({ action: 'parse_news_url', url: url });
+            if (res && res.status === 'ok') {
+              applyParsedNewsToForm(res);
+              showToast('✅ 已自動抓取網址並分類為【' + document.getElementById('newsWma').value + '】！', 'success');
+            } else {
+              applyParsedNewsToForm({ sourceUrl: url, wmaCategory: classifyNewsTextLocal(url) });
+              showToast((res && res.message) || '無法自動抓取該網站，已先填入來源連結', 'error');
+            }
+          } catch (err) {
+            applyParsedNewsToForm({ sourceUrl: url });
+            showToast('網址抓取失敗：' + err.message, 'error');
+          } finally {
+            btn.disabled = false;
+            btn.innerHTML = oldHtml;
+          }
+          return;
+        }
+
+        // 2) 若包含 AI 回覆的 JSON 區塊
         let parsed = null;
         let proseBody = raw;
         const fenceMatch = raw.match(/```(?:cfd-news-json|json)?\s*([\s\S]*?)```/i);
@@ -6444,31 +6583,67 @@
         }
 
         if (parsed && typeof parsed === 'object') {
-          if (/^\d{4}-\d{2}-\d{2}$/.test(String(parsed.date || '').trim())) {
-            document.getElementById('newsDate').value = parsed.date.trim();
-          }
-          const catRaw = String(parsed.wmaCategory || '').trim();
-          if (catRaw) document.getElementById('newsWma').value = mapNewsToTeacherCat(catRaw);
-
-          const sumVal = String(parsed.summary || '').trim() || proseBody;
-          document.getElementById('newsSummary').value = sumVal;
-
-          const keyTakeawayEl = document.getElementById('newsKeyTakeaway');
-          if (keyTakeawayEl) keyTakeawayEl.value = String(parsed.keyTakeaway || '').trim();
-
-          const urlVal = String(parsed.sourceUrl || '').trim();
-          document.getElementById('newsUrl').value = (urlVal === '無' || urlVal === '-') ? '' : urlVal;
-
-          showToast('✅ 已自動分類為【' + document.getElementById('newsWma').value + '】並填入重點摘要，按下方送出即可！', 'success');
-        } else {
-          document.getElementById('newsSummary').value = raw;
-          const urlMatch = raw.match(/https?:\/\/[^\s]+/);
-          if (urlMatch && !document.getElementById('newsUrl').value.trim()) {
-            document.getElementById('newsUrl').value = urlMatch[0];
-          }
-          showToast('已將內容填入摘要框，確認分類後可直接送出！', 'info');
+          applyParsedNewsToForm({
+            date: parsed.date,
+            wmaCategory: parsed.wmaCategory,
+            summary: String(parsed.summary || '').trim() || proseBody,
+            keyTakeaway: parsed.keyTakeaway,
+            sourceUrl: parsed.sourceUrl
+          });
+          showToast('✅ 已自動分類為【' + document.getElementById('newsWma').value + '】並填入重點摘要！', 'success');
+          return;
         }
+
+        // 3) 一般純文字新聞內文：自動擷取首行作標題、其餘作重點，並自動分類
+        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const urlMatch = raw.match(/https?:\/\/[^\s]+/);
+        const titleGuess = (lines[0] || raw).slice(0, 120);
+        const bodyGuess = lines.length > 1 ? lines.slice(1).join(' ').slice(0, 220) : (raw.length > 120 ? raw.slice(0, 220) : '');
+        const cat = classifyNewsTextLocal(raw);
+        applyParsedNewsToForm({
+          wmaCategory: cat,
+          summary: titleGuess,
+          keyTakeaway: bodyGuess,
+          sourceUrl: urlMatch ? urlMatch[0] : ''
+        });
+        showToast('✅ 已自動解析文字並分類為【' + cat + '】！', 'success');
+      }
+
+      document.getElementById('btnParseAiNews').addEventListener('click', runSmartNewsParse);
+
+      document.getElementById('aiNewsPaste').addEventListener('paste', () => {
+        setTimeout(() => {
+          const val = (document.getElementById('aiNewsPaste').value || '').trim();
+          if (/^https?:\/\/[^\s]+$/i.test(val)) {
+            runSmartNewsParse();
+          }
+        }, 60);
       });
+
+      document.getElementById('btnUploadNewsPdf').addEventListener('click', () => {
+        document.getElementById('newsPdfInput').click();
+      });
+      document.getElementById('newsPdfInput').addEventListener('change', e => {
+        const f = e.target.files && e.target.files[0];
+        if (f) handleNewsPdfFile(f);
+        e.target.value = '';
+      });
+      const dropZone = document.getElementById('newsSmartDropZone');
+      if (dropZone) {
+        dropZone.addEventListener('dragover', e => {
+          e.preventDefault();
+          dropZone.classList.add('border-cyan-400', 'bg-cyan-500/10');
+        });
+        dropZone.addEventListener('dragleave', () => {
+          dropZone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
+        });
+        dropZone.addEventListener('drop', e => {
+          e.preventDefault();
+          dropZone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
+          const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) handleNewsPdfFile(f);
+        });
+      }
 
       document.getElementById('newsCatPills').addEventListener('click', e => {
         const btn = e.target.closest('.news-cat-pill');
