@@ -499,58 +499,15 @@
             <textarea id="newsSummary" rows="3" required placeholder="可直接由上方 AI 自動填入，或手動貼上新聞重點..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-3 text-slate-100"></textarea>
           </div>
 
-          <!-- 可摺疊進階細節（FOMC 四維度＋事件窗＋來源連結，全由 AI 自動判斷或選填） -->
-          <details id="newsAdvancedDetails" class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5 space-y-3">
-            <summary class="cursor-pointer select-none flex items-center justify-between gap-2">
-              <span class="font-bold text-slate-200">FOMC 四維度與事件細節（AI 自動判讀／選填）</span>
-              <span id="fomcLiveBadge" class="rounded-full px-2.5 py-0.5 text-[11px] font-bold pill-mute">尚未達標</span>
-            </summary>
-            <div class="mt-3 pt-3 border-t border-slate-800 space-y-3">
-              <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">經濟動能</label>
-                  <select id="fomcEco" class="fomc-sel w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-slate-100">
-                    <option value="-">- 未提及</option><option value="↑">↑ 樂觀/強勁</option><option value="→">→ 中性</option><option value="↓">↓ 悲觀</option><option value="↓↓">↓↓ 極度悲觀</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">就業市場</label>
-                  <select id="fomcJob" class="fomc-sel w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-slate-100">
-                    <option value="-">- 未提及</option><option value="↑">↑ 樂觀/強勁</option><option value="→">→ 中性</option><option value="↓">↓ 悲觀</option><option value="↓↓">↓↓ 極度悲觀</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">物價通膨</label>
-                  <select id="fomcInf" class="fomc-sel w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-slate-100">
-                    <option value="-">- 未提及</option><option value="↑">↑ 升溫</option><option value="→">→ 中性</option><option value="↓">↓ 降溫/悲觀</option><option value="↓↓">↓↓ 急降/通縮</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">金融條件</label>
-                  <select id="fomcFin" class="fomc-sel w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-slate-100">
-                    <option value="-">- 未提及</option><option value="↑">↑ 寬鬆</option><option value="→">→ 中性</option><option value="↓">↓ 收緊</option><option value="↓↓">↓↓ 劇烈緊縮</option>
-                  </select>
-                </div>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-slate-400 mb-1">事件時間窗（選填）</label>
-                  <select id="newsEvent" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100">
-                    <option value="無">無</option>
-                    <option value="8月全球央行年會">8月全球央行年會</option>
-                    <option value="美國主權信評">美國主權信評</option>
-                    <option value="美債上限 X-date">美債上限 X-date</option>
-                    <option value="FOMC 會議">FOMC 會議</option>
-                    <option value="其他重大事件">其他重大事件</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-slate-400 mb-1">來源連結 / 備註（選填）</label>
-                  <input id="newsUrl" type="text" placeholder="https://... 或出處備註" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100" />
-                </div>
-              </div>
-            </div>
-          </details>
+          <div>
+            <label class="block text-slate-400 mb-1">💡 內容重點摘要／思考方向（選填）</label>
+            <textarea id="newsKeyTakeaway" rows="2" placeholder="例：市場擔憂升息壓抑景氣；搭配檢查美債10Y殖利率與S&P500技術位階..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-3 text-slate-100"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-slate-400 mb-1">來源連結 / 備註（選填）</label>
+            <input id="newsUrl" type="text" placeholder="https://... 或出處備註" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100" />
+          </div>
 
           <button type="submit" id="btnSubmitNews" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-500 py-2.5 text-sm font-bold text-white shadow-lg shadow-amber-600/20 transition">
             <i data-lucide="plus-circle" class="h-4 w-4"></i>寫入 04_Daily_News（單筆建議新聞）
@@ -5640,18 +5597,25 @@
       }
     }
 
-    function updateFomcLivePreview() {
-      const vals = ['fomcEco', 'fomcJob', 'fomcInf', 'fomcFin'].map(id => document.getElementById(id).value);
-      const dd = vals.filter(v => v === '↓↓').length;
-      const d = vals.filter(v => v === '↓' || v === '↓↓').length;
-      const badge = document.getElementById('fomcLiveBadge');
-      if (dd >= 2 || d >= 3) {
-        badge.className = 'rounded-full px-2.5 py-0.5 text-[11px] font-bold pill-bear';
-        badge.textContent = '🔔 達成實質降息門檻';
-      } else {
-        badge.className = 'rounded-full px-2.5 py-0.5 text-[11px] font-bold pill-mute';
-        badge.textContent = '尚未達標 (↓:' + d + ' / ↓↓:' + dd + ')';
+    function getNewsThinkingHint(n) {
+      const cat = mapNewsToTeacherCat(n['WMA 傳導分類']);
+      const text = String(n['新聞標題與摘要'] || '');
+      if (cat.includes('殖利率')) {
+        if (/通膨|CPI|PCE|物價|關稅/.test(text)) {
+          return '觀察通膨預期是否推升名目利率，並回頭對照美債 10Y 與美元指數技術位階是否同步突破。';
+        }
+        return '先看美債 10Y 殖利率與美元指數是否走強；若利率上行，留意對股市估值與長天期債券的壓力。';
       }
+      if (cat.includes('匯市')) {
+        return '美金與各國貨幣成反比：對照美元指數、台幣與日圓關鍵頸線，判讀外資資金流向。';
+      }
+      if (cat.includes('股市')) {
+        return '新聞僅作題材輔助，回到 S&P500、費半、台股的波浪位階、均線與量價結構確認多空方向。';
+      }
+      if (cat.includes('大宗商品')) {
+        return '油價與原物料牽動通膨預期 → 進而影響利率方向；留意布蘭特原油與黃金技術型態是否表態。';
+      }
+      return '回歸「邏輯為先、技術為主、新聞為輔」：先確認總經傳導方向，再看對應標的技術位階是否配合。';
     }
 
     const LOCAL_CUSTOM_NEWS_KEY = 'cfd_local_custom_news_v1';
@@ -5717,26 +5681,32 @@
         return;
       }
 
-      const renderCard = (n, idx) => `
-        <div class="rounded-xl bg-slate-900/85 border border-slate-800 p-3 space-y-1.5">
+      const renderCard = (n, idx) => {
+        const rawSummary = String(n['新聞標題與摘要'] || '').trim();
+        const parts = rawSummary.split(/\n?💡\s*內容重點：/);
+        const titlePart = (parts[0] || '').trim();
+        const excerptPart = parts.slice(1).join(' ').trim();
+        const thinkingHint = getNewsThinkingHint(n);
+        const hasUrl = n['來源連結 / 備註'] && /^https?:\/\//.test(String(n['來源連結 / 備註']));
+        return `
+        <div class="rounded-xl bg-slate-900/85 border border-slate-800 p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="font-mono text-slate-400">${escapeHtml(n['日期'])}</span>
               ${n['事件時間窗'] && n['事件時間窗'] !== '無' ? '<span class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-300">' + escapeHtml(n['事件時間窗']) + '</span>' : ''}
               ${n._local ? '<span class="rounded bg-cyan-500/20 border border-cyan-500/35 px-1.5 py-0.5 text-[10px] text-cyan-200">本機建議</span>' : ''}
             </div>
-            <div class="flex items-center gap-1.5">
-              <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${getLightClass(n['降息門檻判定'])}">${escapeHtml(n['降息門檻判定'] || '未評分')}</span>
+            <div class="flex items-center gap-2">
+              ${hasUrl ? '<a href="' + escapeHtml(n['來源連結 / 備註']) + '" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-amber-400 hover:underline">查看原文 ↗</a>' : ''}
               <button type="button" data-news-idx="${idx}" class="delete-news-btn rounded bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 px-1.5 py-0.5 text-[10px] font-semibold text-rose-300 transition" title="刪除此則新聞">🗑 刪除</button>
             </div>
           </div>
-          <div class="text-slate-200 leading-relaxed">${escapeHtml(n['新聞標題與摘要'])}</div>
-          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-            <span>FOMC：經濟 ${escapeHtml(n['FOMC-經濟'] || '-')} ｜ 就業 ${escapeHtml(n['FOMC-就業'] || '-')} ｜ 物價 ${escapeHtml(n['FOMC-物價'] || '-')} ｜ 金融 ${escapeHtml(n['FOMC-金融條件'] || '-')}</span>
-            ${n['來源連結 / 備註'] && /^https?:\/\//.test(String(n['來源連結 / 備註'])) ? '<a href="' + escapeHtml(n['來源連結 / 備註']) + '" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">查看原文 ↗</a>' : ''}
-          </div>
+          <div class="text-slate-100 font-semibold leading-relaxed">${escapeHtml(titlePart)}</div>
+          ${excerptPart ? `<div class="rounded-lg bg-slate-950/75 border border-slate-800/90 px-2.5 py-2 text-[11px] text-slate-300 leading-relaxed"><span class="font-bold text-amber-300">💡 內容重點：</span>${escapeHtml(excerptPart)}</div>` : ''}
+          <div class="rounded-lg bg-indigo-950/30 border border-indigo-500/25 px-2.5 py-1.5 text-[11px] text-indigo-200/90 leading-relaxed"><span class="font-bold text-indigo-300">🧭 思考方向：</span>${escapeHtml(thinkingHint)}</div>
         </div>
-      `;
+        `;
+      };
 
       if (state.activeNewsCategory === 'ALL') {
         // 依六大類直接分組顯示（含其他未預期分類）
@@ -6432,20 +6402,16 @@
 
       // 新聞過濾器：AI 判讀指令複製 & 智慧自動解析填表
       const AI_NEWS_PROMPT = [
-        '請幫我依照《CFD 啟富達》的「WMA 傳導鏈」與「FOMC 降息四維度計分法」判讀這則財經新聞（網址、PDF、截圖或內文）。',
-        '如果新聞沒有提到某個 FOMC 維度或事件窗，請填「-」或「無」，不要硬猜。',
+        '請幫我依照《CFD 啟富達》核心觀念「邏輯為先、技術為主、新聞為輔」判讀這則財經新聞（網址、PDF、截圖或內文）。',
+        '新聞僅作為輔助思考的參考，請提煉出關鍵數據/事實與我們應該搭配檢查的邏輯或技術位階。',
         '請先用簡短白話說明核心影響，並在回覆最底部附上以下 JSON 區塊，讓我直接貼回戰情室自動分類歸檔：',
         '',
         '```cfd-news-json',
         '{',
         '  "date": "YYYY-MM-DD（新聞日期，若未知留空）",',
         '  "wmaCategory": "1. 殖利率和美元 或 2. 匯市 或 3. 股市 或 4. 大宗商品 或 5. 其他（關注標的）",',
-        '  "summary": "新聞標題與 2-4 句關鍵數據及傳導鏈解讀",',
-        '  "fomcEconomy": "- 或 ↑ 或 → 或 ↓ 或 ↓↓",',
-        '  "fomcJobs": "- 或 ↑ 或 → 或 ↓ 或 ↓↓",',
-        '  "fomcInflation": "- 或 ↑ 或 → 或 ↓ 或 ↓↓",',
-        '  "fomcFinancial": "- 或 ↑ 或 → 或 ↓ 或 ↓↓",',
-        '  "eventWindow": "無 或 8月全球央行年會 或 美國主權信評 或 美債上限 X-date 或 FOMC 會議 或 其他重大事件",',
+        '  "summary": "新聞標題",',
+        '  "keyTakeaway": "2-3 句內容重點摘要與邏輯／技術思考方向",',
         '  "sourceUrl": "新聞網址或出處名稱（若無留空）"',
         '}',
         '```'
@@ -6487,32 +6453,13 @@
           const sumVal = String(parsed.summary || '').trim() || proseBody;
           document.getElementById('newsSummary').value = sumVal;
 
-          const validFomc = ['-', '↑', '→', '↓', '↓↓'];
-          let hasDetails = false;
-          const setFomc = (elId, rawV) => {
-            const v = String(rawV || '-').trim();
-            const finalV = validFomc.includes(v) ? v : '-';
-            document.getElementById(elId).value = finalV;
-            if (finalV !== '-') hasDetails = true;
-          };
-          setFomc('fomcEco', parsed.fomcEconomy);
-          setFomc('fomcJob', parsed.fomcJobs);
-          setFomc('fomcInf', parsed.fomcInflation);
-          setFomc('fomcFin', parsed.fomcFinancial);
-          updateFomcLivePreview();
-
-          const validEvs = ['無', '8月全球央行年會', '美國主權信評', '美債上限 X-date', 'FOMC 會議', '其他重大事件'];
-          const evRaw = String(parsed.eventWindow || '無').trim();
-          const matchedEv = validEvs.find(ev => evRaw.includes(ev)) || '無';
-          document.getElementById('newsEvent').value = matchedEv;
-          if (matchedEv !== '無') hasDetails = true;
+          const keyTakeawayEl = document.getElementById('newsKeyTakeaway');
+          if (keyTakeawayEl) keyTakeawayEl.value = String(parsed.keyTakeaway || '').trim();
 
           const urlVal = String(parsed.sourceUrl || '').trim();
           document.getElementById('newsUrl').value = (urlVal === '無' || urlVal === '-') ? '' : urlVal;
-          if (document.getElementById('newsUrl').value) hasDetails = true;
 
-          if (hasDetails) document.getElementById('newsAdvancedDetails').open = true;
-          showToast('✅ 已自動分類為【' + document.getElementById('newsWma').value + '】並填入評分，按下方送出即可！', 'success');
+          showToast('✅ 已自動分類為【' + document.getElementById('newsWma').value + '】並填入重點摘要，按下方送出即可！', 'success');
         } else {
           document.getElementById('newsSummary').value = raw;
           const urlMatch = raw.match(/https?:\/\/[^\s]+/);
@@ -6523,7 +6470,6 @@
         }
       });
 
-      document.querySelectorAll('.fomc-sel').forEach(s => s.addEventListener('change', updateFomcLivePreview));
       document.getElementById('newsCatPills').addEventListener('click', e => {
         const btn = e.target.closest('.news-cat-pill');
         if (btn && btn.dataset.newsCat) {
@@ -6533,16 +6479,19 @@
       });
       document.getElementById('newsFilterForm').addEventListener('submit', async e => {
         e.preventDefault();
+        const baseSummary = document.getElementById('newsSummary').value.trim();
+        const takeaway = (document.getElementById('newsKeyTakeaway').value || '').trim();
+        const combinedSummary = takeaway ? (baseSummary + '\n💡 內容重點：' + takeaway) : baseSummary;
         const payload = {
           action: 'add_news',
           date: document.getElementById('newsDate').value,
-          summary: document.getElementById('newsSummary').value,
+          summary: combinedSummary,
           wmaCategory: document.getElementById('newsWma').value,
-          fomcEconomy: document.getElementById('fomcEco').value,
-          fomcJobs: document.getElementById('fomcJob').value,
-          fomcInflation: document.getElementById('fomcInf').value,
-          fomcFinancial: document.getElementById('fomcFin').value,
-          eventWindow: document.getElementById('newsEvent').value,
+          fomcEconomy: '-',
+          fomcJobs: '-',
+          fomcInflation: '-',
+          fomcFinancial: '-',
+          eventWindow: '無',
           sourceUrl: document.getElementById('newsUrl').value
         };
         const btn = document.getElementById('btnSubmitNews');
@@ -6558,12 +6507,12 @@
               '日期': payload.date,
               '新聞標題與摘要': '[建議新聞] ' + payload.summary,
               'WMA 傳導分類': payload.wmaCategory,
-              'FOMC-經濟': payload.fomcEconomy,
-              'FOMC-就業': payload.fomcJobs,
-              'FOMC-物價': payload.fomcInflation,
-              'FOMC-金融條件': payload.fomcFinancial,
-              '降息門檻判定': '尚未達標',
-              '事件時間窗': payload.eventWindow,
+              'FOMC-經濟': '-',
+              'FOMC-就業': '-',
+              'FOMC-物價': '-',
+              'FOMC-金融條件': '-',
+              '降息門檻判定': '輔助思考',
+              '事件時間窗': '無',
               '來源連結 / 備註': payload.sourceUrl,
               _local: true
             });
@@ -6574,8 +6523,6 @@
           document.getElementById('newsFilterForm').reset();
           document.getElementById('aiNewsPaste').value = '';
           document.getElementById('newsDate').value = new Date().toISOString().slice(0, 10);
-          document.getElementById('newsAdvancedDetails').open = false;
-          updateFomcLivePreview();
         } catch (err) {
           showToast('寫入失敗：' + err.message, 'error');
         } finally {
