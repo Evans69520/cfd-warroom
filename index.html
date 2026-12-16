@@ -687,9 +687,14 @@
                   <input id="chkOverlaySwings" type="checkbox" class="h-3 w-3 accent-cyan-400 rounded cursor-pointer">
                   <span>🌊 各小波段數值</span>
                 </label>
+                <label class="inline-flex items-center gap-1 rounded-md bg-slate-900 border border-amber-500/45 px-2 py-0.5 text-[10px] text-amber-200 cursor-pointer hover:border-amber-400 transition select-none" title="依目前可視區間偵測 KD / MACD 已確認背離與正在形成中的背離">
+                  <input id="chkOverlayDiv" type="checkbox" class="h-3 w-3 accent-amber-400 rounded cursor-pointer">
+                  <span>⚡ 指標背離 (區段／形成中)</span>
+                </label>
               </div>
             </div>
             <div id="chartPatternLegend" class="hidden mb-1.5 rounded-lg bg-fuchsia-950/35 border border-fuchsia-500/35 px-2.5 py-1 text-[10px] text-fuchsia-100 flex flex-wrap items-center justify-between gap-2 tabular-nums"></div>
+            <div id="chartDivLegend" class="hidden mb-1.5 rounded-lg bg-amber-950/30 border border-amber-500/35 px-2.5 py-1 text-[10px] text-amber-100 flex flex-wrap items-center justify-between gap-2 tabular-nums"></div>
             <div id="tvMainChart" class="relative h-64 sm:h-72 w-full"></div>
           </div>
 
@@ -2972,9 +2977,110 @@
       return pivots;
     }
 
+    function detectIndicatorDivergences(bars, startIdx, endIdx, tf) {
+      const res = { kd: [], macd: [] };
+      if (!Array.isArray(bars) || endIdx - startIdx < 12) return res;
+      const win = tf === 'M' ? 2 : (tf === 'W' ? 3 : 4);
+
+      const swingHighs = [];
+      const swingLows = [];
+      for (let i = startIdx + win; i <= endIdx - win; i++) {
+        let isH = true, isL = true;
+        const hi = Number(bars[i].h), lo = Number(bars[i].l);
+        for (let j = i - win; j <= i + win; j++) {
+          if (j === i) continue;
+          if (Number(bars[j].h) > hi) isH = false;
+          if (Number(bars[j].l) < lo) isL = false;
+        }
+        if (isH && (swingHighs.length === 0 || i - swingHighs[swingHighs.length - 1].idx >= win + 1)) {
+          swingHighs.push({ idx: i, date: bars[i].t, price: hi });
+        }
+        if (isL && (swingLows.length === 0 || i - swingLows[swingLows.length - 1].idx >= win + 1)) {
+          swingLows.push({ idx: i, date: bars[i].t, price: lo });
+        }
+      }
+
+      const checkPairs = (arr, isHigh, indKey, outList) => {
+        for (let i = 1; i < arr.length; i++) {
+          const p1 = arr[i - 1], p2 = arr[i];
+          if (p2.idx - p1.idx < win + 2 || p2.idx - p1.idx > 95) continue;
+          const v1 = bars[p1.idx][indKey], v2 = bars[p2.idx][indKey];
+          if (v1 == null || v2 == null) continue;
+          if (isHigh) {
+            const priceHigher = p2.price > p1.price * 1.003;
+            const indLower = indKey === 'k' ? (v2 < v1 - 3 && v1 >= 55) : (v2 < v1 && (v1 <= 0 || v2 < v1 * 0.94));
+            if (priceHigher && indLower) {
+              outList.push({ type: 'bear', status: 'confirmed', p1, p2, v1, v2, indKey });
+            }
+          } else {
+            const priceLower = p2.price < p1.price * 0.997;
+            const indHigher = indKey === 'k' ? (v2 > v1 + 3 && v1 <= 45) : (v2 > v1);
+            if (priceLower && indHigher) {
+              outList.push({ type: 'bull', status: 'confirmed', p1, p2, v1, v2, indKey });
+            }
+          }
+        }
+      };
+
+      checkPairs(swingHighs, true, 'k', res.kd);
+      checkPairs(swingLows, false, 'k', res.kd);
+      checkPairs(swingHighs, true, 'dif', res.macd);
+      checkPairs(swingLows, false, 'dif', res.macd);
+
+      // 只保留可視區間內最近 2 組已確認背離，避免畫面雜亂
+      res.kd = res.kd.slice(-2);
+      res.macd = res.macd.slice(-2);
+
+      // 偵測「正在形成中」的即時背離（拿最後一個已確認轉折與右側最新極值比對）
+      const tailStart = Math.max(startIdx, endIdx - win - 2);
+      if (swingHighs.length >= 1) {
+        const lastH = swingHighs[swingHighs.length - 1];
+        let edgeH = null;
+        for (let i = Math.max(tailStart, lastH.idx + win + 1); i <= endIdx; i++) {
+          if (!edgeH || Number(bars[i].h) > edgeH.price) {
+            edgeH = { idx: i, date: bars[i].t, price: Number(bars[i].h) };
+          }
+        }
+        if (edgeH && edgeH.price > lastH.price * 1.002) {
+          ['k', 'dif'].forEach(indKey => {
+            const v1 = bars[lastH.idx][indKey], v2 = bars[edgeH.idx][indKey];
+            if (v1 == null || v2 == null) return;
+            const ok = indKey === 'k' ? (v2 < v1 - 2.5 && v1 >= 55) : (v2 < v1);
+            if (ok) {
+              res[indKey === 'k' ? 'kd' : 'macd'].push({ type: 'bear', status: 'forming', p1: lastH, p2: edgeH, v1, v2, indKey });
+            }
+          });
+        }
+      }
+      if (swingLows.length >= 1) {
+        const lastL = swingLows[swingLows.length - 1];
+        let edgeL = null;
+        for (let i = Math.max(tailStart, lastL.idx + win + 1); i <= endIdx; i++) {
+          if (!edgeL || Number(bars[i].l) < edgeL.price) {
+            edgeL = { idx: i, date: bars[i].t, price: Number(bars[i].l) };
+          }
+        }
+        if (edgeL && edgeL.price < lastL.price * 0.998) {
+          ['k', 'dif'].forEach(indKey => {
+            const v1 = bars[lastL.idx][indKey], v2 = bars[edgeL.idx][indKey];
+            if (v1 == null || v2 == null) return;
+            const ok = indKey === 'k' ? (v2 > v1 + 2.5 && v1 <= 45) : (v2 > v1);
+            if (ok) {
+              res[indKey === 'k' ? 'kd' : 'macd'].push({ type: 'bull', status: 'forming', p1: lastL, p2: edgeL, v1, v2, indKey });
+            }
+          });
+        }
+      }
+      return res;
+    }
+
     function refreshChartOverlays(item, bars, tf) {
       const mainChart = state.tvCharts && state.tvCharts.main;
       const candle = state.tvCharts && state.tvCharts.candle;
+      const kdChart = state.tvCharts && state.tvCharts.kd;
+      const ks = state.tvCharts && state.tvCharts.ks;
+      const macdChart = state.tvCharts && state.tvCharts.macd;
+      const difSeries = state.tvCharts && state.tvCharts.difSeries;
       if (!mainChart || !candle) return;
 
       // 1. 清除舊 PriceLines 與 Overlay LineSeries
@@ -2992,8 +3098,22 @@
       }
       state.tvCharts.overlaySeries = [];
 
+      if (kdChart && Array.isArray(state.tvCharts.kdOverlaySeries)) {
+        state.tvCharts.kdOverlaySeries.forEach(s => { try { kdChart.removeSeries(s); } catch (e) {} });
+      }
+      state.tvCharts.kdOverlaySeries = [];
+      if (ks) { try { ks.setMarkers([]); } catch (e) {} }
+
+      if (macdChart && Array.isArray(state.tvCharts.macdOverlaySeries)) {
+        state.tvCharts.macdOverlaySeries.forEach(s => { try { macdChart.removeSeries(s); } catch (e) {} });
+      }
+      state.tvCharts.macdOverlaySeries = [];
+      if (difSeries) { try { difSeries.setMarkers([]); } catch (e) {} }
+
       const legendEl = document.getElementById('chartPatternLegend');
       if (legendEl) { legendEl.classList.add('hidden'); legendEl.innerHTML = ''; }
+      const divLegendEl = document.getElementById('chartDivLegend');
+      if (divLegendEl) { divLegendEl.classList.add('hidden'); divLegendEl.innerHTML = ''; }
 
       if (!Array.isArray(bars) || bars.length < 5) {
         try { candle.setMarkers([]); } catch (e) {}
@@ -3143,6 +3263,104 @@
               text: `${fmtP(sv.price)}`
             });
           });
+        }
+      }
+
+      // --- D. 疊加「指標背離（區段已確認／正在形成）」 ---
+      if (state.showDivOnChart) {
+        let startIdx = 0, endIdx = bars.length - 1;
+        try {
+          const vis = mainChart.timeScale().getVisibleLogicalRange();
+          if (vis && isFinite(vis.from) && isFinite(vis.to)) {
+            startIdx = Math.max(0, Math.floor(vis.from));
+            endIdx = Math.min(bars.length - 1, Math.ceil(vis.to));
+          }
+        } catch (e) {}
+
+        const divs = detectIndicatorDivergences(bars, startIdx, endIdx, tf);
+        const kdMarkers = [];
+        const macdMarkers = [];
+        const summaryTags = [];
+
+        const drawDivList = (list, subChart, subOverlayArr, subMarkers, labelPrefix) => {
+          list.forEach(dv => {
+            const isBear = dv.type === 'bear';
+            const isForming = dv.status === 'forming';
+            const color = isBear ? '#fb7185' : '#34d399';
+            const lineStyle = isForming ? 2 : 0;
+            const statusText = isForming ? '形成中' : '區段';
+            const dirText = isBear ? '頂背離' : '底背離';
+
+            // 主圖連線
+            const pLine = mainChart.addLineSeries({
+              color: color,
+              lineWidth: 2,
+              lineStyle: lineStyle,
+              priceLineVisible: false,
+              lastValueVisible: false
+            });
+            pLine.setData([
+              { time: dv.p1.date, value: dv.p1.price },
+              { time: dv.p2.date, value: dv.p2.price }
+            ]);
+            state.tvCharts.overlaySeries.push(pLine);
+
+            allMarkers.push({
+              time: dv.p2.date,
+              position: isBear ? 'aboveBar' : 'belowBar',
+              color: color,
+              shape: 'circle',
+              text: `${isForming ? '⏳' : '⚡'} ${labelPrefix}${dirText}(${statusText})`
+            });
+
+            // 副圖連線與標記
+            if (subChart) {
+              const sLine = subChart.addLineSeries({
+                color: color,
+                lineWidth: 2,
+                lineStyle: lineStyle,
+                priceLineVisible: false,
+                lastValueVisible: false
+              });
+              sLine.setData([
+                { time: dv.p1.date, value: dv.v1 },
+                { time: dv.p2.date, value: dv.v2 }
+              ]);
+              subOverlayArr.push(sLine);
+              subMarkers.push({
+                time: dv.p2.date,
+                position: isBear ? 'aboveBar' : 'belowBar',
+                color: color,
+                shape: 'circle',
+                text: `${dirText}(${statusText})`
+              });
+            }
+
+            summaryTags.push(
+              `<span class="${isBear ? 'text-rose-300' : 'text-emerald-300'}">${isForming ? '⏳ 正在形成' : '✅ 區段已確認'}：${labelPrefix}${dirText} (${dv.p1.date.slice(5)} → ${dv.p2.date.slice(5)})</span>`
+            );
+          });
+        };
+
+        drawDivList(divs.kd, kdChart, state.tvCharts.kdOverlaySeries, kdMarkers, 'KD');
+        drawDivList(divs.macd, macdChart, state.tvCharts.macdOverlaySeries, macdMarkers, 'MACD');
+
+        const barIndexMapForSub = new Map(bars.map((b, i) => [b.t, i]));
+        if (ks && kdMarkers.length) {
+          kdMarkers.sort((a, b) => (barIndexMapForSub.get(a.time) ?? 0) - (barIndexMapForSub.get(b.time) ?? 0));
+          try { ks.setMarkers(kdMarkers); } catch (e) {}
+        }
+        if (difSeries && macdMarkers.length) {
+          macdMarkers.sort((a, b) => (barIndexMapForSub.get(a.time) ?? 0) - (barIndexMapForSub.get(b.time) ?? 0));
+          try { difSeries.setMarkers(macdMarkers); } catch (e) {}
+        }
+
+        if (divLegendEl) {
+          divLegendEl.classList.remove('hidden');
+          const rangeLabel = `${bars[startIdx]?.t || ''} ～ ${bars[endIdx]?.t || ''}`;
+          divLegendEl.innerHTML = summaryTags.length > 0
+            ? `<span>⚡ <strong>可視區間背離 (${rangeLabel})</strong></span><span class="flex flex-wrap items-center gap-3">${summaryTags.join('')}</span>`
+            : `<span>⚡ <strong>可視區間 (${rangeLabel})</strong>：目前此區段內無明顯 KD／MACD 背離（實線=區段已確認、虛線=正在形成中）</span>`;
         }
       }
 
@@ -5100,6 +5318,7 @@
       const chk8 = document.getElementById('chkOverlay8Steps');
       const chkPat = document.getElementById('chkOverlayPattern');
       const chkSw = document.getElementById('chkOverlaySwings');
+      const chkDiv = document.getElementById('chkOverlayDiv');
       if (chk8) {
         chk8.checked = !!state.show8StepOnChart;
         chk8.onchange = () => {
@@ -5123,8 +5342,12 @@
           refreshChartOverlays(curItemForOverlay, state.modalChartBars, state.modalTf);
         };
       }
-      if (state.show8StepOnChart || state.showPatternOnChart || state.showSwingsOnChart) {
-        refreshChartOverlays(curItemForOverlay, bars, state.modalTf);
+      if (chkDiv) {
+        chkDiv.checked = !!state.showDivOnChart;
+        chkDiv.onchange = () => {
+          state.showDivOnChart = chkDiv.checked;
+          refreshChartOverlays(curItemForOverlay, state.modalChartBars, state.modalTf);
+        };
       }
 
       // 2. KD 副圖（以全時間點補齊確保邏輯索引 100% 對齊）
@@ -5142,6 +5365,8 @@
       const ds = kdChart.addLineSeries({ color: '#22d3ee', lineWidth: 1.5, priceLineVisible: false });
       ds.setData(bars.map(b => b.d != null ? { time: b.t, value: b.d } : { time: b.t }));
       state.tvCharts.kd = kdChart;
+      state.tvCharts.ks = ks;
+      state.tvCharts.kdOverlaySeries = [];
 
       // 3. MACD 副圖（底部統一顯示共同時間軸）
       const macdEl = document.getElementById('tvMacdChart');
@@ -5158,6 +5383,8 @@
       const deaSeries = macdChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
       deaSeries.setData(bars.map(b => b.dea != null ? { time: b.t, value: b.dea } : { time: b.t }));
       state.tvCharts.macd = macdChart;
+      state.tvCharts.difSeries = difSeries;
+      state.tvCharts.macdOverlaySeries = [];
 
       // 初始全部對齊顯示範圍，並套用目前選擇的時間區間（預設全部）
       mainChart.timeScale().fitContent();
@@ -5166,6 +5393,19 @@
       if (typeof applyChartTimeRange === 'function') {
         applyChartTimeRange(state.modalRange || 'ALL');
       }
+
+      if (state.show8StepOnChart || state.showPatternOnChart || state.showSwingsOnChart || state.showDivOnChart) {
+        refreshChartOverlays(curItemForOverlay, bars, state.modalTf);
+      }
+
+      let divRangeTimer = null;
+      mainChart.timeScale().subscribeVisibleLogicalRangeChange(() => {
+        if (!state.showDivOnChart) return;
+        clearTimeout(divRangeTimer);
+        divRangeTimer = setTimeout(() => {
+          refreshChartOverlays(curItemForOverlay, state.modalChartBars || bars, state.modalTf);
+        }, 180);
+      });
 
       // 雙向時間軸縮放與拖曳連動
       const allPanes = [
