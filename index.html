@@ -122,46 +122,9 @@
 
     <!-- ==================== 分頁 1：戰場雷達 ==================== -->
     <section id="tab-radar" class="tab-panel space-y-6">
-      <!-- 🧭 啟富達核心總圖：景氣 全球股/債/匯投資邏輯架構（即時數據連動版） -->
-      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4 border-indigo-500/35">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="rounded-lg bg-indigo-600/25 border border-indigo-400/40 px-2.5 py-1 text-xs font-extrabold text-indigo-200">🧭 景氣：全球股／債／匯投資邏輯架構</span>
-            <button type="button" data-guide="section:master_map" class="guide-link inline-flex items-center gap-1 rounded-full bg-indigo-500/15 hover:bg-indigo-500/30 border border-indigo-400/35 px-2.5 py-0.5 text-[10px] font-semibold text-indigo-200 transition">ⓘ 說明與現況</button>
-          </div>
-          <div class="flex items-center gap-1.5 text-[11px] font-bold text-slate-300">
-            <span class="rounded bg-slate-800 px-2 py-0.5 text-cyan-300">總經</span>
-            <span class="text-slate-500">➔</span>
-            <span class="rounded bg-slate-800 px-2 py-0.5 text-amber-300">個經</span>
-            <span class="text-slate-500">➔</span>
-            <span class="rounded bg-slate-800 px-2 py-0.5 text-emerald-300">股／債／匯</span>
-          </div>
-        </div>
-
-        <!-- 總圖核心傳導鏈（左：美國經濟與利率 → 右：股/債/匯三市場） -->
-        <div id="masterLogicMapBody" class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch text-xs"></div>
-
-        <!-- 底部：1. 數據分類 ｜ 2. 每月時序（月初 ─ 月中 ─ 月底） -->
-        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <span class="font-bold text-slate-300">📅 總經數據每月時序軸（月初 ── 月中 ── 月底）</span>
-            <span class="text-slate-500">點擊上方任一節點可看即時現況或直達對應市場分類</span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
-            <div class="rounded-lg bg-slate-900/90 border border-slate-800 px-3 py-2">
-              <div class="font-bold text-cyan-300 mb-0.5">月初（1～10日）</div>
-              <div class="text-slate-400">美國 ISM 製造業 PMI、非農就業、失業率、工資年增率</div>
-            </div>
-            <div class="rounded-lg bg-slate-900/90 border border-slate-800 px-3 py-2">
-              <div class="font-bold text-amber-300 mb-0.5">月中（11～20日）</div>
-              <div class="text-slate-400">美國 CPI / PPI 通膨、FOMC 利率決議、零售銷售</div>
-            </div>
-            <div class="rounded-lg bg-slate-900/90 border border-slate-800 px-3 py-2">
-              <div class="font-bold text-indigo-300 mb-0.5">月底（21～31日）</div>
-              <div class="text-slate-400">美國 PCE 物價、GDP 數據、台灣 M1B-M2 資金剪刀差</div>
-            </div>
-          </div>
-        </div>
+      <!-- 🧭 啟富達核心總圖：完全還原講義版面（景氣：全球股/債/匯投資邏輯架構） -->
+      <div class="glass-card rounded-2xl p-4 sm:p-6 border-indigo-500/35 overflow-x-auto">
+        <div id="masterLogicMapBody" class="min-w-[680px]"></div>
       </div>
 
       <!-- 追蹤標的 [月][週][日] 三燈並排雷達 -->
@@ -1653,77 +1616,173 @@
       const pmi = findM('PMI');
       const job = findM('失業');
 
+      const twDay = new Date(Date.now() + 8 * 3600000).getUTCDate();
+      const activePhase = twDay <= 10 ? 'early' : (twDay <= 20 ? 'mid' : 'late');
+
       wrap.innerHTML = `
-        <!-- 左側：美國經濟和利率傳導引擎 -->
-        <div class="lg:col-span-7 rounded-xl bg-slate-900/90 border border-slate-800 p-3.5 flex flex-col justify-between gap-3">
-          <div class="flex items-center justify-between">
-            <span class="font-extrabold text-amber-300">🇺🇸 美國經濟和利率（核心驅動源）</span>
-            <span class="text-[10px] text-slate-400">油價 ➔ 通膨 ➔ 利率 ＋ GDP 牽動</span>
-          </div>
-
-          <!-- (4) 油價 -> (2) 通膨 -> (3) 利率 -->
-          <div class="grid grid-cols-1 sm:grid-cols-11 gap-2 items-center">
-            <button type="button" data-jump-cat="4. 大宗商品" class="jump-cat-btn sm:col-span-3 rounded-xl bg-slate-950 hover:border-amber-400/60 border border-slate-700 p-2.5 text-left transition">
-              <div class="text-[10px] font-bold text-amber-300">(4) 油價</div>
-              <div class="mt-0.5 tabular-nums text-sm font-extrabold text-white">${escapeHtml(oil['最新收盤'] || '-')}</div>
-              <div class="text-[10px] text-slate-400">布蘭特 ${escapeHtml(oil['週線燈號'] || '')}</div>
-            </button>
-            <div class="hidden sm:flex sm:col-span-1 justify-center text-slate-500 font-bold">➔</div>
-            <button type="button" data-guide="macro:1" class="guide-link sm:col-span-3 rounded-xl bg-slate-950 hover:border-cyan-400/60 border border-slate-700 p-2.5 text-left transition">
-              <div class="text-[10px] font-bold text-cyan-300">(2) 通膨 CPI</div>
-              <div class="mt-0.5 tabular-nums text-sm font-extrabold text-white">${escapeHtml(cpi.value || '-')} <span class="text-xs text-indigo-300">${escapeHtml(cpi.direction || '')}</span></div>
-              <div class="text-[10px] text-slate-400 truncate">點看 CPI 說明</div>
-            </button>
-            <div class="hidden sm:flex sm:col-span-1 justify-center text-slate-500 font-bold">➔</div>
-            <button type="button" data-jump-cat="1. 殖利率和美元" class="jump-cat-btn sm:col-span-3 rounded-xl bg-indigo-950/60 hover:border-indigo-400 border border-indigo-500/50 p-2.5 text-left transition">
-              <div class="text-[10px] font-bold text-indigo-300">(3) 利率 10Y / 2Y</div>
-              <div class="mt-0.5 tabular-nums text-sm font-extrabold text-white">${escapeHtml(tnx['最新收盤'] || '-')}% / ${escapeHtml(y2['最新收盤'] || '-')}%</div>
-              <div class="text-[10px] text-indigo-200">美元 DXY ${escapeHtml(dxy['最新收盤'] || '-')}</div>
-            </button>
-          </div>
-
-          <!-- (1) GDP = C + G + I + (5)(X-M) -->
-          <div class="rounded-xl bg-slate-950/90 border border-slate-800 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="font-bold text-emerald-300">(1) GDP = C + G + I + (5)(X - M)</span>
-              <span class="ml-1.5 text-[11px] text-slate-400">↗ 共同影響利率與景氣循環</span>
+        <div class="space-y-4">
+          <!-- 1. 講義框標題 ＋ Top-Down 三階段主軸 -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
+            <div class="inline-flex items-center gap-2.5 rounded-xl border border-indigo-400/50 bg-gradient-to-r from-indigo-950/70 via-slate-900 to-slate-900 px-3.5 py-1.5 shadow-sm">
+              <span class="text-sm sm:text-base font-black tracking-wide text-white">🧭 景氣：全球股/債/匯投資邏輯架構</span>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-[11px]">
-              <button type="button" data-guide="macro:0" class="guide-link rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 px-2 py-0.5 text-slate-200">PMI ${escapeHtml(pmi.value || '-')} ${escapeHtml(pmi.direction || '')}</button>
-              <button type="button" data-guide="macro:2" class="guide-link rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 px-2 py-0.5 text-slate-200">失業 ${escapeHtml(job.value || '-')}</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1.5 text-xs font-extrabold">
+                <span class="rounded-lg border border-cyan-500/40 bg-cyan-950/50 px-3 py-1 text-cyan-200 shadow-sm">總經</span>
+                <svg width="26" height="12" viewBox="0 0 26 12" class="text-slate-400"><line x1="1" y1="6" x2="19" y2="6" stroke="currentColor" stroke-width="1.6"/><polygon points="19,2.5 25,6 19,9.5" fill="currentColor"/></svg>
+                <span class="rounded-lg border border-amber-500/40 bg-amber-950/50 px-3 py-1 text-amber-200 shadow-sm">個經</span>
+                <svg width="26" height="12" viewBox="0 0 26 12" class="text-slate-400"><line x1="1" y1="6" x2="19" y2="6" stroke="currentColor" stroke-width="1.6"/><polygon points="19,2.5 25,6 19,9.5" fill="currentColor"/></svg>
+                <span class="rounded-lg border border-emerald-500/40 bg-emerald-950/50 px-3 py-1 text-emerald-200 shadow-sm">股 / 債 / 匯</span>
+              </div>
+              <button type="button" data-guide="section:master_map" class="guide-link inline-flex items-center gap-1 rounded-full bg-indigo-500/15 hover:bg-indigo-500/30 border border-indigo-400/35 px-2.5 py-1 text-[11px] font-semibold text-indigo-200 transition">ⓘ 說明與現況</button>
             </div>
           </div>
-        </div>
 
-        <!-- 右側：利率發散至 股 / 債 / 匯 三大市場 -->
-        <div class="lg:col-span-5 rounded-xl bg-slate-900/90 border border-slate-800 p-3.5 flex flex-col justify-between gap-2">
-          <div class="flex items-center justify-between">
-            <span class="font-extrabold text-emerald-300">➔ 股／債／匯連動方向（點擊直達分類）</span>
+          <!-- 2. 核心傳導架構（左側「美國經濟和利率」縱軸 ＋ 中間傳導節點卡片 ＋ 右側三向發散 ＋ 下方 GDP 公式） -->
+          <div class="flex items-stretch gap-3 sm:gap-4">
+            <!-- 左側直排標籤卡 -->
+            <div class="shrink-0 w-14 sm:w-16 rounded-xl border border-amber-500/35 bg-gradient-to-b from-amber-950/40 via-slate-900/90 to-slate-950/90 py-3 px-1 flex flex-col items-center justify-center text-center shadow-inner">
+              <span class="text-[11px] mb-1">🇺🇸</span>
+              <div class="font-black text-xs sm:text-sm leading-snug text-amber-200 tracking-widest">
+                <div>美國</div>
+                <div>經濟</div>
+                <div>和</div>
+                <div>利率</div>
+              </div>
+            </div>
+
+            <!-- 中右主圖區 -->
+            <div class="flex-1 flex flex-col justify-between gap-2.5">
+              <div class="flex items-center gap-1.5 sm:gap-2.5">
+                <!-- (4) 油價 -> (2) 通膨 -> (3) 利率 -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <button type="button" data-jump-cat="4. 大宗商品" class="jump-cat-btn group w-20 sm:w-24 rounded-xl border border-amber-500/40 hover:border-amber-400 bg-slate-900/95 p-2 text-center transition shadow-sm" title="點擊查看大宗商品">
+                    <div class="inline-block rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">(4)</div>
+                    <div class="mt-0.5 text-sm font-black text-white group-hover:text-amber-200">油價</div>
+                    <div class="mt-0.5 text-xs font-bold tabular-nums text-amber-300">${escapeHtml(oil['最新收盤'] || '-')}</div>
+                    <div class="text-[9px] text-slate-400 truncate">布蘭特 ${escapeHtml(oil['週線燈號'] || '')}</div>
+                  </button>
+
+                  <svg width="22" height="14" viewBox="0 0 22 14" class="shrink-0 text-amber-300/80">
+                    <line x1="1" y1="7" x2="15" y2="7" stroke="currentColor" stroke-width="1.8"/>
+                    <polygon points="15,3.5 21,7 15,10.5" fill="currentColor"/>
+                  </svg>
+
+                  <button type="button" data-guide="macro:1" class="guide-link group w-20 sm:w-24 rounded-xl border border-cyan-500/40 hover:border-cyan-400 bg-slate-900/95 p-2 text-center transition shadow-sm" title="點擊查看 CPI 說明">
+                    <div class="inline-block rounded-full bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-bold text-cyan-300">(2)</div>
+                    <div class="mt-0.5 text-sm font-black text-white group-hover:text-cyan-200">通膨</div>
+                    <div class="mt-0.5 text-xs font-bold tabular-nums text-cyan-300">${escapeHtml(cpi.value || '-')} ${escapeHtml(cpi.direction || '')}</div>
+                    <div class="text-[9px] text-slate-400 truncate">CPI 年增率</div>
+                  </button>
+
+                  <svg width="22" height="14" viewBox="0 0 22 14" class="shrink-0 text-cyan-300/80">
+                    <line x1="1" y1="7" x2="15" y2="7" stroke="currentColor" stroke-width="1.8"/>
+                    <polygon points="15,3.5 21,7 15,10.5" fill="currentColor"/>
+                  </svg>
+
+                  <button type="button" data-jump-cat="1. 殖利率和美元" class="jump-cat-btn group w-22 sm:w-24 rounded-xl border-2 border-indigo-400/70 hover:border-indigo-300 bg-indigo-950/60 p-2 text-center transition shadow-md" title="點擊查看殖利率與美元">
+                    <div class="inline-block rounded-full bg-indigo-500/30 px-1.5 py-0.5 text-[10px] font-bold text-indigo-200">(3)</div>
+                    <div class="mt-0.5 text-sm font-black text-white group-hover:text-indigo-200">利率</div>
+                    <div class="mt-0.5 text-xs font-bold tabular-nums text-indigo-200">${escapeHtml(tnx['最新收盤'] || '-')}%</div>
+                    <div class="text-[9px] text-indigo-300/80 truncate">美債 10Y</div>
+                  </button>
+                </div>
+
+                <!-- 彩色三向發散箭頭（從利率水龍頭發散至 股 / 債 / 匯） -->
+                <svg width="58" height="118" viewBox="0 0 58 118" class="shrink-0">
+                  <line x1="2" y1="59" x2="50" y2="18" stroke="#34d399" stroke-width="1.8"/>
+                  <polygon points="46,15 55,15 51,23" fill="#34d399"/>
+                  <line x1="2" y1="59" x2="49" y2="59" stroke="#818cf8" stroke-width="1.8"/>
+                  <polygon points="49,55 56,59 49,63" fill="#818cf8"/>
+                  <line x1="2" y1="59" x2="50" y2="100" stroke="#22d3ee" stroke-width="1.8"/>
+                  <polygon points="51,95 55,103 46,103" fill="#22d3ee"/>
+                </svg>
+
+                <!-- 右側三大市場傳導卡 -->
+                <div class="flex-1 flex flex-col justify-between gap-2">
+                  <button type="button" data-jump-cat="3. 股市" class="jump-cat-btn text-left rounded-xl border border-emerald-500/35 hover:border-emerald-400 bg-emerald-950/25 px-3 py-2 transition flex items-center justify-between gap-2">
+                    <div>
+                      <div class="text-xs sm:text-sm font-extrabold text-emerald-200">股 － 美股與全球股市成正相關</div>
+                      <div class="text-[10px] text-slate-400 mt-0.5 tabular-nums">S&amp;P500 ${escapeHtml(gspc['週線燈號'] || '-')} ｜ 費半 ${escapeHtml(sox['週線燈號'] || '-')} ｜ 台股 ${escapeHtml(twii['週線燈號'] || '-')}</div>
+                    </div>
+                    <span class="text-[11px] font-bold text-emerald-300 shrink-0">看股市 →</span>
+                  </button>
+
+                  <button type="button" data-jump-cat="1. 殖利率和美元" class="jump-cat-btn text-left rounded-xl border border-indigo-500/35 hover:border-indigo-400 bg-indigo-950/25 px-3 py-2 transition flex items-center justify-between gap-2">
+                    <div>
+                      <div class="text-xs sm:text-sm font-extrabold text-indigo-200">債 － 利率與債券價格成負相關</div>
+                      <div class="text-[10px] text-slate-400 mt-0.5 tabular-nums">美債10Y ${escapeHtml(tnx['最新收盤'] || '-')}% (${escapeHtml(tnx['週線燈號'] || '-')}) ｜ HYG ${escapeHtml(hyg['週線燈號'] || '-')}</div>
+                    </div>
+                    <span class="text-[11px] font-bold text-indigo-300 shrink-0">看債市 →</span>
+                  </button>
+
+                  <button type="button" data-jump-cat="2. 匯市" class="jump-cat-btn text-left rounded-xl border border-cyan-500/35 hover:border-cyan-400 bg-cyan-950/25 px-3 py-2 transition flex items-center justify-between gap-2">
+                    <div>
+                      <div class="text-xs sm:text-sm font-extrabold text-cyan-200">匯 － 美金與各國貨幣成反比</div>
+                      <div class="text-[10px] text-slate-400 mt-0.5 tabular-nums">美元 ${escapeHtml(dxy['最新收盤'] || '-')} ｜ 台幣 ${escapeHtml(twd['最新收盤'] || '-')} ｜ 日圓 ${escapeHtml(jpy['最新收盤'] || '-')}</div>
+                    </div>
+                    <span class="text-[11px] font-bold text-cyan-300 shrink-0">看匯市 →</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 斜向箭頭（從 GDP 指向 (3) 利率）＋ (1) GDP = C + G + I + (5)(X-M) -->
+              <div class="relative pt-1">
+                <div class="pl-44 sm:pl-48 -mb-1">
+                  <svg width="46" height="24" viewBox="0 0 46 24" class="text-emerald-300/90">
+                    <line x1="4" y1="22" x2="39" y2="4" stroke="currentColor" stroke-width="1.8"/>
+                    <polygon points="34,2 43,2 38,10" fill="currentColor"/>
+                  </svg>
+                </div>
+                <div class="rounded-xl border border-emerald-500/30 bg-slate-900/90 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+                  <div class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-white tracking-wide">
+                    <span class="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">(1)</span>
+                    <span>GDP = C + G + I +</span>
+                    <span class="inline-flex items-center gap-0.5">
+                      <span class="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">(5)</span>
+                      <span>(X - M)</span>
+                    </span>
+                    <span class="text-[10px] font-normal text-slate-400 ml-1">↗ 共同牽動利率方向</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                    <button type="button" data-guide="macro:0" class="guide-link rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-700 px-2 py-0.5 text-slate-200 tabular-nums">PMI ${escapeHtml(pmi.value || '-')} ${escapeHtml(pmi.direction || '')}</button>
+                    <button type="button" data-guide="macro:2" class="guide-link rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-700 px-2 py-0.5 text-slate-200 tabular-nums">失業 ${escapeHtml(job.value || '-')}</button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <button type="button" data-jump-cat="3. 股市" class="jump-cat-btn w-full rounded-xl bg-slate-950 hover:border-emerald-400/60 border border-slate-800 px-3 py-2 text-left transition flex items-center justify-between gap-2">
-            <div>
-              <div class="font-bold text-white">📈 股 — 美股與全球股市成正相關</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">S&amp;P500 ${escapeHtml(gspc['週線燈號'] || '-')} ｜ 費半 ${escapeHtml(sox['週線燈號'] || '-')} ｜ 台股 ${escapeHtml(twii['週線燈號'] || '-')}</div>
+          <!-- 3. 底部：1. 數據分類 ｜ 2. 每月時序 ＋ 亮燈刻度軸（月初 — 月中 — 月底） -->
+          <div class="rounded-xl bg-slate-950/75 border border-slate-800/90 p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="shrink-0 space-y-1 text-xs font-bold text-slate-200">
+              <div class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span><span>1. 數據分類</span></div>
+              <div class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span><span>2. 每月時序</span></div>
             </div>
-            <span class="text-indigo-400 text-xs font-bold shrink-0">看股市 →</span>
-          </button>
 
-          <button type="button" data-jump-cat="1. 殖利率和美元" class="jump-cat-btn w-full rounded-xl bg-slate-950 hover:border-indigo-400/60 border border-slate-800 px-3 py-2 text-left transition flex items-center justify-between gap-2">
-            <div>
-              <div class="font-bold text-white">💵 債 — 利率與債券價格成負相關</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">美債10Y ${escapeHtml(tnx['最新收盤'] || '-')}% (${escapeHtml(tnx['週線燈號'] || '-')}) ｜ HYG ${escapeHtml(hyg['週線燈號'] || '-')}</div>
+            <div class="flex-1 max-w-2xl">
+              <div class="relative flex items-center justify-between px-8 sm:px-12">
+                <div class="absolute left-10 right-10 sm:left-14 sm:right-14 top-1/2 -translate-y-1/2 h-0.5 bg-slate-700"></div>
+                <div class="relative z-10 h-3.5 w-3.5 rounded-full border-2 ${activePhase === 'early' ? 'border-cyan-300 bg-cyan-400 shadow-[0_0_8px_#22d3ee]' : 'border-slate-500 bg-slate-900'}"></div>
+                <div class="relative z-10 h-3.5 w-3.5 rounded-full border-2 ${activePhase === 'mid' ? 'border-amber-300 bg-amber-400 shadow-[0_0_8px_#fbbf24]' : 'border-slate-500 bg-slate-900'}"></div>
+                <div class="relative z-10 h-3.5 w-3.5 rounded-full border-2 ${activePhase === 'late' ? 'border-indigo-300 bg-indigo-400 shadow-[0_0_8px_#818cf8]' : 'border-slate-500 bg-slate-900'}"></div>
+              </div>
+              <div class="mt-2 grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-lg px-2 py-1 ${activePhase === 'early' ? 'bg-cyan-950/50 border border-cyan-500/40' : ''}">
+                  <div class="text-xs font-extrabold ${activePhase === 'early' ? 'text-cyan-200' : 'text-slate-200'}">月初 ${activePhase === 'early' ? '<span class="text-[9px] text-cyan-300">(目前)</span>' : ''}</div>
+                  <div class="text-[10px] text-slate-400">PMI / 非農 / 失業 / 工資</div>
+                </div>
+                <div class="rounded-lg px-2 py-1 ${activePhase === 'mid' ? 'bg-amber-950/50 border border-amber-500/40' : ''}">
+                  <div class="text-xs font-extrabold ${activePhase === 'mid' ? 'text-amber-200' : 'text-slate-200'}">月中 ${activePhase === 'mid' ? '<span class="text-[9px] text-amber-300">(目前)</span>' : ''}</div>
+                  <div class="text-[10px] text-slate-400">CPI / PPI / FOMC / 零售</div>
+                </div>
+                <div class="rounded-lg px-2 py-1 ${activePhase === 'late' ? 'bg-indigo-950/50 border border-indigo-500/40' : ''}">
+                  <div class="text-xs font-extrabold ${activePhase === 'late' ? 'text-indigo-200' : 'text-slate-200'}">月底 ${activePhase === 'late' ? '<span class="text-[9px] text-indigo-300">(目前)</span>' : ''}</div>
+                  <div class="text-[10px] text-slate-400">PCE / GDP / M1B-M2</div>
+                </div>
+              </div>
             </div>
-            <span class="text-indigo-400 text-xs font-bold shrink-0">看利率 →</span>
-          </button>
-
-          <button type="button" data-jump-cat="2. 匯市" class="jump-cat-btn w-full rounded-xl bg-slate-950 hover:border-cyan-400/60 border border-slate-800 px-3 py-2 text-left transition flex items-center justify-between gap-2">
-            <div>
-              <div class="font-bold text-white">💱 匯 — 美金與各國貨幣成反比</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">美元 ${escapeHtml(dxy['最新收盤'] || '-')} (${escapeHtml(dxy['週線燈號'] || '-')}) ｜ 台幣 ${escapeHtml(twd['最新收盤'] || '-')} ｜ 日圓 ${escapeHtml(jpy['最新收盤'] || '-')}</div>
-            </div>
-            <span class="text-indigo-400 text-xs font-bold shrink-0">看匯市 →</span>
-          </button>
+          </div>
         </div>
       `;
     }
