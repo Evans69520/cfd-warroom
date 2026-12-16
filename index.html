@@ -300,10 +300,10 @@
         </div>
       </div>
 
-      <!-- 啟富達三冊憲法規則速查 -->
+      <!-- 啟富達三冊工具書規則速查 -->
       <div class="glass-card rounded-2xl p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="scale" class="h-4 w-4 text-amber-400"></i>啟富達三冊憲法規則速查（01_Rules）</h3>
+          <h3 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="scale" class="h-4 w-4 text-amber-400"></i>啟富達三冊工具書規則速查（01_Rules）</h3>
           <input id="rulesSearchInput" type="text" placeholder="搜尋規則關鍵字（如 850EMA、美林、3日、DXY）..." class="w-full sm:w-72 rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
         </div>
         <div id="rulesListGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-y-auto pr-1"></div>
@@ -1066,7 +1066,7 @@
         { '規則編號':'P3-04','所屬冊別':'Part 3 技術進退','主題名稱':'均線系統與加減碼進退鐵律','核心規則全文':'跌破季線 3 天站不回＋20/60MA 死叉，季線下彎至少跌三個月；跌破年線 3 天站不回確認轉空，反彈到年線／月線一律停損減碼。','適用場景 / 關鍵字':'60MA, 260MA, 3日保衛戰' }
       ],
       driveFiles: {
-        books: [{ id: 'demo_book', name: 'CFD_啟富達三冊憲法規則定稿.md', type: 'book' }],
+        books: [{ id: 'demo_book', name: 'CFD_啟富達三冊工具書規則定稿.md', type: 'book' }],
         classes: []
       }
     };
@@ -5431,7 +5431,7 @@
     }
 
     // =========================================================================
-    // 7. 分頁 2：Ai分析打包與憲法速查
+    // 7. 分頁 2：Ai分析打包與工具書速查
     // =========================================================================
     function renderNeonPackager() {
       const list = state.data.watchlist || [];
@@ -5484,7 +5484,7 @@
       lines.push('# ⚡ CFD 啟富達個人投資戰情簡報（供 Gemini 4 Neon 深度討論）');
       lines.push('> 產出時間：' + new Date().toLocaleString('zh-TW') + '｜資料基準：' + (d.generatedAt || '-'));
       lines.push('');
-      lines.push('**請嚴格依據《CFD 啟富達》三冊憲法規則（改版美林時鐘、Top-Down 月週日大格局壓制小格局），且每檔標的之技術分析務必嚴格按照「1. 波浪 → 2. 型態 → 3. 均線 → 4. 指標 → 5. 成交量（大量支撐與壓力）」五步驟順序逐項分類研判：**');
+      lines.push('**請嚴格依據《CFD 啟富達》三冊工具書規則（改版美林時鐘、Top-Down 月週日大格局壓制小格局），且每檔標的之技術分析務必嚴格按照「1. 波浪 → 2. 型態 → 3. 均線 → 4. 指標 → 5. 成交量（大量支撐與壓力）」五步驟順序逐項分類研判：**');
       lines.push('');
 
       if (document.getElementById('chkIncludeMacro').checked) {
@@ -5565,7 +5565,7 @@
           </div>
           <p class="text-slate-300 whitespace-pre-line leading-relaxed">${escapeHtml(r['核心規則全文'])}</p>
         </div>
-      `).join('') || '<div class="text-xs text-slate-500">查無符合之憲法規則</div>';
+      `).join('') || '<div class="text-xs text-slate-500">查無符合之工具書規則</div>';
     }
 
     // =========================================================================
