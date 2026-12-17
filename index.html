@@ -6276,25 +6276,79 @@
       }
     }
 
-    function getNewsThinkingHint(n) {
+    function formatSummaryBullets(excerptPart) {
+      if (!excerptPart) return [];
+      const raw = String(excerptPart).trim();
+      if (!raw) return [];
+      // 支援後端產出的「• ... ｜ • ...」或舊版長段落自動拆成 2~3 點條列
+      let items = [];
+      if (raw.includes('｜') && raw.includes('•')) {
+        items = raw.split(/\s*｜\s*/).map(s => s.replace(/^[•・\-\s]+/, '').trim()).filter(Boolean);
+      } else if (raw.includes('\n')) {
+        items = raw.split(/\r?\n/).map(s => s.replace(/^[•・\-\s]+/, '').trim()).filter(Boolean);
+      } else {
+        items = raw
+          .split(/[。！？!?;；]+/)
+          .map(s => s.replace(/^[•・\-「『"“\s]+/, '').trim())
+          .filter(s => s.length >= 10);
+      }
+      if (items.length === 0) return [raw];
+      return items.slice(0, 3).map(s => s.length > 68 ? (s.slice(0, 68) + '…') : s);
+    }
+
+    function buildNewsThinkingGuide(n) {
       const cat = mapNewsToTeacherCat(n['WMA 傳導分類']);
       const text = String(n['新聞標題與摘要'] || '');
-      if (cat.includes('殖利率')) {
-        if (/通膨|CPI|PCE|物價|關稅/.test(text)) {
-          return '觀察通膨預期是否推升名目利率，並回頭對照美債 10Y 與美元指數技術位階是否同步突破。';
-        }
-        return '先看美債 10Y 殖利率與美元指數是否走強；若利率上行，留意對股市估值與長天期債券的壓力。';
+
+      // 依新聞關鍵情境動態給出「先想一下問題」＋「可展開的參考推演解答」
+      if (/(聯準會|美聯儲|Fed|降息|升息|緊縮|寬鬆|利率|鮑曼|鮑威爾|貝森特)/i.test(text)) {
+        const isHawk = /(升息|緊縮|降通膨仍是首要|鷹派|不降息|高利率|維持利率)/i.test(text);
+        const isDove = /(降息|寬鬆|疲軟|放緩|不要過度收緊|衰退|失業)/i.test(text);
+        return {
+          question: '這則消息偏向讓「利率預期」往上推還是往下壓？照啟富達傳導鏈，債券、美元、股市各自可能怎麼反應？',
+          chain: isHawk && !isDove
+            ? '偏鷹／高利率預期 → 美債殖利率容易走高（債價承壓）→ 美元獲得支撐 → 股市高估值族群（科技股）易受壓抑。'
+            : (isDove && !isHawk
+              ? '偏鴿／景氣放緩訊號 → 若屬「軟著陸降息」有利股債回穩；但若屬「就業快速惡化」則要提防避險情緒先壓股市、資金轉美債。'
+              : '訊息同時包含「通膨壓力」與「景氣/就業放緩」兩股力量，市場易出現滯脹或政策搖擺擔憂，先看殖利率往哪邊表態。'),
+          techCheck: '打開戰情室檢查【美債 10Y (^TNX)】與【美元指數 (DXY)】的日／週線是否站上或跌破 20MA，再對照【S&P500】的支撐壓力位。',
+          pitfall: '官員談話常造成短線劇烈波動，切忌只看標題就追多或殺低；若殖利率與大盤技術結構沒破壞，新聞就只是短線雜音。'
+        };
       }
-      if (cat.includes('匯市')) {
-        return '美金與各國貨幣成反比：對照美元指數、台幣與日圓關鍵頸線，判讀外資資金流向。';
+
+      if (/(通膨|CPI|PCE|物價|油價|原油|布蘭特|關稅|能源)/i.test(text) || cat.includes('大宗商品')) {
+        return {
+          question: '物價或油價的變動，會怎麼沿著「油價 → 通膨 → 利率」這條線影響聯準會政策與美林時鐘象限？',
+          chain: '油價／關稅／物價上揚 → 推升通膨預期 → 限縮聯準會降息空間（甚至重燃升息擔憂）→ 利率走高、不利長天期美債與高估值股；反之若油價回落，通膨降溫則有利股債壓力減輕。',
+          techCheck: '對照戰情室【布蘭特原油 (BZ=F)】是否突破區間頸線，並觀察【美債 10Y】與【低頻總經面板 CPI 趨勢】是否同步轉向。',
+          pitfall: '原物料常受單一地緣消息急漲急跌，要確認「週線均線與型態」有沒有真正走出趨勢，而不是一日行情。'
+        };
       }
-      if (cat.includes('股市')) {
-        return '新聞僅作題材輔助，回到 S&P500、費半、台股的波浪位階、均線與量價結構確認多空方向。';
+
+      if (/(匯率|美元指數|DXY|美金|台幣|日圓|歐元|人民幣|央行干預|升值|貶值)/i.test(text.replace(/[\d,.]+\s*[億萬千百]?美元/g, '')) || cat.includes('匯市')) {
+        return {
+          question: '美金與各國貨幣成反比：這則消息會推升還是壓低美元？對外資進出亞股／台股代表什麼意義？',
+          chain: '美元轉強 → 亞幣（台幣、日圓）相對偏弱 → 外資易從新興市場／台股提款，大盤上檔壓力變重；美元轉弱 → 資金回流非美市場，有利台股與原物料反彈。',
+          techCheck: '檢查【美元指數 (DXY)】、【美元/台幣】、【美元/日圓】是否突破或跌破關鍵頸線與 20MA／60MA。',
+          pitfall: '匯率轉折通常領先或同步外資買賣超，不要只看個股好消息就忽略美元持續創高帶來的資金逆風。'
+        };
       }
-      if (cat.includes('大宗商品')) {
-        return '油價與原物料牽動通膨預期 → 進而影響利率方向；留意布蘭特原油與黃金技術型態是否表態。';
+
+      if (/(英偉達|輝達|晶片|AI|台積電|財報|融資|股市|美股|台股|那斯達克|費半|科技|IPO)/i.test(text) || cat.includes('股市')) {
+        return {
+          question: '這則產業／企業消息是「基本面長線利多」，還是市場已經提前漲完、要小心「利多出盡」？',
+          chain: '大型 AI／半導體資本支出與融資代表產業景氣熱度，有助支撐科技股與費半、台股供應鏈信心；但股市漲跌仍受「利率水位」與「目前波浪位階」牽制。',
+          techCheck: '打開【費城半導體 (^SOX)】、【那斯達克】、【台股加權 (^TWII)】檢查：目前處在高檔背離區還是低檔起漲？量能是「價漲量增」還是「爆量收黑」？',
+          pitfall: '高檔最常出現「超級利多新聞配爆量黑 K」。記住老師觀念：新聞只當輔助確認，買賣點一律看均線、型態與成交量。'
+        };
       }
-      return '回歸「邏輯為先、技術為主、新聞為輔」：先確認總經傳導方向，再看對應標的技術位階是否配合。';
+
+      return {
+        question: '這則新聞對應到「總經 → 個經 → 股／債／匯」的哪一個環節？它有沒有改變原本的大格局趨勢？',
+        chain: '先判斷這件事會影響「經濟成長 (GDP)」、「通膨」還是「利率預期」，再推演資金會從哪個市場流向哪個市場。',
+        techCheck: '回到「行情雷達」確認相關標的的月、週、日三週期燈號是否同步，並檢視目前價格距離 20MA／60MA 與頸線的位置。',
+        pitfall: '回歸「邏輯為先、技術為主、新聞為輔」：沒有搭配技術面轉折訊號的新聞，先列為觀察線索即可，不必急著動作。'
+      };
     }
 
     const LOCAL_CUSTOM_NEWS_KEY = 'cfd_local_custom_news_v1';
@@ -6412,13 +6466,14 @@
 
       const renderCard = (n, idx) => {
         const rawSummary = String(n['新聞標題與摘要'] || '').trim();
-        const parts = rawSummary.split(/\n?💡\s*內容重點：/);
+        const parts = rawSummary.split(/\n?💡\s*(?:內容重點|內容摘要)：/);
         const titlePart = (parts[0] || '').trim();
         let excerptPart = parts.slice(1).join(' ').trim();
         if (/(登入\s*註冊|Created with Sketch|啟動財富智慧|Group\s*45)/i.test(excerptPart)) {
           excerptPart = '';
         }
-        const thinkingHint = getNewsThinkingHint(n);
+        const summaryBullets = formatSummaryBullets(excerptPart);
+        const guide = buildNewsThinkingGuide(n);
         const hasUrl = n['來源連結 / 備註'] && /^https?:\/\//.test(String(n['來源連結 / 備註']));
         return `
         <div class="rounded-xl bg-slate-900/85 border border-slate-800 p-3 space-y-2">
@@ -6434,8 +6489,26 @@
             </div>
           </div>
           <div class="text-slate-100 font-semibold leading-relaxed">${escapeHtml(titlePart)}</div>
-          ${excerptPart ? `<div class="rounded-lg bg-slate-950/75 border border-slate-800/90 px-2.5 py-2 text-[11px] text-slate-300 leading-relaxed"><span class="font-bold text-amber-300">💡 內容重點：</span>${escapeHtml(excerptPart)}</div>` : ''}
-          <div class="rounded-lg bg-indigo-950/30 border border-indigo-500/25 px-2.5 py-1.5 text-[11px] text-indigo-200/90 leading-relaxed"><span class="font-bold text-indigo-300">🧭 思考方向：</span>${escapeHtml(thinkingHint)}</div>
+          ${summaryBullets.length > 0 ? `
+          <div class="rounded-lg bg-slate-950/75 border border-slate-800/90 px-2.5 py-2 text-[11px] text-slate-300 space-y-1">
+            <div class="font-bold text-amber-300">📋 內容摘要</div>
+            <ul class="list-disc pl-4 space-y-0.5 leading-relaxed">
+              ${summaryBullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}
+            </ul>
+          </div>` : ''}
+          <div class="rounded-lg bg-indigo-950/30 border border-indigo-500/25 px-2.5 py-2 text-[11px] space-y-1.5">
+            <div class="text-indigo-200 leading-relaxed"><span class="font-bold text-indigo-300">🤔 先想一下：</span>${escapeHtml(guide.question)}</div>
+            <details class="group">
+              <summary class="cursor-pointer select-none inline-flex items-center gap-1 rounded-md bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-400/35 px-2 py-0.5 text-[10px] font-bold text-indigo-200 transition">
+                <span>🔑 想好了？點我看參考推演方向</span>
+              </summary>
+              <div class="mt-2 pt-2 border-t border-indigo-500/25 space-y-1.5 text-[11px] text-slate-200 leading-relaxed">
+                <div><strong class="text-amber-300">📐 邏輯傳導推演：</strong>${escapeHtml(guide.chain)}</div>
+                <div><strong class="text-cyan-300">📊 技術面驗證：</strong>${escapeHtml(guide.techCheck)}</div>
+                <div><strong class="text-rose-300">⚠️ 盲點提醒：</strong>${escapeHtml(guide.pitfall)}</div>
+              </div>
+            </details>
+          </div>
         </div>
         `;
       };
