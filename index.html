@@ -6353,7 +6353,10 @@
         const rawSummary = String(n['新聞標題與摘要'] || '').trim();
         const parts = rawSummary.split(/\n?💡\s*內容重點：/);
         const titlePart = (parts[0] || '').trim();
-        const excerptPart = parts.slice(1).join(' ').trim();
+        let excerptPart = parts.slice(1).join(' ').trim();
+        if (/(登入\s*註冊|Created with Sketch|啟動財富智慧|Group\s*45)/i.test(excerptPart)) {
+          excerptPart = '';
+        }
         const thinkingHint = getNewsThinkingHint(n);
         const hasUrl = n['來源連結 / 備註'] && /^https?:\/\//.test(String(n['來源連結 / 備註']));
         return `
