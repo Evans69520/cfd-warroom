@@ -551,6 +551,17 @@
               <span id="newsTotalBadge" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] text-slate-300">0 則</span>
             </div>
           </div>
+          <!-- 📅 日期篩選列（快速日期按鈕＋日曆選擇器） -->
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-900/75 border border-slate-800 px-3 py-2 text-[11px]">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-bold text-slate-400">📅 日期：</span>
+              <div id="newsDateQuickPills" class="flex flex-wrap items-center gap-1"></div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="newsDateFilterInput" type="date" title="選擇特定日期查看新聞" class="rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-[11px] text-slate-100 focus:border-cyan-400 focus:outline-none" />
+              <button type="button" id="btnClearNewsDate" class="hidden rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2 py-1 text-[10px] font-semibold text-slate-200 transition">全部</button>
+            </div>
+          </div>
           <div id="newsCatPills" class="flex flex-wrap gap-1.5 text-[11px]"></div>
           <div id="newsListContainer" class="space-y-4 max-h-[560px] overflow-y-auto pr-1 text-xs"></div>
         </div>
@@ -6322,13 +6333,57 @@
       const CAT_ICONS = {};
       TEACHER_CATS.forEach(c => { CAT_ICONS[c.key] = c.icon; });
       const allNews = getMergedDailyNews();
-      document.getElementById('newsTotalBadge').textContent = allNews.length + ' 則';
+      const normDate = (d) => String(d || '').trim().slice(0, 10);
+      const activeDate = state.activeNewsDate || '';
+
+      // 彙整有資料的日期（由新到舊）並繪製快速日期按鈕
+      const dateCounts = {};
+      allNews.forEach(n => {
+        const ds = normDate(n['日期']);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(ds)) dateCounts[ds] = (dateCounts[ds] || 0) + 1;
+      });
+      const availDates = Object.keys(dateCounts).sort((a, b) => b.localeCompare(a));
+      const quickWrap = document.getElementById('newsDateQuickPills');
+      if (quickWrap) {
+        const dateBtnDefs = [{ key: '', label: '全部日期', cnt: allNews.length }]
+          .concat(availDates.slice(0, 5).map(ds => ({ key: ds, label: ds.slice(5).replace('-', '/'), cnt: dateCounts[ds] })));
+        quickWrap.innerHTML = dateBtnDefs.map(d => {
+          const isAct = activeDate === d.key;
+          const cls = isAct
+            ? 'bg-cyan-600 text-white border-cyan-400 font-bold'
+            : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-cyan-500/60 hover:text-white';
+          return `<button type="button" data-news-date="${escapeHtml(d.key)}" class="news-date-pill rounded-md border px-2 py-0.5 text-[10px] transition ${cls}">${escapeHtml(d.label)} <span class="opacity-75">(${d.cnt})</span></button>`;
+        }).join('');
+        quickWrap.querySelectorAll('.news-date-pill').forEach(btn => {
+          btn.onclick = () => {
+            state.activeNewsDate = btn.dataset.newsDate || '';
+            const inp = document.getElementById('newsDateFilterInput');
+            if (inp) inp.value = state.activeNewsDate;
+            renderNewsList();
+          };
+        });
+      }
+
+      const dateInp = document.getElementById('newsDateFilterInput');
+      if (dateInp && dateInp.value !== activeDate) dateInp.value = activeDate;
+      const clearBtn = document.getElementById('btnClearNewsDate');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !activeDate);
+
+      // 依日期篩選（保留原始索引 i 供刪除按鈕精準對應）
+      const indexedAll = allNews.map((n, i) => ({ n, i }));
+      const dateFiltered = activeDate
+        ? indexedAll.filter(x => normDate(x.n['日期']) === activeDate)
+        : indexedAll;
+
+      document.getElementById('newsTotalBadge').textContent = activeDate
+        ? (dateFiltered.length + ' / ' + allNews.length + ' 則')
+        : (allNews.length + ' 則');
 
       // 統計各分類筆數並繪製一鍵切換標籤列
-      const counts = { ALL: allNews.length };
+      const counts = { ALL: dateFiltered.length };
       NEWS_CATS.forEach(c => { counts[c] = 0; });
-      allNews.forEach(n => {
-        const c = mapNewsToTeacherCat(n['WMA 傳導分類']);
+      dateFiltered.forEach(x => {
+        const c = mapNewsToTeacherCat(x.n['WMA 傳導分類']);
         counts[c] = (counts[c] || 0) + 1;
       });
 
@@ -6345,7 +6400,13 @@
 
       const wrap = document.getElementById('newsListContainer');
       if (allNews.length === 0) {
-        wrap.innerHTML = '<div class="rounded-xl bg-slate-900/60 border border-slate-800 p-6 text-center text-slate-500">尚無歸檔新聞，從左側貼上 AI 判讀結果後就會自動依六大類分組歸檔</div>';
+        wrap.innerHTML = '<div class="rounded-xl bg-slate-900/60 border border-slate-800 p-6 text-center text-slate-500">尚無歸檔新聞，點上方「抓取老師官網新聞」或從左側匯入即可歸檔</div>';
+        return;
+      }
+      if (dateFiltered.length === 0) {
+        wrap.innerHTML = `<div class="rounded-xl bg-slate-900/60 border border-slate-800 p-6 text-center text-slate-400 space-y-2"><div>📅 <strong>${escapeHtml(activeDate)}</strong> 目前沒有歸檔新聞</div><button type="button" id="btnResetNewsDateEmpty" class="rounded-lg bg-cyan-600 hover:bg-cyan-500 px-3 py-1 text-xs font-bold text-white transition">顯示全部日期</button></div>`;
+        const rst = document.getElementById('btnResetNewsDateEmpty');
+        if (rst) rst.onclick = () => { state.activeNewsDate = ''; renderNewsList(); };
         return;
       }
 
@@ -6380,9 +6441,9 @@
       };
 
       if (state.activeNewsCategory === 'ALL') {
-        // 依六大類直接分組顯示（含其他未預期分類）
+        // 依五大類直接分組顯示（含其他未預期分類）
         const groups = [];
-        const indexed = allNews.map((n, i) => ({ n, i }));
+        const indexed = dateFiltered;
         NEWS_CATS.forEach(cat => {
           const list = indexed.filter(x => mapNewsToTeacherCat(x.n['WMA 傳導分類']) === cat);
           if (list.length > 0) groups.push({ cat, list });
@@ -6400,7 +6461,7 @@
           </div>
         `).join('');
       } else {
-        const filtered = allNews.map((n, i) => ({ n, i })).filter(x => mapNewsToTeacherCat(x.n['WMA 傳導分類']) === state.activeNewsCategory);
+        const filtered = dateFiltered.filter(x => mapNewsToTeacherCat(x.n['WMA 傳導分類']) === state.activeNewsCategory);
         if (filtered.length === 0) {
           wrap.innerHTML = '<div class="rounded-xl bg-slate-900/60 border border-slate-800 p-6 text-center text-slate-500">【' + escapeHtml(state.activeNewsCategory) + '】目前尚無歸檔新聞</div>';
         } else {
@@ -7317,6 +7378,21 @@
           renderNewsList();
         }
       });
+      const newsDateInp = document.getElementById('newsDateFilterInput');
+      if (newsDateInp) {
+        newsDateInp.addEventListener('change', () => {
+          state.activeNewsDate = newsDateInp.value || '';
+          renderNewsList();
+        });
+      }
+      const btnClearNewsDate = document.getElementById('btnClearNewsDate');
+      if (btnClearNewsDate) {
+        btnClearNewsDate.addEventListener('click', () => {
+          state.activeNewsDate = '';
+          if (newsDateInp) newsDateInp.value = '';
+          renderNewsList();
+        });
+      }
       document.getElementById('newsFilterForm').addEventListener('submit', async e => {
         e.preventDefault();
         const baseSummary = document.getElementById('newsSummary').value.trim();
