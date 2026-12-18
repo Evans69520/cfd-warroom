@@ -649,11 +649,11 @@
           <div class="flex rounded-lg bg-slate-800/90 p-0.5 border border-slate-700 text-[11px]" title="快速切換圖表時間區間">
             <button type="button" data-range="1M" class="chart-range-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">1M</button>
             <button type="button" data-range="3M" class="chart-range-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">3M</button>
-            <button type="button" data-range="6M" class="chart-range-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">6M</button>
+            <button type="button" data-range="6M" class="chart-range-btn rounded px-2 py-1 font-bold bg-sky-600 text-white transition">6M</button>
             <button type="button" data-range="1Y" class="chart-range-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">1Y</button>
             <button type="button" data-range="3Y" class="chart-range-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">3Y</button>
             <button type="button" data-range="5Y" class="chart-range-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">5Y</button>
-            <button type="button" data-range="ALL" class="chart-range-btn rounded px-2 py-1 font-bold bg-sky-600 text-white transition">全部</button>
+            <button type="button" data-range="ALL" class="chart-range-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">全部</button>
           </div>
           <button id="btnModalExportPng" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1.5 text-xs font-bold text-white transition">
             <i data-lucide="download" class="h-3.5 w-3.5"></i>匯出三圖 PNG
@@ -3052,7 +3052,7 @@
       panelEl.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-            <span>🔍 底部 8 步曲 ／ 頭部 8 步曲 成立檢核表（已成立項目一目了然）</span>
+            <span>🔍 底部 8 步曲 ／ 頭部 8 步曲 成立檢核表（日 K 為主，僅第 ④ 步看週 KD）</span>
           </div>
           <button id="btnToggle8StepChart" type="button" class="rounded-lg px-2.5 py-1 text-[11px] font-bold transition border ${overlayOn ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-amber-400/70'}">
             ${overlayOn ? '📍 已在 K 線圖標記（點擊隱藏）' : '📍 在上方 K 線圖標記成立步驟'}
@@ -4255,7 +4255,12 @@
       const item = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === symbol);
       if (!item) return;
       state.modalSymbol = symbol;
-      state.modalTf = 'M';
+      state.modalTf = 'D';
+      state.modalRange = '6M';
+      document.querySelectorAll('.chart-range-btn').forEach(b => {
+        const active = b.dataset.range === state.modalRange;
+        b.className = 'chart-range-btn rounded px-2 py-1 transition ' + (active ? 'font-bold bg-sky-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
+      });
 
       document.getElementById('modalTickerTitle').textContent = item['名稱'] + ' (' + symbol + ')';
       const chg = parseFloat(item['日漲跌幅(%)']);
@@ -5828,7 +5833,7 @@
       // 初始全部對齊顯示範圍，並套用目前選擇的時間區間（預設全部）
       allPanes.forEach(p => { try { p.chart.timeScale().fitContent(); } catch (e) {} });
       if (typeof applyChartTimeRange === 'function') {
-        applyChartTimeRange(state.modalRange || 'ALL');
+        applyChartTimeRange(state.modalRange || '6M');
       }
 
       if (state.show8StepOnChart || state.showPatternOnChart || state.showSwingsOnChart || state.showDivOnChart) {
@@ -6925,6 +6930,8 @@
       document.querySelectorAll('.tf-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           state.modalTf = btn.dataset.tf;
+          if (state.modalTf === 'M' && ['1M', '3M', '6M'].includes(state.modalRange)) state.modalRange = 'ALL';
+          else if (state.modalTf === 'W' && ['1M', '3M'].includes(state.modalRange)) state.modalRange = '3Y';
           updateTfButtonsUI();
           await renderModalCharts();
         });
@@ -7721,9 +7728,9 @@
     }
 
     // 時間區間快選引擎（同步套用至 K 線、KD、MACD 三圖）
-    state.modalRange = 'ALL';
+    state.modalRange = '6M';
     function applyChartTimeRange(rangeKey) {
-      state.modalRange = rangeKey || 'ALL';
+      state.modalRange = rangeKey || '6M';
       document.querySelectorAll('.chart-range-btn').forEach(b => {
         const active = b.dataset.range === state.modalRange;
         b.className = 'chart-range-btn rounded px-2 py-1 transition ' + (active ? 'font-bold bg-sky-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
