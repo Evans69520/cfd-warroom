@@ -686,9 +686,13 @@
                 <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-sky-400"></span>60MA</span>
                 <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-purple-400"></span>260MA</span>
                 <span id="legend850" class="hidden inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-400"></span>850 EMA (3.5年週期)</span>
-                <label class="inline-flex items-center gap-1 rounded-md bg-slate-900 border border-slate-700/80 px-2 py-0.5 text-[10px] text-amber-200 cursor-pointer hover:border-amber-400/60 transition select-none">
-                  <input id="chkOverlay8Steps" type="checkbox" class="h-3 w-3 accent-amber-400 rounded cursor-pointer">
-                  <span>📍 底／頭 8 步曲</span>
+                <label class="inline-flex items-center gap-1 rounded-md bg-slate-900 border border-rose-500/45 px-2 py-0.5 text-[10px] text-rose-200 cursor-pointer hover:border-rose-400 transition select-none">
+                  <input id="chkOverlayBottom8" type="checkbox" class="h-3 w-3 accent-rose-400 rounded cursor-pointer">
+                  <span>📍 底部 8 步曲</span>
+                </label>
+                <label class="inline-flex items-center gap-1 rounded-md bg-slate-900 border border-emerald-500/45 px-2 py-0.5 text-[10px] text-emerald-200 cursor-pointer hover:border-emerald-400 transition select-none">
+                  <input id="chkOverlayTop8" type="checkbox" class="h-3 w-3 accent-emerald-400 rounded cursor-pointer">
+                  <span>📍 頭部 8 步曲</span>
                 </label>
                 <label class="inline-flex items-center gap-1 rounded-md bg-slate-900 border border-fuchsia-500/40 px-2 py-0.5 text-[10px] text-fuchsia-200 cursor-pointer hover:border-fuchsia-400 transition select-none">
                   <input id="chkOverlayPattern" type="checkbox" class="h-3 w-3 accent-fuchsia-400 rounded cursor-pointer">
@@ -3028,7 +3032,8 @@
       const topHits = parseTriggeredStepNums(item['頭部 8 步曲']);
       const botPct = Math.round((botHits.length / 8) * 100);
       const topPct = Math.round((topHits.length / 8) * 100);
-      const overlayOn = !!state.show8StepOnChart;
+      const botOverlayOn = !!state.showBottom8OnChart;
+      const topOverlayOn = !!state.showTop8OnChart;
 
       const buildList = (steps, hits, isBottom) => steps.map(st => {
         const ok = hits.includes(st.num);
@@ -3054,9 +3059,14 @@
           <div class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
             <span>🔍 底部 8 步曲 ／ 頭部 8 步曲 成立檢核表（日 K 為主，僅第 ④ 步看週 KD）</span>
           </div>
-          <button id="btnToggle8StepChart" type="button" class="rounded-lg px-2.5 py-1 text-[11px] font-bold transition border ${overlayOn ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-amber-400/70'}">
-            ${overlayOn ? '📍 已在 K 線圖標記（點擊隱藏）' : '📍 在上方 K 線圖標記成立步驟'}
-          </button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnToggleBottom8Chart" type="button" class="rounded-lg px-2.5 py-1 text-[11px] font-bold transition border ${botOverlayOn ? 'bg-rose-500/25 border-rose-400 text-rose-200' : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-rose-400/70'}">
+              ${botOverlayOn ? '📍 底部步驟已標記（隱藏）' : '📍 K線標記底部步驟'}
+            </button>
+            <button id="btnToggleTop8Chart" type="button" class="rounded-lg px-2.5 py-1 text-[11px] font-bold transition border ${topOverlayOn ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200' : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-emerald-400/70'}">
+              ${topOverlayOn ? '📍 頭部步驟已標記（隱藏）' : '📍 K線標記頭部步驟'}
+            </button>
+          </div>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
           <div class="rounded-xl bg-slate-950/90 border border-emerald-900/60 p-3 space-y-2">
@@ -3087,15 +3097,29 @@
         </div>
       `;
 
-      const btn = document.getElementById('btnToggle8StepChart');
-      if (btn) {
-        btn.addEventListener('click', () => {
-          state.show8StepOnChart = !state.show8StepOnChart;
-          const chk = document.getElementById('chkOverlay8Steps');
-          if (chk) chk.checked = state.show8StepOnChart;
+      const btnBot = document.getElementById('btnToggleBottom8Chart');
+      if (btnBot) {
+        btnBot.addEventListener('click', () => {
+          state.showBottom8OnChart = !state.showBottom8OnChart;
+          const chk = document.getElementById('chkOverlayBottom8');
+          if (chk) chk.checked = state.showBottom8OnChart;
           apply8StepChartOverlay(item, state.modalChartBars || bars, state.modalTf || tf);
           render8StepsChecklist(item, state.modalChartBars || bars, state.modalTf || tf);
-          if (state.show8StepOnChart) {
+          if (state.showBottom8OnChart) {
+            const chartWrap = document.getElementById('chartsSyncWrap');
+            if (chartWrap) chartWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        });
+      }
+      const btnTop = document.getElementById('btnToggleTop8Chart');
+      if (btnTop) {
+        btnTop.addEventListener('click', () => {
+          state.showTop8OnChart = !state.showTop8OnChart;
+          const chk = document.getElementById('chkOverlayTop8');
+          if (chk) chk.checked = state.showTop8OnChart;
+          apply8StepChartOverlay(item, state.modalChartBars || bars, state.modalTf || tf);
+          render8StepsChecklist(item, state.modalChartBars || bars, state.modalTf || tf);
+          if (state.showTop8OnChart) {
             const chartWrap = document.getElementById('chartsSyncWrap');
             if (chartWrap) chartWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           }
@@ -3311,10 +3335,10 @@
       const lastIdx = bars.length - 1;
       const lastBar = bars[lastIdx];
 
-      // --- A. 疊加底／頭 8 步曲 ---
-      if (state.show8StepOnChart && item) {
-        const botHits = parseTriggeredStepNums(item['底部 8 步曲']);
-        const topHits = parseTriggeredStepNums(item['頭部 8 步曲']);
+      // --- A. 疊加底部 8 步曲 ／ 頭部 8 步曲（可各自獨立勾選） ---
+      if ((state.showBottom8OnChart || state.showTop8OnChart) && item) {
+        const botHits = state.showBottom8OnChart ? parseTriggeredStepNums(item['底部 8 步曲']) : [];
+        const topHits = state.showTop8OnChart ? parseTriggeredStepNums(item['頭部 8 步曲']) : [];
         const findRecentCrossIdx = (maKey, above) => {
           for (let i = lastIdx; i >= Math.max(1, lastIdx - 45); i--) {
             const cur = bars[i], prev = bars[i - 1];
@@ -3327,55 +3351,66 @@
         const recentSlice = bars.slice(-70);
         const localPivots = calcLocalSwingPivots(recentSlice, tf === 'M' ? 2 : 3);
 
-        if (botHits.includes('①') && localPivots.lows.length > 0) {
-          const lastL = localPivots.lows[localPivots.lows.length - 1];
-          allMarkers.push({ time: lastL.date, position: 'belowBar', color: '#fb7185', shape: 'arrowUp', text: '底①背離' });
-        }
-        if (botHits.includes('②')) {
-          const idx = findRecentCrossIdx('ma20', true);
-          allMarkers.push({ time: bars[idx].t, position: 'belowBar', color: '#fb7185', shape: 'arrowUp', text: '底②破下降線' });
-        }
-        if (botHits.includes('⑤')) {
-          const idx = findRecentCrossIdx('ma60', true);
-          allMarkers.push({ time: bars[idx].t, position: 'belowBar', color: '#f43f5e', shape: 'arrowUp', text: '底⑤扭轉季線' });
-        }
-        if (botHits.includes('⑥') && localPivots.highs.length > 0) {
-          const neckH = localPivots.highs[localPivots.highs.length - 1].price;
-          state.tvCharts.stepPriceLines.push(candle.createPriceLine({
-            price: neckH, color: '#fb7185', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '底⑥前高頸線'
-          }));
-        }
-
-        if (topHits.includes('①') && localPivots.highs.length > 0) {
-          const lastH = localPivots.highs[localPivots.highs.length - 1];
-          allMarkers.push({ time: lastH.date, position: 'aboveBar', color: '#34d399', shape: 'arrowDown', text: '頭①背離' });
-        }
-        if (topHits.includes('②')) {
-          const idx = findRecentCrossIdx('ma20', false);
-          allMarkers.push({ time: bars[idx].t, position: 'aboveBar', color: '#34d399', shape: 'arrowDown', text: '頭②破10/20MA' });
-        }
-        if (topHits.includes('⑤') || topHits.includes('⑧')) {
-          const idx = findRecentCrossIdx('ma60', false);
-          allMarkers.push({ time: bars[idx].t, position: 'aboveBar', color: '#10b981', shape: 'arrowDown', text: topHits.includes('⑧') ? '頭⑤⑧破季線下彎' : '頭⑤破季線' });
-        }
-        if (topHits.includes('⑥') && localPivots.lows.length > 0) {
-          const neckL = localPivots.lows[localPivots.lows.length - 1].price;
-          state.tvCharts.stepPriceLines.push(candle.createPriceLine({
-            price: neckL, color: '#34d399', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '頭⑥前低頸線'
-          }));
+        if (state.showBottom8OnChart) {
+          if (botHits.includes('①') && localPivots.lows.length > 0) {
+            const lastL = localPivots.lows[localPivots.lows.length - 1];
+            allMarkers.push({ time: lastL.date, position: 'belowBar', color: '#fb7185', shape: 'arrowUp', size: 0.7, text: '底①背離' });
+          }
+          if (botHits.includes('②')) {
+            const idx = findRecentCrossIdx('ma20', true);
+            allMarkers.push({ time: bars[idx].t, position: 'belowBar', color: '#fb7185', shape: 'arrowUp', size: 0.7, text: '底②破下降線' });
+          }
+          if (botHits.includes('⑤')) {
+            const idx = findRecentCrossIdx('ma60', true);
+            allMarkers.push({ time: bars[idx].t, position: 'belowBar', color: '#f43f5e', shape: 'arrowUp', size: 0.7, text: '底⑤扭轉季線' });
+          }
+          if (botHits.includes('⑥') && localPivots.highs.length > 0) {
+            const neckH = localPivots.highs[localPivots.highs.length - 1].price;
+            state.tvCharts.stepPriceLines.push(candle.createPriceLine({
+              price: neckH, color: '#fb7185', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '底⑥前高頸線'
+            }));
+          }
+          if (botHits.length > 0) {
+            allMarkers.push({
+              time: lastBar.t,
+              position: 'belowBar',
+              color: '#fb7185',
+              shape: 'circle',
+              size: 0.6,
+              text: '底' + botHits.length + '/8(' + botHits.join('') + ')'
+            });
+          }
         }
 
-        if (botHits.length > 0 || topHits.length > 0) {
-          const domBottom = botHits.length >= topHits.length;
-          allMarkers.push({
-            time: lastBar.t,
-            position: domBottom ? 'belowBar' : 'aboveBar',
-            color: domBottom ? '#fb7185' : '#34d399',
-            shape: 'circle',
-            text: (botHits.length ? '底' + botHits.length + '/8(' + botHits.join('') + ')' : '') +
-                  (botHits.length && topHits.length ? ' | ' : '') +
-                  (topHits.length ? '頭' + topHits.length + '/8(' + topHits.join('') + ')' : '')
-          });
+        if (state.showTop8OnChart) {
+          if (topHits.includes('①') && localPivots.highs.length > 0) {
+            const lastH = localPivots.highs[localPivots.highs.length - 1];
+            allMarkers.push({ time: lastH.date, position: 'aboveBar', color: '#34d399', shape: 'arrowDown', size: 0.7, text: '頭①背離' });
+          }
+          if (topHits.includes('②')) {
+            const idx = findRecentCrossIdx('ma20', false);
+            allMarkers.push({ time: bars[idx].t, position: 'aboveBar', color: '#34d399', shape: 'arrowDown', size: 0.7, text: '頭②破10/20MA' });
+          }
+          if (topHits.includes('⑤') || topHits.includes('⑧')) {
+            const idx = findRecentCrossIdx('ma60', false);
+            allMarkers.push({ time: bars[idx].t, position: 'aboveBar', color: '#10b981', shape: 'arrowDown', size: 0.7, text: topHits.includes('⑧') ? '頭⑤⑧破季線下彎' : '頭⑤破季線' });
+          }
+          if (topHits.includes('⑥') && localPivots.lows.length > 0) {
+            const neckL = localPivots.lows[localPivots.lows.length - 1].price;
+            state.tvCharts.stepPriceLines.push(candle.createPriceLine({
+              price: neckL, color: '#34d399', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '頭⑥前低頸線'
+            }));
+          }
+          if (topHits.length > 0) {
+            allMarkers.push({
+              time: lastBar.t,
+              position: 'aboveBar',
+              color: '#34d399',
+              shape: 'circle',
+              size: 0.6,
+              text: '頭' + topHits.length + '/8(' + topHits.join('') + ')'
+            });
+          }
         }
       }
 
@@ -3431,22 +3466,31 @@
         const swings = calcChartSwingPivots(bars, tf);
         if (swings.length >= 2) {
           const swingLine = mainChart.addLineSeries({
-            color: '#22d3ee',
-            lineWidth: 1.5,
-            lineStyle: 0,
+            color: 'rgba(34, 211, 238, 0.55)',
+            lineWidth: 1,
+            lineStyle: 2,
             priceLineVisible: false,
             lastValueVisible: false
           });
           swingLine.setData(swings.map(sv => ({ time: sv.date, value: sv.price })));
           state.tvCharts.overlaySeries.push(swingLine);
 
+          const fmtCompactP = (v) => {
+            const n = Number(v);
+            if (!isFinite(n)) return '';
+            if (Math.abs(n) >= 1000) return String(Math.round(n));
+            if (Math.abs(n) >= 100) return n.toFixed(1);
+            return n.toFixed(2);
+          };
+
           swings.forEach((sv) => {
             allMarkers.push({
               time: sv.date,
               position: sv.type === 'H' ? 'aboveBar' : 'belowBar',
-              color: sv.type === 'H' ? '#fb7185' : '#34d399',
-              shape: sv.type === 'H' ? 'arrowDown' : 'arrowUp',
-              text: `${fmtP(sv.price)}`
+              color: sv.type === 'H' ? 'rgba(251, 113, 133, 0.85)' : 'rgba(52, 211, 153, 0.85)',
+              shape: 'circle',
+              size: 0.35,
+              text: fmtCompactP(sv.price)
             });
           });
         }
@@ -3468,11 +3512,19 @@
         const macdMarkers = [];
         const summaryTags = [];
 
+        const DIV_COLOR_MAP = {
+          KD_bull:   { line: '#fb7185', forming: '#fda4af', cls: 'text-rose-300',    dot: 'bg-rose-400' },
+          MACD_bull: { line: '#f59e0b', forming: '#fcd34d', cls: 'text-amber-300',   dot: 'bg-amber-400' },
+          KD_bear:   { line: '#10b981', forming: '#6ee7b7', cls: 'text-emerald-300', dot: 'bg-emerald-400' },
+          MACD_bear: { line: '#38bdf8', forming: '#7dd3fc', cls: 'text-sky-300',     dot: 'bg-sky-400' }
+        };
+
         const drawDivList = (list, subChart, subOverlayArr, subMarkers, labelPrefix) => {
           list.forEach(dv => {
             const isBear = dv.type === 'bear';
             const isForming = dv.status === 'forming';
-            const color = isBear ? '#fb7185' : '#34d399';
+            const pal = DIV_COLOR_MAP[`${labelPrefix}_${isBear ? 'bear' : 'bull'}`] || DIV_COLOR_MAP.KD_bull;
+            const color = isForming ? pal.forming : pal.line;
             const lineStyle = isForming ? 2 : 0;
             const statusText = isForming ? '形成中' : '區段';
             const dirText = isBear ? '頂背離' : '底背離';
@@ -3496,7 +3548,8 @@
               position: isBear ? 'aboveBar' : 'belowBar',
               color: color,
               shape: 'circle',
-              text: `${isForming ? '⏳' : '⚡'} ${labelPrefix}${dirText}(${statusText})`
+              size: 0.55,
+              text: `${isForming ? '⏳' : '⚡'}${labelPrefix}${dirText}(${statusText})`
             });
 
             // 副圖連線與標記
@@ -3518,12 +3571,13 @@
                 position: isBear ? 'aboveBar' : 'belowBar',
                 color: color,
                 shape: 'circle',
-                text: `${dirText}(${statusText})`
+                size: 0.55,
+                text: `${labelPrefix}${dirText}(${statusText})`
               });
             }
 
             summaryTags.push(
-              `<span class="${isBear ? 'text-rose-300' : 'text-emerald-300'}">${isForming ? '⏳ 正在形成' : '✅ 區段已確認'}：${labelPrefix}${dirText} (${dv.p1.date.slice(5)} → ${dv.p2.date.slice(5)})</span>`
+              `<span class="inline-flex items-center gap-1 ${pal.cls}"><span class="inline-block h-2 w-2 rounded-full ${pal.dot}"></span>${isForming ? '⏳ 形成中' : '✅ 已確認'}：${labelPrefix}${dirText} (${dv.p1.date.slice(5)} → ${dv.p2.date.slice(5)})</span>`
             );
           });
         };
@@ -5508,14 +5562,23 @@
       state.tvCharts.stepPriceLines = [];
       state.tvCharts.overlaySeries = [];
       const curItemForOverlay = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === state.modalSymbol);
-      const chk8 = document.getElementById('chkOverlay8Steps');
+      const chkBot8 = document.getElementById('chkOverlayBottom8');
+      const chkTop8 = document.getElementById('chkOverlayTop8');
       const chkPat = document.getElementById('chkOverlayPattern');
       const chkSw = document.getElementById('chkOverlaySwings');
       const chkDiv = document.getElementById('chkOverlayDiv');
-      if (chk8) {
-        chk8.checked = !!state.show8StepOnChart;
-        chk8.onchange = () => {
-          state.show8StepOnChart = chk8.checked;
+      if (chkBot8) {
+        chkBot8.checked = !!state.showBottom8OnChart;
+        chkBot8.onchange = () => {
+          state.showBottom8OnChart = chkBot8.checked;
+          refreshChartOverlays(curItemForOverlay, state.modalChartBars, state.modalTf);
+          render8StepsChecklist(curItemForOverlay, state.modalChartBars, state.modalTf);
+        };
+      }
+      if (chkTop8) {
+        chkTop8.checked = !!state.showTop8OnChart;
+        chkTop8.onchange = () => {
+          state.showTop8OnChart = chkTop8.checked;
           refreshChartOverlays(curItemForOverlay, state.modalChartBars, state.modalTf);
           render8StepsChecklist(curItemForOverlay, state.modalChartBars, state.modalTf);
         };
@@ -5605,6 +5668,16 @@
           const pdi = lastB.pdi, mdi = lastB.mdi, adx = lastB.adx;
           if (pdi == null || mdi == null) return '';
           const adxVal = adx != null ? adx : 0;
+          const adxPrev = prevB && prevB.adx != null ? prevB.adx : adxVal;
+          const recentAdx = bars.slice(-9).map(b => b.adx).filter(v => v != null && isFinite(v));
+          const peakAdx = recentAdx.length ? Math.max(...recentAdx) : adxVal;
+          const adxRollover40 = peakAdx >= 40 && adxVal < adxPrev && adxVal < peakAdx;
+          if (adxRollover40) {
+            return `<span class="text-amber-300 font-semibold">+DI ${fmtInd(pdi)} / -DI ${fmtInd(mdi)} / ADX ${fmtInd(adx)}｜⚠️ ADX 自 40+ 高檔回落（峰 ${fmtInd(peakAdx)} → ${fmtInd(adxVal)}），代表前一個趨勢結束，留意盤整或反轉</span>`;
+          }
+          if (adxVal >= 40) {
+            return `<span class="${pdi >= mdi ? 'text-rose-300' : 'text-emerald-300'}">+DI ${fmtInd(pdi)} / -DI ${fmtInd(mdi)} / ADX ${fmtInd(adx)}｜🔥 ADX≥40 趨勢極端延伸（若反轉下彎即代表原趨勢結束）</span>`;
+          }
           let msg = adxVal < 20
             ? 'ADX<20 盤整無明確趨勢'
             : (pdi >= mdi ? '+DI>-DI 且 ADX≥20，多頭趨勢明確' : '-DI>+DI 且 ADX≥20，空頭趨勢明確');
@@ -5637,7 +5710,7 @@
         KD:   `<span class="font-bold text-slate-300">KD (9,3,3) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('KD')}</span></span><span class="text-slate-400"><span class="text-amber-400">K線</span> / <span class="text-cyan-400">D線</span> (20/80)</span>`,
         MACD: `<span class="font-bold text-slate-300">MACD (12,26,9) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('MACD')}</span></span><span class="text-slate-400"><span class="text-indigo-400">DIF</span> / <span class="text-amber-400">DEA</span> / 柱狀體</span>`,
         RSI:  `<span class="font-bold text-slate-300">RSI (6,14) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('RSI')}</span></span><span class="text-slate-400"><span class="text-pink-400">RSI6</span> / <span class="text-cyan-400">RSI14</span> (30/70)</span>`,
-        DMI:  `<span class="font-bold text-slate-300">DMI (14) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('DMI')}</span></span><span class="text-slate-400"><span class="text-rose-400">+DI</span> / <span class="text-emerald-400">-DI</span> / <span class="text-amber-400">ADX</span> (25軸線)</span>`,
+        DMI:  `<span class="font-bold text-slate-300">DMI (14) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('DMI')}</span></span><span class="text-slate-400"><span class="text-rose-400">+DI</span> / <span class="text-emerald-400">-DI</span> / <span class="text-amber-400">ADX</span> (25趨勢 / 40反轉)</span>`,
         TRIX: `<span class="font-bold text-slate-300">TRIX (12,9) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('TRIX')}</span></span><span class="text-slate-400"><span class="text-purple-400">TRIX</span> / <span class="text-amber-400">TRMA</span> (0軸線)</span>`,
         CCI:  `<span class="font-bold text-slate-300">CCI (14) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('CCI')}</span></span><span class="text-slate-400"><span class="text-orange-400">CCI</span> (+100 / -100)</span>`,
         WR:   `<span class="font-bold text-slate-300">WR 威廉指標 (14) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('WR')}</span></span><span class="text-slate-400"><span class="text-sky-400">WR</span> (-20 / -80)</span>`
@@ -5704,6 +5777,26 @@
           const adxS = subChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.6, priceLineVisible: false });
           adxS.setData(bars.map(b => b.adx != null ? { time: b.t, value: b.adx } : { time: b.t }));
           adxS.createPriceLine({ price: 25, color: 'rgba(148,163,184,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          adxS.createPriceLine({ price: 40, color: 'rgba(249,115,22,0.65)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '40趨勢結束警戒' });
+          const adxMarkers = [];
+          let lastRollIdx = -99;
+          for (let i = 2; i < bars.length; i++) {
+            const a0 = bars[i - 2].adx, a1 = bars[i - 1].adx, a2 = bars[i].adx;
+            if (a0 != null && a1 != null && a2 != null && a1 >= 40 && a1 >= a0 && a2 < a1 && (i - lastRollIdx) >= 8) {
+              adxMarkers.push({
+                time: bars[i].t,
+                position: 'aboveBar',
+                color: '#f97316',
+                shape: 'arrowDown',
+                size: 0.5,
+                text: 'ADX>40下彎(趨勢結束)'
+              });
+              lastRollIdx = i;
+            }
+          }
+          if (adxMarkers.length) {
+            try { adxS.setMarkers(adxMarkers); } catch (e) {}
+          }
           primarySeries = adxS; valKey = 'adx';
         } else if (key === 'TRIX') {
           const txS = subChart.addLineSeries({ color: '#c084fc', lineWidth: 1.5, priceLineVisible: false });
@@ -5765,8 +5858,16 @@
         }
         if (state.activeIndicators.DMI && lastB.pdi != null && lastB.mdi != null) {
           const adx = lastB.adx != null ? lastB.adx : 0;
-          if (adx < 20) addVote('DMI', '趨勢', 'mid', 'ADX<20 盤整無趨勢，指標易鈍化');
-          else addVote('DMI', '趨勢', lastB.pdi >= lastB.mdi ? 'bull' : 'bear', lastB.pdi >= lastB.mdi ? '+DI>-DI 多頭趨勢成型' : '-DI>+DI 空頭趨勢成型');
+          const adxPrev = prevB && prevB.adx != null ? prevB.adx : adx;
+          const recentAdx = bars.slice(-9).map(b => b.adx).filter(v => v != null && isFinite(v));
+          const peakAdx = recentAdx.length ? Math.max(...recentAdx) : adx;
+          if (peakAdx >= 40 && adx < adxPrev && adx < peakAdx) {
+            addVote('DMI', '趨勢', 'mid', `⚠️ ADX 自 40+ 往下走（峰 ${fmtInd(peakAdx)} → ${fmtInd(adx)}），前一個趨勢結束，留意盤整或反轉`);
+          } else if (adx < 20) {
+            addVote('DMI', '趨勢', 'mid', 'ADX<20 盤整無趨勢，指標易鈍化');
+          } else {
+            addVote('DMI', '趨勢', lastB.pdi >= lastB.mdi ? 'bull' : 'bear', lastB.pdi >= lastB.mdi ? '+DI>-DI 多頭趨勢成型' : '-DI>+DI 空頭趨勢成型');
+          }
         }
         if (state.activeIndicators.TRIX && lastB.trix != null) {
           const bull = lastB.trma != null ? lastB.trix >= lastB.trma : lastB.trix >= 0;
@@ -5836,7 +5937,7 @@
         applyChartTimeRange(state.modalRange || '6M');
       }
 
-      if (state.show8StepOnChart || state.showPatternOnChart || state.showSwingsOnChart || state.showDivOnChart) {
+      if (state.showBottom8OnChart || state.showTop8OnChart || state.showPatternOnChart || state.showSwingsOnChart || state.showDivOnChart) {
         refreshChartOverlays(curItemForOverlay, bars, state.modalTf);
       }
 
