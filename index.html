@@ -649,8 +649,8 @@
           <div class="flex rounded-lg bg-slate-800/90 p-0.5 border border-slate-700 text-[11px]" title="快速切換圖表時間區間">
             <button type="button" data-range="1M" class="chart-range-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">1M</button>
             <button type="button" data-range="3M" class="chart-range-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">3M</button>
-            <button type="button" data-range="6M" class="chart-range-btn rounded px-2 py-1 font-bold bg-sky-600 text-white transition">6M</button>
-            <button type="button" data-range="1Y" class="chart-range-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">1Y</button>
+            <button type="button" data-range="6M" class="chart-range-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">6M</button>
+            <button type="button" data-range="1Y" class="chart-range-btn rounded px-2 py-1 font-bold bg-sky-600 text-white transition">1Y</button>
             <button type="button" data-range="3Y" class="chart-range-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">3Y</button>
             <button type="button" data-range="5Y" class="chart-range-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">5Y</button>
             <button type="button" data-range="ALL" class="chart-range-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">全部</button>
@@ -669,10 +669,8 @@
 
         <!-- 三圖垂直對齊連動區（主 K 線 ＋ KD ＋ MACD 同軸連動） -->
         <div id="chartsSyncWrap" class="relative rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-1.5">
-          <!-- 頂部即時數值讀條 -->
-          <div id="chartHoverReadout" class="rounded-lg bg-slate-900/95 border border-slate-800 px-3 py-2 text-[11px] font-mono text-slate-200 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
-            <span class="text-slate-400">移動滑鼠至圖表任一時間點，即可同步檢視該點價格與 KD／MACD 數值</span>
-          </div>
+          <!-- 頂部即時數值讀條（依使用者需求隱藏） -->
+          <div id="chartHoverReadout" class="hidden"></div>
 
           <!-- 跟隨滑鼠的懸浮數值小卡 -->
           <div id="chartFloatTooltip" class="pointer-events-none hidden absolute z-30 w-56 rounded-xl bg-slate-900/95 border border-indigo-500/50 p-2.5 text-[11px] shadow-2xl backdrop-blur-md space-y-1 tabular-nums"></div>
@@ -2306,7 +2304,7 @@
             <div class="text-[11px] text-slate-300 leading-snug line-clamp-2">${escapeHtml(fmtTwLight(item['Top-Down 總評']))}</div>
 
             <div class="flex flex-wrap items-center justify-between gap-1 pt-2 border-t border-slate-800/90 text-[10px] text-slate-400">
-              <span>底 <strong class="text-emerald-300">${escapeHtml(item['底部 8 步曲'] || '-')}</strong> ｜ 頭 <strong class="text-rose-300">${escapeHtml(item['頭部 8 步曲'] || '-')}</strong></span>
+              <span>底 <strong class="text-rose-300">${escapeHtml(item['底部 8 步曲'] || '-')}</strong> ｜ 頭 <strong class="text-emerald-300">${escapeHtml(item['頭部 8 步曲'] || '-')}</strong></span>
               <div class="flex items-center gap-1.5">
                 <button type="button" data-remove-ticker="${escapeHtml(sym)}" data-remove-name="${escapeHtml(item['名稱'] || sym)}" class="remove-ticker-btn rounded bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 px-1.5 py-0.5 font-semibold text-rose-300 transition" title="從追蹤清單移除此標的">🗑 刪除</button>
                 <button type="button" data-guide="ticker:${escapeHtml(sym)}" class="guide-link rounded bg-indigo-500/15 hover:bg-indigo-500/30 border border-indigo-400/30 px-1.5 py-0.5 font-semibold text-indigo-200 transition">ⓘ 說明與現況</button>
@@ -2936,8 +2934,8 @@
       if (sumEl) {
         const scoreStep = (txt) => {
           const s = String(txt || '');
-          const bullHits = (s.match(/🟢|站穩|多頭|金叉|轉強|支撐有效|築底/g) || []).length;
-          const bearHits = (s.match(/🔴|空頭|死叉|轉空|跌破|套牢|壓力|忌逆勢|做頭/g) || []).length;
+          const bullHits = (s.match(/🔴|站穩|多頭|金叉|轉強|支撐有效|築底/g) || []).length;
+          const bearHits = (s.match(/🟢|空頭|死叉|轉空|跌破|套牢|壓力|忌逆勢|做頭/g) || []).length;
           if (bullHits > bearHits) return 'bull';
           if (bearHits > bullHits) return 'bear';
           return 'neutral';
@@ -2950,10 +2948,10 @@
         let overallBadge = '';
         let actionLine = '';
         if (bullCnt >= 3 && bearCnt <= 1) {
-          overallBadge = '<span class="rounded-md bg-emerald-500/20 border border-emerald-400/50 px-2 py-0.5 text-[11px] font-bold text-emerald-300">🟢 五步驟偏多共振（順勢偏多操作）</span>';
+          overallBadge = '<span class="rounded-md bg-rose-500/20 border border-rose-400/50 px-2 py-0.5 text-[11px] font-bold text-rose-300">🔴 五步驟偏多共振（順勢偏多操作）</span>';
           actionLine = '大格局、均線與動能多數站在多方，策略以「回測關鍵支撐分批布局、守季線／前低移動停利」為主，避免追高過熱。';
         } else if (bearCnt >= 3 && bullCnt <= 1) {
-          overallBadge = '<span class="rounded-md bg-rose-500/20 border border-rose-400/50 px-2 py-0.5 text-[11px] font-bold text-rose-300">🔴 五步驟偏空警訊（嚴控持股、忌接刀）</span>';
+          overallBadge = '<span class="rounded-md bg-emerald-500/20 border border-emerald-400/50 px-2 py-0.5 text-[11px] font-bold text-emerald-300">🟢 五步驟偏空警訊（嚴控持股、忌接刀）</span>';
           actionLine = '空方訊號佔多數（上方均線或套牢壓制明顯），策略以「反彈遇壓減碼、保守觀望」為主，等底部 8 步曲達 4 項以上再分批觀察。';
         } else {
           overallBadge = '<span class="rounded-md bg-amber-500/20 border border-amber-400/50 px-2 py-0.5 text-[11px] font-bold text-amber-200">🟡 多空分歧整理（等關鍵價位表態）</span>';
@@ -2961,9 +2959,9 @@
         }
         const voteChips = stepVotes.map(sv => {
           const cls = sv.vote === 'bull'
-            ? 'bg-emerald-950/80 border-emerald-600/60 text-emerald-300'
-            : (sv.vote === 'bear' ? 'bg-rose-950/80 border-rose-600/60 text-rose-300' : 'bg-amber-950/70 border-amber-600/50 text-amber-200');
-          const icon = sv.vote === 'bull' ? '🟢' : (sv.vote === 'bear' ? '🔴' : '🟡');
+            ? 'bg-rose-950/80 border-rose-600/60 text-rose-300'
+            : (sv.vote === 'bear' ? 'bg-emerald-950/80 border-emerald-600/60 text-emerald-300' : 'bg-amber-950/70 border-amber-600/50 text-amber-200');
+          const icon = sv.vote === 'bull' ? '🔴' : (sv.vote === 'bear' ? '🟢' : '🟡');
           return `<span class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold ${cls}">${icon} ${escapeHtml(sv.name)}</span>`;
         }).join('');
 
@@ -3038,10 +3036,10 @@
       const buildList = (steps, hits, isBottom) => steps.map(st => {
         const ok = hits.includes(st.num);
         const cardCls = ok
-          ? (isBottom ? 'bg-emerald-950/60 border-emerald-500/60 text-emerald-100' : 'bg-rose-950/60 border-rose-500/60 text-rose-100')
+          ? (isBottom ? 'bg-rose-950/60 border-rose-500/60 text-rose-100' : 'bg-emerald-950/60 border-emerald-500/60 text-emerald-100')
           : 'bg-slate-950/60 border-slate-800/80 text-slate-500';
         const badge = ok
-          ? (isBottom ? '<span class="shrink-0 rounded bg-emerald-500/25 border border-emerald-400/50 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">✅ 已成立</span>' : '<span class="shrink-0 rounded bg-rose-500/25 border border-rose-400/50 px-1.5 py-0.5 text-[9px] font-bold text-rose-300">✅ 已成立</span>')
+          ? (isBottom ? '<span class="shrink-0 rounded bg-rose-500/25 border border-rose-400/50 px-1.5 py-0.5 text-[9px] font-bold text-rose-300">✅ 已成立</span>' : '<span class="shrink-0 rounded bg-emerald-500/25 border border-emerald-400/50 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">✅ 已成立</span>')
           : '<span class="shrink-0 rounded bg-slate-900 border border-slate-800 px-1.5 py-0.5 text-[9px] text-slate-500">⬜ 未成立</span>';
         return `
           <div class="rounded-lg border p-2 flex items-start justify-between gap-2 ${cardCls}">
@@ -3069,26 +3067,26 @@
           </div>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
-          <div class="rounded-xl bg-slate-950/90 border border-emerald-900/60 p-3 space-y-2">
+          <div class="rounded-xl bg-slate-950/90 border border-rose-900/60 p-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-emerald-300">🟢 底部 8 步曲（築底轉強）</span>
-              <span class="text-[11px] font-bold tabular-nums ${botHits.length >= 4 ? 'text-emerald-300' : 'text-slate-400'}">${botHits.length} / 8 項成立 ${botHits.length >= 4 ? '🔥 達警戒門檻' : ''}</span>
+              <span class="font-bold text-rose-300">🔴 底部 8 步曲（築底轉強）</span>
+              <span class="text-[11px] font-bold tabular-nums ${botHits.length >= 4 ? 'text-rose-300' : 'text-slate-400'}">${botHits.length} / 8 項成立 ${botHits.length >= 4 ? '🔥 達警戒門檻' : ''}</span>
             </div>
             <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
-              <div class="h-full bg-emerald-500 transition-all" style="width:${botPct}%"></div>
+              <div class="h-full bg-rose-500 transition-all" style="width:${botPct}%"></div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               ${buildList(CFD_BOTTOM_8_STEPS, botHits, true)}
             </div>
           </div>
 
-          <div class="rounded-xl bg-slate-950/90 border border-rose-900/60 p-3 space-y-2">
+          <div class="rounded-xl bg-slate-950/90 border border-emerald-900/60 p-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-rose-300">🔴 頭部 8 步曲（高檔做頭）</span>
-              <span class="text-[11px] font-bold tabular-nums ${topHits.length >= 4 ? 'text-rose-300' : 'text-slate-400'}">${topHits.length} / 8 項成立 ${topHits.length >= 4 ? '⚠️ 達警戒門檻' : ''}</span>
+              <span class="font-bold text-emerald-300">🟢 頭部 8 步曲（高檔做頭）</span>
+              <span class="text-[11px] font-bold tabular-nums ${topHits.length >= 4 ? 'text-emerald-300' : 'text-slate-400'}">${topHits.length} / 8 項成立 ${topHits.length >= 4 ? '⚠️ 達警戒門檻' : ''}</span>
             </div>
             <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
-              <div class="h-full bg-rose-500 transition-all" style="width:${topPct}%"></div>
+              <div class="h-full bg-emerald-500 transition-all" style="width:${topPct}%"></div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               ${buildList(CFD_TOP_8_STEPS, topHits, false)}
@@ -3351,66 +3349,106 @@
         const recentSlice = bars.slice(-70);
         const localPivots = calcLocalSwingPivots(recentSlice, tf === 'M' ? 2 : 3);
 
-        if (state.showBottom8OnChart) {
-          if (botHits.includes('①') && localPivots.lows.length > 0) {
-            const lastL = localPivots.lows[localPivots.lows.length - 1];
-            allMarkers.push({ time: lastL.date, position: 'belowBar', color: '#fb7185', shape: 'arrowUp', size: 0.7, text: '底①背離' });
+        const findCondIdx = (pred) => {
+          for (let i = lastIdx; i >= Math.max(3, lastIdx - 45); i--) {
+            if (pred(bars[i], bars[i - 1], bars[i - 3], i)) return i;
+          }
+          return lastIdx;
+        };
+        const mergeStepMarkers = (entries, position, color, shape) => {
+          const byDate = new Map();
+          entries.forEach(e => {
+            if (!e || !e.time) return;
+            if (!byDate.has(e.time)) byDate.set(e.time, []);
+            byDate.get(e.time).push(e.label);
+          });
+          byDate.forEach((labels, time) => {
+            allMarkers.push({ time, position, color, shape, size: 0.65, text: labels.join(' ') });
+          });
+        };
+
+        if (state.showBottom8OnChart && botHits.length > 0) {
+          const bEntries = [];
+          if (botHits.includes('①')) {
+            const t = localPivots.lows.length > 0 ? localPivots.lows[localPivots.lows.length - 1].date : lastBar.t;
+            bEntries.push({ time: t, label: '底1' });
           }
           if (botHits.includes('②')) {
-            const idx = findRecentCrossIdx('ma20', true);
-            allMarkers.push({ time: bars[idx].t, position: 'belowBar', color: '#fb7185', shape: 'arrowUp', size: 0.7, text: '底②破下降線' });
+            bEntries.push({ time: bars[findRecentCrossIdx('ma20', true)].t, label: '底2' });
+          }
+          if (botHits.includes('③')) {
+            const idx = findCondIdx((cur, prev, prev3) => cur.ma20 != null && prev3 && prev3.ma20 != null && cur.ma20 > prev3.ma20 && prev.ma20 <= prev3.ma20);
+            bEntries.push({ time: bars[idx].t, label: '底3' });
+          }
+          if (botHits.includes('④')) {
+            bEntries.push({ time: lastBar.t, label: '底4' });
           }
           if (botHits.includes('⑤')) {
-            const idx = findRecentCrossIdx('ma60', true);
-            allMarkers.push({ time: bars[idx].t, position: 'belowBar', color: '#f43f5e', shape: 'arrowUp', size: 0.7, text: '底⑤扭轉季線' });
+            bEntries.push({ time: bars[findRecentCrossIdx('ma60', true)].t, label: '底5' });
           }
-          if (botHits.includes('⑥') && localPivots.highs.length > 0) {
-            const neckH = localPivots.highs[localPivots.highs.length - 1].price;
-            state.tvCharts.stepPriceLines.push(candle.createPriceLine({
-              price: neckH, color: '#fb7185', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '底⑥前高頸線'
-            }));
+          if (botHits.includes('⑥')) {
+            if (localPivots.highs.length > 0) {
+              const neckH = localPivots.highs[localPivots.highs.length - 1].price;
+              state.tvCharts.stepPriceLines.push(candle.createPriceLine({
+                price: neckH, color: '#fb7185', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '底6頸線'
+              }));
+              const idx = findCondIdx((cur) => cur.c >= neckH * 1.03);
+              bEntries.push({ time: bars[idx].t, label: '底6' });
+            } else {
+              bEntries.push({ time: lastBar.t, label: '底6' });
+            }
           }
-          if (botHits.length > 0) {
-            allMarkers.push({
-              time: lastBar.t,
-              position: 'belowBar',
-              color: '#fb7185',
-              shape: 'circle',
-              size: 0.6,
-              text: '底' + botHits.length + '/8(' + botHits.join('') + ')'
-            });
+          if (botHits.includes('⑦')) {
+            const idx = findCondIdx((cur, prev) => cur.ma20 != null && cur.ma60 != null && cur.ma20 > cur.ma60 && prev && prev.ma20 != null && prev.ma60 != null && prev.ma20 <= prev.ma60);
+            bEntries.push({ time: bars[idx].t, label: '底7' });
           }
+          if (botHits.includes('⑧')) {
+            const idx = findCondIdx((cur, prev, prev3, i) => cur.k != null && cur.k > 80 && i >= 2 && bars[i - 1].k > 80 && bars[i - 2].k > 80);
+            bEntries.push({ time: bars[idx].t, label: '底8' });
+          }
+          mergeStepMarkers(bEntries, 'belowBar', '#fb7185', 'arrowUp');
         }
 
-        if (state.showTop8OnChart) {
-          if (topHits.includes('①') && localPivots.highs.length > 0) {
-            const lastH = localPivots.highs[localPivots.highs.length - 1];
-            allMarkers.push({ time: lastH.date, position: 'aboveBar', color: '#34d399', shape: 'arrowDown', size: 0.7, text: '頭①背離' });
+        if (state.showTop8OnChart && topHits.length > 0) {
+          const tEntries = [];
+          if (topHits.includes('①')) {
+            const t = localPivots.highs.length > 0 ? localPivots.highs[localPivots.highs.length - 1].date : lastBar.t;
+            tEntries.push({ time: t, label: '頭1' });
           }
           if (topHits.includes('②')) {
-            const idx = findRecentCrossIdx('ma20', false);
-            allMarkers.push({ time: bars[idx].t, position: 'aboveBar', color: '#34d399', shape: 'arrowDown', size: 0.7, text: '頭②破10/20MA' });
+            tEntries.push({ time: bars[findRecentCrossIdx('ma20', false)].t, label: '頭2' });
           }
-          if (topHits.includes('⑤') || topHits.includes('⑧')) {
-            const idx = findRecentCrossIdx('ma60', false);
-            allMarkers.push({ time: bars[idx].t, position: 'aboveBar', color: '#10b981', shape: 'arrowDown', size: 0.7, text: topHits.includes('⑧') ? '頭⑤⑧破季線下彎' : '頭⑤破季線' });
+          if (topHits.includes('③')) {
+            const idx = findCondIdx((cur, prev, prev3) => cur.ma20 != null && prev3 && prev3.ma20 != null && cur.ma20 < prev3.ma20 && prev.ma20 >= prev3.ma20);
+            tEntries.push({ time: bars[idx].t, label: '頭3' });
           }
-          if (topHits.includes('⑥') && localPivots.lows.length > 0) {
-            const neckL = localPivots.lows[localPivots.lows.length - 1].price;
-            state.tvCharts.stepPriceLines.push(candle.createPriceLine({
-              price: neckL, color: '#34d399', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '頭⑥前低頸線'
-            }));
+          if (topHits.includes('④')) {
+            tEntries.push({ time: lastBar.t, label: '頭4' });
           }
-          if (topHits.length > 0) {
-            allMarkers.push({
-              time: lastBar.t,
-              position: 'aboveBar',
-              color: '#34d399',
-              shape: 'circle',
-              size: 0.6,
-              text: '頭' + topHits.length + '/8(' + topHits.join('') + ')'
-            });
+          if (topHits.includes('⑤')) {
+            tEntries.push({ time: bars[findRecentCrossIdx('ma60', false)].t, label: '頭5' });
           }
+          if (topHits.includes('⑥')) {
+            if (localPivots.lows.length > 0) {
+              const neckL = localPivots.lows[localPivots.lows.length - 1].price;
+              state.tvCharts.stepPriceLines.push(candle.createPriceLine({
+                price: neckL, color: '#34d399', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '頭6頸線'
+              }));
+              const idx = findCondIdx((cur) => cur.c <= neckL * 0.97);
+              tEntries.push({ time: bars[idx].t, label: '頭6' });
+            } else {
+              tEntries.push({ time: lastBar.t, label: '頭6' });
+            }
+          }
+          if (topHits.includes('⑦')) {
+            const idx = findCondIdx((cur, prev) => cur.ma20 != null && cur.ma60 != null && cur.ma20 < cur.ma60 && prev && prev.ma20 != null && prev.ma60 != null && prev.ma20 >= prev.ma60);
+            tEntries.push({ time: bars[idx].t, label: '頭7' });
+          }
+          if (topHits.includes('⑧')) {
+            const idx = findCondIdx((cur, prev, prev3) => cur.ma60 != null && prev3 && prev3.ma60 != null && cur.c < cur.ma60 && cur.ma60 < prev3.ma60);
+            tEntries.push({ time: bars[idx].t, label: '頭8' });
+          }
+          mergeStepMarkers(tEntries, 'aboveBar', '#34d399', 'arrowDown');
         }
       }
 
@@ -3890,8 +3928,8 @@
       }
 
       const biasCls = pat.bias === 'bull'
-        ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
-        : (pat.bias === 'bear' ? 'bg-rose-500/20 border-rose-400/50 text-rose-300' : 'bg-amber-500/20 border-amber-400/50 text-amber-200');
+        ? 'bg-rose-500/20 border-rose-400/50 text-rose-300'
+        : (pat.bias === 'bear' ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300' : 'bg-amber-500/20 border-amber-400/50 text-amber-200');
 
       panelEl.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -3917,12 +3955,12 @@
             <span class="font-semibold text-fuchsia-300">🔎 本段型態特徵：</span>${escapeHtml(pat.desc)}
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1 text-[11px]">
-            <div class="rounded-lg bg-emerald-950/35 border border-emerald-800/60 p-2.5 space-y-1">
-              <div class="font-bold text-emerald-300">🔮 未來演變情境 A（多方表態）</div>
+            <div class="rounded-lg bg-rose-950/35 border border-rose-800/60 p-2.5 space-y-1">
+              <div class="font-bold text-rose-300">🔴 未來演變情境 A（多方表態）</div>
               <div class="text-slate-200 leading-relaxed tabular-nums">${escapeHtml(pat.bullScenario)}</div>
             </div>
-            <div class="rounded-lg bg-rose-950/35 border border-rose-800/60 p-2.5 space-y-1">
-              <div class="font-bold text-rose-300">🔮 未來演變情境 B（空方表態）</div>
+            <div class="rounded-lg bg-emerald-950/35 border border-emerald-800/60 p-2.5 space-y-1">
+              <div class="font-bold text-emerald-300">🟢 未來演變情境 B（空方表態）</div>
               <div class="text-slate-200 leading-relaxed tabular-nums">${escapeHtml(pat.bearScenario)}</div>
             </div>
           </div>
@@ -4038,9 +4076,9 @@
       ];
       let m2Judge = '';
       if (maRes.length === 0) {
-        m2Judge = '🟢 現價站穩所有主要均線之上，上方無均線反壓，回測最近支撐 ' + (maSup[0] ? maSup[0].label + '（' + fmtP(maSup[0].val) + '）' : '-') + ' 偏多觀察。';
+        m2Judge = '🔴 現價站穩所有主要均線之上，上方無均線反壓，回測最近支撐 ' + (maSup[0] ? maSup[0].label + '（' + fmtP(maSup[0].val) + '）' : '-') + ' 偏多觀察。';
       } else if (maSup.length === 0) {
-        m2Judge = '🔴 現價落於所有主要均線下方，上方層層反壓，第一道反彈壓力先看 ' + maRes[0].label + '（' + fmtP(maRes[0].val) + '，' + fmtDist(maRes[0].val, curC) + '）。';
+        m2Judge = '🟢 現價落於所有主要均線下方，上方層層反壓，第一道反彈壓力先看 ' + maRes[0].label + '（' + fmtP(maRes[0].val) + '，' + fmtDist(maRes[0].val, curC) + '）。';
       } else {
         m2Judge = '短線夾在下方 ' + maSup[0].label + '（' + fmtP(maSup[0].val) + '，' + fmtDist(maSup[0].val, curC) + '）與上方 ' + maRes[0].label + '（' + fmtP(maRes[0].val) + '，' + fmtDist(maRes[0].val, curC) + '）之間，看哪一邊先有效表態。';
       }
@@ -4072,15 +4110,15 @@
           '型態等幅 (1倍對稱)：向上滿足 ' + fmtP(symUp) + ' ｜ 向下滿足 ' + fmtP(symDn)
         ];
         if (isUpWave) {
-          if (curC >= f382) m3Judge = '🟢 屬強勢整理（守穩 0.382 支撐 ' + fmtP(f382) + ' 之上），續攻突破 ' + fmtP(H) + ' 後等幅對稱目標看 ' + fmtP(symUp) + '。';
+          if (curC >= f382) m3Judge = '🔴 屬強勢整理（守穩 0.382 支撐 ' + fmtP(f382) + ' 之上），續攻突破 ' + fmtP(H) + ' 後等幅對稱目標看 ' + fmtP(symUp) + '。';
           else if (curC >= f500) m3Judge = '🟡 回檔測試 0.500 中軸支撐（' + fmtP(f500) + '），守住仍有再攻前高機會。';
           else if (curC >= f618) m3Judge = '⚠️ 已回測 0.618 黃金防線（' + fmtP(f618) + '），此處為多頭最後重要支撐區。';
-          else m3Judge = '🔴 已跌破 0.618 深幅防線（' + fmtP(f618) + '），原漲勢結構明顯轉弱，防範回測前低 ' + fmtP(L) + '。';
+          else m3Judge = '🟢 已跌破 0.618 深幅防線（' + fmtP(f618) + '），原漲勢結構明顯轉弱，防範回測前低 ' + fmtP(L) + '。';
         } else {
-          if (curC <= f382) m3Judge = '🔴 仍在弱勢反彈區（受制於 0.382 壓力 ' + fmtP(f382) + ' 下方），反彈遇壓宜保守。';
+          if (curC <= f382) m3Judge = '🟢 仍在弱勢反彈區（受制於 0.382 壓力 ' + fmtP(f382) + ' 下方），反彈遇壓宜保守。';
           else if (curC <= f500) m3Judge = '🟡 反彈進入 0.382～0.500 壓力帶（' + fmtP(f382) + '～' + fmtP(f500) + '），觀察能否帶量站上中軸。';
           else if (curC <= f618) m3Judge = '🟡 反彈挑戰 0.618 強壓力位（' + fmtP(f618) + '），突破才有機會扭轉空頭結構。';
-          else m3Judge = '🟢 已強勢收復 0.618 壓力（' + fmtP(f618) + '），跌勢反轉訊號增強，上方看前高 ' + fmtP(H) + '。';
+          else m3Judge = '🔴 已強勢收復 0.618 壓力（' + fmtP(f618) + '），跌勢反轉訊號增強，上方看前高 ' + fmtP(H) + '。';
         }
       }
 
@@ -4113,9 +4151,9 @@
         if (aboveHighs.length && belowLows.length) {
           m4Judge = '目前前波關鍵壓力看 ' + fmtP(aboveHighs[0].price) + '（' + fmtDist(aboveHighs[0].price, curC) + '），前波關鍵支撐守 ' + fmtP(belowLows[0].price) + '（' + fmtDist(belowLows[0].price, curC) + '）。';
         } else if (!aboveHighs.length && belowLows.length) {
-          m4Judge = '🟢 現價已創近期波段新高、上方無前波套牢高點，防守支撐直接看前低 ' + fmtP(belowLows[0].price) + '。';
+          m4Judge = '🔴 現價已創近期波段新高、上方無前波套牢高點，防守支撐直接看前低 ' + fmtP(belowLows[0].price) + '。';
         } else if (aboveHighs.length && !belowLows.length) {
-          m4Judge = '🔴 現價處於近期波段新低附近、下方無前波支撐參考，反彈壓力先看 ' + fmtP(aboveHighs[0].price) + '，切忌盲目摸底。';
+          m4Judge = '🟢 現價處於近期波段新低附近、下方無前波支撐參考，反彈壓力先看 ' + fmtP(aboveHighs[0].price) + '，切忌盲目摸底。';
         } else {
           m4Judge = '觀察下一個明確波段轉折高低點成形位置。';
         }
@@ -4140,9 +4178,9 @@
             ...(top2 ? ['第二大量區 (' + top2.t + '，量 ' + fmtVolumeHuman(top2.v) + ')：' + fmtP(Number(top2.l)) + ' ～ ' + fmtP(Number(top2.h))] : [])
           ];
           if (curC > Number(top1.h)) {
-            m5Judge = '🟢 現價穩站最大量成本區（' + fmtP(Number(top1.l)) + '～' + fmtP(Number(top1.h)) + '）之上，拉回該區間屬強支撐觀察帶。';
+            m5Judge = '🔴 現價穩站最大量成本區（' + fmtP(Number(top1.l)) + '～' + fmtP(Number(top1.h)) + '）之上，拉回該區間屬強支撐觀察帶。';
           } else if (curC < Number(top1.l)) {
-            m5Judge = '🔴 現價跌破最大量成本區（' + fmtP(Number(top1.l)) + '～' + fmtP(Number(top1.h)) + '）之下，反彈至該區容易遭遇解套賣壓。';
+            m5Judge = '🟢 現價跌破最大量成本區（' + fmtP(Number(top1.l)) + '～' + fmtP(Number(top1.h)) + '）之下，反彈至該區容易遭遇解套賣壓。';
           } else {
             m5Judge = '🟡 現價正處於最大量成本區（' + fmtP(Number(top1.l)) + '～' + fmtP(Number(top1.h)) + '）內部多空激戰，跌破下緣轉弱、站穩上緣轉強。';
           }
@@ -4290,12 +4328,12 @@
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] tabular-nums">
             <div class="rounded-lg bg-rose-950/30 border border-rose-800/50 p-2 space-y-1">
-              <div class="font-bold text-rose-300">🧱 上方最近關鍵壓力（由近到遠）</div>
-              ${topRes.length ? topRes.map((x, i) => `<div class="text-slate-200">${i + 1}. <strong class="text-rose-200">${fmtP(x.val)}</strong> <span class="text-slate-400">(${fmtDist(x.val, curC)})</span> — ${escapeHtml(x.label)}${x.confluence ? ' <span class="rounded bg-amber-500/20 px-1 text-[9px] text-amber-300 font-bold">🔥共振</span>' : ''}</div>`).join('') : '<div class="text-emerald-300">上方無明顯近端壓力（強勢創高區）</div>'}
+              <div class="font-bold text-rose-300">🔴 下方最近關鍵支撐（多方防守）</div>
+              ${topSup.length ? topSup.map((x, i) => `<div class="text-slate-200">${i + 1}. <strong class="text-rose-200">${fmtP(x.val)}</strong> <span class="text-slate-400">(${fmtDist(x.val, curC)})</span> — ${escapeHtml(x.label)}${x.confluence ? ' <span class="rounded bg-amber-500/20 px-1 text-[9px] text-amber-300 font-bold">🔥共振</span>' : ''}</div>`).join('') : '<div class="text-emerald-300">下方無明顯近端支撐（破底探底區）</div>'}
             </div>
             <div class="rounded-lg bg-emerald-950/30 border border-emerald-800/50 p-2 space-y-1">
-              <div class="font-bold text-emerald-300">🛡️ 下方最近關鍵支撐（由近到遠）</div>
-              ${topSup.length ? topSup.map((x, i) => `<div class="text-slate-200">${i + 1}. <strong class="text-emerald-200">${fmtP(x.val)}</strong> <span class="text-slate-400">(${fmtDist(x.val, curC)})</span> — ${escapeHtml(x.label)}${x.confluence ? ' <span class="rounded bg-amber-500/20 px-1 text-[9px] text-amber-300 font-bold">🔥共振</span>' : ''}</div>`).join('') : '<div class="text-rose-300">下方無明顯近端支撐（破底探底區）</div>'}
+              <div class="font-bold text-emerald-300">🟢 上方最近關鍵壓力（空方反壓）</div>
+              ${topRes.length ? topRes.map((x, i) => `<div class="text-slate-200">${i + 1}. <strong class="text-emerald-200">${fmtP(x.val)}</strong> <span class="text-slate-400">(${fmtDist(x.val, curC)})</span> — ${escapeHtml(x.label)}${x.confluence ? ' <span class="rounded bg-amber-500/20 px-1 text-[9px] text-amber-300 font-bold">🔥共振</span>' : ''}</div>`).join('') : '<div class="text-rose-300">上方無明顯近端壓力（強勢創高區）</div>'}
             </div>
           </div>
           <div class="text-slate-200 leading-relaxed tabular-nums">
@@ -4310,7 +4348,7 @@
       if (!item) return;
       state.modalSymbol = symbol;
       state.modalTf = 'D';
-      state.modalRange = '6M';
+      state.modalRange = '1Y';
       document.querySelectorAll('.chart-range-btn').forEach(b => {
         const active = b.dataset.range === state.modalRange;
         b.className = 'chart-range-btn rounded px-2 py-1 transition ' + (active ? 'font-bold bg-sky-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
@@ -5777,7 +5815,7 @@
           const adxS = subChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.6, priceLineVisible: false });
           adxS.setData(bars.map(b => b.adx != null ? { time: b.t, value: b.adx } : { time: b.t }));
           adxS.createPriceLine({ price: 25, color: 'rgba(148,163,184,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-          adxS.createPriceLine({ price: 40, color: 'rgba(249,115,22,0.65)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '40趨勢結束警戒' });
+          adxS.createPriceLine({ price: 40, color: 'rgba(249,115,22,0.65)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '40警戒' });
           const adxMarkers = [];
           let lastRollIdx = -99;
           for (let i = 2; i < bars.length; i++) {
@@ -5789,7 +5827,7 @@
                 color: '#f97316',
                 shape: 'arrowDown',
                 size: 0.5,
-                text: 'ADX>40下彎(趨勢結束)'
+                text: 'ADX>40下彎'
               });
               lastRollIdx = i;
             }
@@ -5934,7 +5972,7 @@
       // 初始全部對齊顯示範圍，並套用目前選擇的時間區間（預設全部）
       allPanes.forEach(p => { try { p.chart.timeScale().fitContent(); } catch (e) {} });
       if (typeof applyChartTimeRange === 'function') {
-        applyChartTimeRange(state.modalRange || '6M');
+        applyChartTimeRange(state.modalRange || '1Y');
       }
 
       if (state.showBottom8OnChart || state.showTop8OnChart || state.showPatternOnChart || state.showSwingsOnChart || state.showDivOnChart) {
@@ -7829,9 +7867,9 @@
     }
 
     // 時間區間快選引擎（同步套用至 K 線、KD、MACD 三圖）
-    state.modalRange = '6M';
+    state.modalRange = '1Y';
     function applyChartTimeRange(rangeKey) {
-      state.modalRange = rangeKey || '6M';
+      state.modalRange = rangeKey || '1Y';
       document.querySelectorAll('.chart-range-btn').forEach(b => {
         const active = b.dataset.range === state.modalRange;
         b.className = 'chart-range-btn rounded px-2 py-1 transition ' + (active ? 'font-bold bg-sky-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
