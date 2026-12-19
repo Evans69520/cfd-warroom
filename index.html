@@ -2993,25 +2993,25 @@
     }
 
     const CFD_BOTTOM_8_STEPS = [
-      { num: '①', title: '指標底背離', desc: '股價破前低但 MACD 柱狀體未破低，下跌動能衰竭' },
-      { num: '②', title: '站上 20MA 月線', desc: '收盤站回 20MA，突破短期下降壓力線' },
-      { num: '③', title: '短均翻揚（10/20MA 上彎）', desc: '10MA 與 20MA 較 3 日前同步向上翻揚' },
-      { num: '④', title: '週 KD 低檔金叉', desc: '週線 K > D 且 K < 55，中期買盤動能啟動' },
-      { num: '⑤', title: '站上季線且 60MA 翻揚', desc: '收盤站上 60MA 且季線斜率轉正' },
-      { num: '⑥', title: '突破前高頸線 3%', desc: '收盤有效站上前波高點達 3% 以上（真突破）' },
-      { num: '⑦', title: '均線多頭排列', desc: '10MA > 20MA > 60MA 排列成形' },
-      { num: '⑧', title: '日 KD 高檔鈍化', desc: '日線 K 值連 3 日 > 80，主升段強勢確認' }
+      { num: '①', title: '低檔背離', desc: '【日線】股價破前低但 MACD／KD 未破低，下跌動能衰竭' },
+      { num: '②', title: '破 1–2 月下降線', desc: '【日線】突破近 1–2 個月下降趨勢線（同步站上 20MA）' },
+      { num: '③', title: '扭轉 10/20MA 向上', desc: '【日線】10MA 與 20MA 較 3 日前同步向上翻揚' },
+      { num: '④', title: '週 KD 低檔金叉', desc: '【週線】週線 K > D 且 K < 55，中期買盤動能啟動' },
+      { num: '⑤', title: '破 3 月下降線扭轉季線（60MA）', desc: '【日線】突破近 3 個月下降線，站上 60MA 且季線翻揚' },
+      { num: '⑥', title: '帶量破頸線 ≥ 3%', desc: '【日線】收盤有效站上前波頸線高點 ≥ 3%（有量標的同步檢核放量）' },
+      { num: '⑦', title: '10/20/60MA 多頭排列', desc: '【日線】10MA > 20MA > 60MA 多頭排列成形' },
+      { num: '⑧', title: '9 日 KD 高檔鈍化', desc: '【日線】9 日 K 值連 3 日 > 80，主升段強勢確認' }
     ];
 
     const CFD_TOP_8_STEPS = [
-      { num: '①', title: '指標頂背離', desc: '股價創前高但 MACD 柱狀體走低，上漲動能背離' },
-      { num: '②', title: '跌破 10MA 與 20MA', desc: '收盤同步失守短期均線支撐' },
-      { num: '③', title: '20MA 月線下彎', desc: '20MA 較 3 日前開始向下彎頭形成反壓' },
-      { num: '④', title: '週 KD 高檔死叉', desc: '週線 K < D 且 K > 45，中期轉弱訊號' },
-      { num: '⑤', title: '跌破 60MA 季線', desc: '收盤失守中期生命線 60MA' },
-      { num: '⑥', title: '跌破前低頸線 3%', desc: '收盤有效跌破前波低點達 3% 以上（確認破底）' },
-      { num: '⑦', title: '均線空頭排列', desc: '10MA < 20MA < 60MA 排列成形' },
-      { num: '⑧', title: '跌破季線且 60MA 下彎', desc: '收盤 < 60MA 且斜率轉負，恐進入 3 個月修正' }
+      { num: '①', title: '高檔背離', desc: '【日線】股價創前高但 MACD／KD 走低，上漲動能背離' },
+      { num: '②', title: '破 10/20MA', desc: '【日線】收盤同步跌破 10MA 與 20MA 短期均線支撐' },
+      { num: '③', title: '破陡上升線', desc: '【日線】跌破近 1–2 個月陡峭上升趨勢線（或 20MA 下彎成反壓）' },
+      { num: '④', title: '週 KD 高檔死叉', desc: '【週線】週線 K < D 且 K > 45，中期轉弱訊號' },
+      { num: '⑤', title: '破 45 度中期線與季線（60MA）', desc: '【日線】跌破中期上升趨勢線並失守 60MA 季線生命線' },
+      { num: '⑥', title: '破頸線 ≥ 3%', desc: '【日線】收盤有效跌破前波頸線低點 ≥ 3%（確認破底）' },
+      { num: '⑦', title: '10/20/60MA 空頭排列', desc: '【日線】10MA < 20MA < 60MA 空頭排列成形' },
+      { num: '⑧', title: '中期修正（破季線且季線下彎）', desc: '【日線】收盤 < 60MA 且季線斜率轉負，恐進入中期修正' }
     ];
 
     function parseTriggeredStepNums(rawText) {
@@ -3333,11 +3333,11 @@
         }
         if (botHits.includes('②')) {
           const idx = findRecentCrossIdx('ma20', true);
-          allMarkers.push({ time: bars[idx].t, position: 'belowBar', color: '#fb7185', shape: 'arrowUp', text: '底②站20MA' });
+          allMarkers.push({ time: bars[idx].t, position: 'belowBar', color: '#fb7185', shape: 'arrowUp', text: '底②破下降線' });
         }
         if (botHits.includes('⑤')) {
           const idx = findRecentCrossIdx('ma60', true);
-          allMarkers.push({ time: bars[idx].t, position: 'belowBar', color: '#f43f5e', shape: 'arrowUp', text: '底⑤站季線' });
+          allMarkers.push({ time: bars[idx].t, position: 'belowBar', color: '#f43f5e', shape: 'arrowUp', text: '底⑤扭轉季線' });
         }
         if (botHits.includes('⑥') && localPivots.highs.length > 0) {
           const neckH = localPivots.highs[localPivots.highs.length - 1].price;
@@ -3352,7 +3352,7 @@
         }
         if (topHits.includes('②')) {
           const idx = findRecentCrossIdx('ma20', false);
-          allMarkers.push({ time: bars[idx].t, position: 'aboveBar', color: '#34d399', shape: 'arrowDown', text: '頭②破短均' });
+          allMarkers.push({ time: bars[idx].t, position: 'aboveBar', color: '#34d399', shape: 'arrowDown', text: '頭②破10/20MA' });
         }
         if (topHits.includes('⑤') || topHits.includes('⑧')) {
           const idx = findRecentCrossIdx('ma60', false);
