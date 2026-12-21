@@ -824,12 +824,12 @@
 
       <!-- 搜尋列 -->
       <div class="space-y-2">
-        <label class="block text-xs font-semibold text-slate-200">步驟 1：搜尋台股代號、美股代碼或公司名稱</label>
+        <label class="block text-xs font-semibold text-slate-200">步驟 1：搜尋中文名稱、代碼，或直接貼上新浪財經網址</label>
         <div class="flex gap-2">
-          <input id="tickerSearchInput" type="text" placeholder="例如：2317、00878、鴻海、NVDA、AAPL、BTC-USD..." class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+          <input id="tickerSearchInput" type="text" placeholder="例如：美元兌歐元、英鎊、2317、NVDA，或貼上新浪財經網址..." class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
           <button id="btnRunTickerSearch" type="button" class="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-bold text-white transition shrink-0">🔍 搜尋</button>
         </div>
-        <div id="tickerSearchStatus" class="text-[11px] text-slate-400">支援自動補齊台股 .TW（上市）與 .TWO（上櫃）代碼。</div>
+        <div id="tickerSearchStatus" class="text-[11px] text-slate-400">支援中文匯率／指數／商品、台股 .TW/.TWO，以及直接貼上新浪財經網址（如 finance.sina.com.cn/.../EURUSD.shtml）。</div>
       </div>
 
       <!-- 搜尋結果清單 -->
@@ -837,9 +837,9 @@
 
       <!-- 直接手動輸入代碼備援 -->
       <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3.5 space-y-2.5">
-        <div class="text-xs font-bold text-slate-300">或直接輸入 Yahoo 代碼加入（已知代碼時最快）</div>
+        <div class="text-xs font-bold text-slate-300">或直接輸入 Yahoo 代碼／貼上新浪財經網址加入</div>
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-          <input id="manualTickerSym" type="text" placeholder="Yahoo 代碼（如 2317.TW）" class="sm:col-span-5 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs font-mono text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none" />
+          <input id="manualTickerSym" type="text" placeholder="代碼或新浪財經網址（如 EURUSD=X）" class="sm:col-span-5 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs font-mono text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none" />
           <input id="manualTickerName" type="text" placeholder="顯示名稱（如 鴻海）" class="sm:col-span-4 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none" />
           <button id="btnManualAddTicker" type="button" class="sm:col-span-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition">＋ 直接加入</button>
         </div>
@@ -7148,28 +7148,137 @@
         }
       }
 
+      const GLOBAL_ZH_TICKER_PRESETS = [
+        { symbol: 'EURUSD=X', name: '歐元兌美元 (EUR/USD)', exchange: '外匯現貨', keys: ['歐元兌美元', '欧元兑美元', '歐元', '欧元', '美元兌歐元', '美元兑欧元', 'EURUSD', 'EUR/USD', 'EUR'] },
+        { symbol: 'EUR=X',    name: '美元兌歐元 (USD/EUR)', exchange: '外匯現貨', keys: ['美元兌歐元', '美元兑欧元', '歐元', '欧元', 'USDEUR', 'USD/EUR', 'EUR=X'] },
+        { symbol: 'GBPUSD=X', name: '英鎊兌美元 (GBP/USD)', exchange: '外匯現貨', keys: ['英鎊兌美元', '英镑兑美元', '英鎊', '英镑', '美元兌英鎊', 'GBPUSD', 'GBP/USD', 'GBP'] },
+        { symbol: 'GBP=X',    name: '美元兌英鎊 (USD/GBP)', exchange: '外匯現貨', keys: ['美元兌英鎊', '美元兑英镑', '英鎊', 'USDGBP', 'GBP=X'] },
+        { symbol: 'JPY=X',    name: '美元兌日圓 (USD/JPY)', exchange: '外匯現貨', keys: ['美元兌日圓', '美元兑日元', '日圓', '日幣', '日元', 'USDJPY', 'JPY=X', 'JPY'] },
+        { symbol: 'TWD=X',    name: '美元兌台幣 (USD/TWD)', exchange: '外匯現貨', keys: ['美元兌台幣', '美元兑台币', '台幣', '新台幣', 'USDTWD', 'TWD=X', 'TWD'] },
+        { symbol: 'CNH=X',    name: '美元兌離岸人民幣 (USD/CNH)', exchange: '外匯現貨', keys: ['離岸人民幣', '人民幣', '人民币', '美元兌人民幣', 'USDCNH', 'CNH=X'] },
+        { symbol: 'CNY=X',    name: '美元兌在岸人民幣 (USD/CNY)', exchange: '外匯現貨', keys: ['在岸人民幣', '人民幣', '人民币', '美元兌人民幣', 'USDCNY', 'CNY=X'] },
+        { symbol: 'AUDUSD=X', name: '澳幣兌美元 (AUD/USD)', exchange: '外匯現貨', keys: ['澳幣兌美元', '澳元兑美元', '澳幣', '澳元', 'AUDUSD', 'AUD/USD', 'AUD'] },
+        { symbol: 'NZDUSD=X', name: '紐幣兌美元 (NZD/USD)', exchange: '外匯現貨', keys: ['紐幣兌美元', '纽元兑美元', '紐幣', '紐元', 'NZDUSD', 'NZD'] },
+        { symbol: 'CAD=X',    name: '美元兌加幣 (USD/CAD)', exchange: '外匯現貨', keys: ['美元兌加幣', '加幣', '加元', 'USDCAD', 'CAD=X', 'CAD'] },
+        { symbol: 'CHF=X',    name: '美元兌瑞郎 (USD/CHF)', exchange: '外匯現貨', keys: ['美元兌瑞郎', '瑞郎', '瑞士法郎', 'USDCHF', 'CHF=X', 'CHF'] },
+        { symbol: 'KRW=X',    name: '美元兌韓元 (USD/KRW)', exchange: '外匯現貨', keys: ['美元兌韓元', '韓元', '韓圜', 'USDKRW', 'KRW=X', 'KRW'] },
+        { symbol: 'HKD=X',    name: '美元兌港幣 (USD/HKD)', exchange: '外匯現貨', keys: ['美元兌港幣', '港幣', '港元', 'USDHKD', 'HKD=X'] },
+        { symbol: 'SGD=X',    name: '美元兌星幣 (USD/SGD)', exchange: '外匯現貨', keys: ['美元兌星幣', '新加坡幣', '星幣', 'USDSGD', 'SGD=X'] },
+        { symbol: 'INR=X',    name: '美元兌印度盧比 (USD/INR)', exchange: '外匯現貨', keys: ['印度盧比', '盧比', 'USDINR', 'INR=X'] },
+        { symbol: 'THB=X',    name: '美元兌泰銖 (USD/THB)', exchange: '外匯現貨', keys: ['泰銖', 'USDTHB', 'THB=X'] },
+        { symbol: 'EURJPY=X', name: '歐元兌日圓 (EUR/JPY)', exchange: '外匯交叉', keys: ['歐元兌日圓', 'EURJPY'] },
+        { symbol: 'DX-Y.NYB', name: '美元指數 DXY', exchange: 'ICE 美元指數', keys: ['美元指數', '美指', 'DXY', 'DINIW'] },
+        { symbol: '^TNX',     name: '美債 10 年殖利率', exchange: '美國公債', keys: ['美債10年', '10年美債', '十年美債', 'US10Y', 'TNX'] },
+        { symbol: '2YY=F',    name: '美債 2 年殖利率', exchange: '美國公債', keys: ['美債2年', '2年美債', '兩年美債', 'US2Y'] },
+        { symbol: '^TYX',     name: '美債 30 年殖利率', exchange: '美國公債', keys: ['美債30年', '30年美債', 'US30Y'] },
+        { symbol: '^VIX',     name: '恐慌指數 VIX', exchange: 'CBOE 波動率', keys: ['恐慌指數', 'VIX'] },
+        { symbol: 'BZ=F',     name: '布蘭特原油', exchange: 'ICE 原油期貨', keys: ['布蘭特原油', '布蘭特', '原油', 'BRENT'] },
+        { symbol: 'CL=F',     name: 'WTI 西德州原油', exchange: 'NYMEX 原油', keys: ['西德州原油', 'WTI原油', '輕原油', '原油', 'WTI'] },
+        { symbol: 'GC=F',     name: '黃金期貨', exchange: 'COMEX 黃金', keys: ['黃金', '黄金', '金價', 'GOLD'] },
+        { symbol: 'SI=F',     name: '白銀期貨', exchange: 'COMEX 白銀', keys: ['白銀', '白银', 'SILVER'] },
+        { symbol: 'HG=F',     name: '銅期貨', exchange: 'COMEX 銅', keys: ['銅', '铜', 'COPPER'] },
+        { symbol: 'NG=F',     name: '天然氣期貨', exchange: 'NYMEX 天然氣', keys: ['天然氣', '天然气', 'NATGAS'] },
+        { symbol: '^SOX',     name: '費城半導體指數', exchange: '美股指數', keys: ['費城半導體', '費半', 'SOX'] },
+        { symbol: '^GSPC',    name: '標普 500 指數', exchange: '美股指數', keys: ['標普500', '標普', 'S&P500', 'SPX'] },
+        { symbol: '^DJI',     name: '道瓊工業指數', exchange: '美股指數', keys: ['道瓊', '道瓊工業', 'DJI', 'INDU'] },
+        { symbol: '^IXIC',    name: '納斯達克指數', exchange: '美股指數', keys: ['納斯達克', '那斯達克', 'NASDAQ', 'IXIC'] },
+        { symbol: '^RUT',     name: '羅素 2000 指數', exchange: '美股小型股', keys: ['羅素2000', '羅素', 'RUT'] },
+        { symbol: '^TWII',    name: '台股加權指數', exchange: '台灣證交所', keys: ['台股加權', '加權指數', '大盤', 'TWII'] },
+        { symbol: '^N225',    name: '日經 225 指數', exchange: '東京證交所', keys: ['日經225', '日經', '日股', 'N225'] },
+        { symbol: '^KS11',    name: '韓國綜合指數 KOSPI', exchange: '韓國證交所', keys: ['韓國', '韓股', 'KOSPI', 'KS11'] },
+        { symbol: '^HSI',     name: '香港恆生指數', exchange: '香港聯交所', keys: ['恆生', '恒生', '港股', 'HSI'] },
+        { symbol: '000001.SS',name: '上證綜合指數', exchange: '上海證交所', keys: ['上證', '上证', '陸股', 'A股'] },
+        { symbol: '^GDAXI',   name: '德國 DAX 指數', exchange: '法蘭克福', keys: ['德股', '德國', 'DAX'] },
+        { symbol: '^BSESN',   name: '印度孟買 SENSEX', exchange: '印度股市', keys: ['印度股市', '印度', 'SENSEX'] },
+        { symbol: 'BTC-USD',  name: '比特幣 (BTC/USD)', exchange: '加密貨幣', keys: ['比特幣', '比特币', 'BTC', 'BITCOIN'] },
+        { symbol: 'ETH-USD',  name: '以太幣 (ETH/USD)', exchange: '加密貨幣', keys: ['以太幣', '以太坊', 'ETH'] }
+      ];
+
+      function parseSinaFinanceUrl(rawInput) {
+        const s = String(rawInput || '').trim();
+        if (!/sina\.com\.cn/i.test(s)) return [];
+        const out = [];
+        // 1. 新浪外匯：https://finance.sina.com.cn/money/forex/hq/EURUSD.shtml
+        const fxM = s.match(/\/forex\/hq\/([A-Za-z0-9_]+)\.shtml/i);
+        if (fxM) {
+          const code = fxM[1].toUpperCase();
+          if (code === 'DINIW' || code === 'DXY') {
+            out.push({ symbol: 'DX-Y.NYB', name: '美元指數 DXY', exchange: '新浪外匯自動對應' });
+          } else if (/^[A-Z]{6}$/.test(code)) {
+            const base = code.slice(0, 3), quote = code.slice(3, 6);
+            const curNames = { USD: '美元', EUR: '歐元', GBP: '英鎊', JPY: '日圓', TWD: '台幣', CNH: '離岸人民幣', CNY: '人民幣', AUD: '澳幣', NZD: '紐幣', CAD: '加幣', CHF: '瑞郎', KRW: '韓元', HKD: '港幣', SGD: '星幣', INR: '印度盧比', THB: '泰銖' };
+            const pairZh = (curNames[base] || base) + '兌' + (curNames[quote] || quote) + ` (${base}/${quote})`;
+            if (base === 'USD') {
+              out.push({ symbol: quote + '=X', name: pairZh, exchange: '新浪外匯自動對應' });
+            } else {
+              out.push({ symbol: code + '=X', name: pairZh, exchange: '新浪外匯自動對應' });
+              if (quote === 'USD') {
+                const invZh = `美元兌${curNames[base] || base} (USD/${base})`;
+                out.push({ symbol: base + '=X', name: invZh, exchange: '反向匯率參考' });
+              }
+            }
+          }
+        }
+        // 2. 新浪外盤期貨：/futures/quotes/CL.shtml
+        const futM = s.match(/\/futures\/quotes\/([A-Za-z0-9]+)\.shtml/i);
+        if (futM) {
+          const fMap = { CL: ['CL=F', 'WTI 原油期貨'], OIL: ['BZ=F', '布蘭特原油'], B: ['BZ=F', '布蘭特原油'], GC: ['GC=F', '黃金期貨'], SI: ['SI=F', '白銀期貨'], HG: ['HG=F', '銅期貨'], NG: ['NG=F', '天然氣期貨'], S: ['ZS=F', '黃豆期貨'], C: ['ZC=F', '玉米期貨'], W: ['ZW=F', '小麥期貨'] };
+          const hit = fMap[futM[1].toUpperCase()];
+          if (hit) out.push({ symbol: hit[0], name: hit[1], exchange: '新浪期貨自動對應' });
+        }
+        // 3. 新浪美股：/usstock/quotes/NVDA.html
+        const usM = s.match(/\/usstock\/quotes\/([A-Za-z0-9.\-]+)\.html/i);
+        if (usM) {
+          const sym = usM[1].toUpperCase();
+          out.push({ symbol: sym, name: sym, exchange: '新浪美股自動對應' });
+        }
+        // 4. 新浪A股：/realstock/company/sh600519/nc.shtml
+        const cnM = s.match(/\/(sh|sz)(\d{6})/i);
+        if (cnM) {
+          const suffix = cnM[1].toLowerCase() === 'sh' ? '.SS' : '.SZ';
+          const sym = cnM[2] + suffix;
+          out.push({ symbol: sym, name: sym, exchange: '新浪A股自動對應' });
+        }
+        // 5. 新浪港股：/hkstock/quotes/00700.html
+        const hkM = s.match(/\/hkstock\/quotes\/(\d{4,5})\.html/i);
+        if (hkM) {
+          const sym = hkM[1].replace(/^0(\d{4})$/, '$1') + '.HK';
+          out.push({ symbol: sym, name: sym, exchange: '新浪港股自動對應' });
+        }
+        return out;
+      }
+
+      function searchLocalGlobalPresets(q) {
+        const clean = String(q || '').trim().toUpperCase().replace(/\s+/g, '');
+        if (!clean) return [];
+        const sinaHits = parseSinaFinanceUrl(q);
+        if (sinaHits.length > 0) return sinaHits;
+        const hits = [];
+        GLOBAL_ZH_TICKER_PRESETS.forEach(p => {
+          const match = p.symbol.toUpperCase().includes(clean)
+            || p.name.toUpperCase().includes(clean)
+            || p.keys.some(k => k.toUpperCase().includes(clean) || clean.includes(k.toUpperCase()));
+          if (match) hits.push({ symbol: p.symbol, name: p.name, exchange: p.exchange, type: 'PRESET' });
+        });
+        return hits;
+      }
+
       async function runTickerSearch() {
         const q = document.getElementById('tickerSearchInput').value.trim();
         const statusEl = document.getElementById('tickerSearchStatus');
         const listEl = document.getElementById('tickerSearchResults');
-        if (!q) { statusEl.textContent = '請輸入關鍵字或股票代號（如 2317、00878、NVDA）'; return; }
-        if (!state.gasUrl) {
-          statusEl.textContent = '⚠️ 尚未連線 GAS /exec 網址，無法執行即時搜尋；請先點右上角「連線設定」。';
-          return;
-        }
-        const btn = document.getElementById('btnRunTickerSearch');
-        btn.disabled = true;
-        btn.textContent = '搜尋中...';
-        statusEl.textContent = '正在透過 Yahoo Finance 搜尋「' + q + '」...';
-        listEl.innerHTML = '';
-        try {
-          const res = await gasGet('search_ticker', { q: q });
-          const items = res.results || [];
-          if (items.length === 0) {
-            statusEl.textContent = '找不到相符結果，可改用下方「直接輸入 Yahoo 代碼」加入（台股上市加 .TW、上櫃加 .TWO）。';
+        if (!q) { statusEl.textContent = '請輸入關鍵字、代碼，或貼上新浪財經網址（如 EURUSD.shtml）'; return; }
+
+        const localHits = searchLocalGlobalPresets(q);
+        const isSinaUrl = /sina\.com\.cn/i.test(q);
+
+        const renderSearchList = (items, note) => {
+          if (!items.length) {
+            statusEl.textContent = '找不到相符結果，可貼上新浪財經網址或改用下方「直接輸入代碼」加入。';
+            listEl.innerHTML = '';
             return;
           }
-          statusEl.textContent = '找到 ' + items.length + ' 筆候選標的（可先修改顯示名稱再按「加入追蹤」）：';
+          statusEl.textContent = note || ('找到 ' + items.length + ' 筆候選標的（可先修改顯示名稱再按「加入追蹤」）：');
           listEl.innerHTML = items.map((it, idx) => `
             <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-950/90 border border-slate-800 px-3 py-2.5">
               <div class="min-w-0 flex-1 space-y-1">
@@ -7182,8 +7291,46 @@
               <button type="button" data-add-sym="${escapeHtml(it.symbol)}" data-add-idx="${idx}" class="confirm-add-ticker-btn shrink-0 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition">＋ 加入追蹤</button>
             </div>
           `).join('');
+        };
+
+        // 若貼上新浪財經網址且成功解析，立即顯示對應標的
+        if (isSinaUrl && localHits.length > 0) {
+          renderSearchList(localHits, '✅ 已從新浪財經網址自動對應可抓取歷史 K 線的標準代碼（點「＋ 加入追蹤」即可）：');
+          return;
+        }
+
+        if (!state.gasUrl) {
+          if (localHits.length > 0) {
+            renderSearchList(localHits, '已從內建常用清單找到 ' + localHits.length + ' 筆（連線 GAS 後即可加入追蹤）：');
+          } else {
+            statusEl.textContent = '⚠️ 尚未連線 GAS /exec 網址，無法執行即時搜尋；請先點右上角「連線設定」。';
+          }
+          return;
+        }
+
+        const btn = document.getElementById('btnRunTickerSearch');
+        btn.disabled = true;
+        btn.textContent = '搜尋中...';
+        statusEl.textContent = '正在搜尋「' + q + '」...';
+        listEl.innerHTML = '';
+        try {
+          const res = await gasGet('search_ticker', { q: q });
+          const remoteItems = res.results || [];
+          const merged = [];
+          const seen = new Set();
+          localHits.concat(remoteItems).forEach(it => {
+            const sym = String(it.symbol || '').trim().toUpperCase();
+            if (!sym || seen.has(sym)) return;
+            seen.add(sym);
+            merged.push(it);
+          });
+          renderSearchList(merged.slice(0, 12));
         } catch (err) {
-          statusEl.textContent = '搜尋失敗：' + err.message + '（請確認 Apps Script 已更新部署至最新版本）';
+          if (localHits.length > 0) {
+            renderSearchList(localHits, '已從內建常用清單找到 ' + localHits.length + ' 筆（點「＋ 加入追蹤」即可）：');
+          } else {
+            statusEl.textContent = '搜尋失敗：' + err.message + '（請確認 Apps Script 已更新部署至最新版本）';
+          }
         } finally {
           btn.disabled = false;
           btn.textContent = '🔍 搜尋';
@@ -7204,9 +7351,14 @@
         executeAddTicker(sym, customName, btn);
       });
       document.getElementById('btnManualAddTicker').addEventListener('click', e => {
-        const sym = document.getElementById('manualTickerSym').value.trim();
-        const name = document.getElementById('manualTickerName').value.trim() || sym;
-        executeAddTicker(sym, name, e.currentTarget);
+        let sym = document.getElementById('manualTickerSym').value.trim();
+        let name = document.getElementById('manualTickerName').value.trim();
+        const sinaHits = parseSinaFinanceUrl(sym);
+        if (sinaHits.length > 0) {
+          sym = sinaHits[0].symbol;
+          if (!name) name = sinaHits[0].name;
+        }
+        executeAddTicker(sym, name || sym, e.currentTarget);
       });
 
       document.getElementById('watchlistGrid').addEventListener('click', e => {
