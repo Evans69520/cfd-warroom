@@ -624,9 +624,9 @@
   </main>
 
   <!-- ==================== 互動 K 線圖深度展開 Modal ==================== -->
-  <div id="chartModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-2 sm:p-4">
-    <div class="relative w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl">
-      <div class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/95 px-3.5 sm:px-4 py-2.5 backdrop-blur">
+  <div id="chartModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-sm p-1 sm:p-1.5">
+    <div class="relative w-[98vw] max-w-[98vw] h-[97vh] max-h-[97vh] overflow-y-auto rounded-xl bg-slate-900 border border-slate-700 shadow-2xl">
+      <div class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/95 px-3 py-2 backdrop-blur">
         <div class="flex items-center gap-2.5 min-w-0">
           <div>
             <div class="flex items-center gap-2">
@@ -664,11 +664,11 @@
         </div>
       </div>
 
-      <div class="p-3 sm:p-4 space-y-3">
+      <div class="p-2 sm:p-3 space-y-2.5">
         <div id="chartModeNotice" class="hidden rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 text-[11px] text-amber-200"></div>
 
         <!-- 三圖垂直對齊連動區（主 K 線 ＋ KD ＋ MACD 同軸連動） -->
-        <div id="chartsSyncWrap" class="relative rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-1.5">
+        <div id="chartsSyncWrap" class="relative rounded-xl bg-slate-950 border border-slate-800 p-2 sm:p-2.5 space-y-1.5">
           <!-- 頂部即時數值讀條（依使用者需求隱藏） -->
           <div id="chartHoverReadout" class="hidden"></div>
 
@@ -680,10 +680,10 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-1 text-[11px]">
               <span class="font-bold text-slate-300">K 線與均線系統（上下三圖時間軸完全對齊連動）</span>
               <div class="flex flex-wrap items-center gap-3 text-slate-400">
-                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-amber-400"></span>20MA</span>
-                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-sky-400"></span>60MA</span>
-                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-purple-400"></span>260MA</span>
-                <span id="legend850" class="hidden inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-400"></span>850 EMA (3.5年週期)</span>
+                <span class="inline-flex items-center gap-1 tabular-nums"><span class="h-2 w-2 rounded-full bg-amber-400"></span>20MA <strong id="valLegendMa20" class="text-amber-300 font-semibold">—</strong></span>
+                <span class="inline-flex items-center gap-1 tabular-nums"><span class="h-2 w-2 rounded-full bg-sky-400"></span>60MA <strong id="valLegendMa60" class="text-sky-300 font-semibold">—</strong></span>
+                <span class="inline-flex items-center gap-1 tabular-nums"><span class="h-2 w-2 rounded-full bg-purple-400"></span>260MA <strong id="valLegendMa260" class="text-purple-300 font-semibold">—</strong></span>
+                <span id="legend850" class="hidden inline-flex items-center gap-1 tabular-nums"><span class="h-2 w-2 rounded-full bg-rose-400"></span>850EMA <strong id="valLegendEma850" class="text-rose-300 font-semibold">—</strong></span>
                 <label class="inline-flex items-center gap-1 rounded-md bg-slate-900 border border-rose-500/45 px-2 py-0.5 text-[10px] text-rose-200 cursor-pointer hover:border-rose-400 transition select-none">
                   <input id="chkOverlayBottom8" type="checkbox" class="h-3 w-3 accent-rose-400 rounded cursor-pointer">
                   <span>📍 底部 8 步曲</span>
@@ -706,15 +706,20 @@
                 </label>
               </div>
             </div>
+            <div class="flex flex-wrap items-center gap-1.5 mb-1.5 text-[10px]">
+              <span class="font-bold text-indigo-300 mr-0.5">📈 主圖疊加指標：</span>
+              <div id="mainOverlayToggleBar" class="flex flex-wrap items-center gap-1"></div>
+            </div>
+            <div id="mainOverlayLegend" class="hidden mb-1.5 rounded-lg bg-indigo-950/35 border border-indigo-500/30 px-2.5 py-1 text-[10px] text-slate-200 flex flex-wrap items-center gap-x-3 gap-y-0.5 tabular-nums"></div>
             <div id="chartPatternLegend" class="hidden mb-1.5 rounded-lg bg-fuchsia-950/35 border border-fuchsia-500/35 px-2.5 py-1 text-[10px] text-fuchsia-100 flex flex-wrap items-center justify-between gap-2 tabular-nums"></div>
             <div id="chartDivLegend" class="hidden mb-1.5 rounded-lg bg-amber-950/30 border border-amber-500/35 px-2.5 py-1 text-[10px] text-amber-100 flex flex-wrap items-center justify-between gap-2 tabular-nums"></div>
-            <div id="tvMainChart" class="relative h-52 sm:h-60 w-full"></div>
+            <div id="tvMainChart" class="relative h-[54vh] sm:h-[60vh] min-h-[340px] w-full"></div>
           </div>
 
           <!-- 副圖指標選擇列 -->
-          <div class="border-t border-slate-800/90 pt-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="border-t border-slate-800/90 pt-1.5 flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
-              <span class="font-bold text-slate-400 mr-0.5">📊 副圖指標：</span>
+              <span class="font-bold text-slate-400 mr-0.5">📊 副圖指標（下方獨立窗格）：</span>
               <div id="indicatorToggleBar" class="flex flex-wrap items-center gap-1"></div>
             </div>
           </div>
@@ -2613,6 +2618,18 @@
       { key: 'WR',   label: 'WR',       desc: '威廉指標(14) (-20/-80)' }
     ];
     const DEFAULT_INDICATORS = { VOL: true, KD: true, MACD: true, RSI: false, DMI: false, TRIX: false, CCI: false, WR: false };
+    const MAIN_OVERLAY_DEFS = [
+      { key: 'BB',   label: '布林通道', desc: '直接畫在K線上的 20MA ± 2σ 上下軌' },
+      { key: 'VOL',  label: '成交量',   desc: '疊加於主圖底部（紅漲綠跌量柱）' },
+      { key: 'KD',   label: 'KD',       desc: '疊加於主圖（K線黃 / D線青）' },
+      { key: 'MACD', label: 'MACD',     desc: '疊加於主圖（DIF紫 / DEA黃 / 柱狀體）' },
+      { key: 'RSI',  label: 'RSI',      desc: '疊加於主圖（RSI6粉 / RSI14青）' },
+      { key: 'DMI',  label: 'DMI',      desc: '疊加於主圖（+DI紅 / -DI綠 / ADX黃）' },
+      { key: 'TRIX', label: 'TRIX',     desc: '疊加於主圖（TRIX紫 / TRMA黃）' },
+      { key: 'CCI',  label: 'CCI',      desc: '疊加於主圖（CCI14 橘）' },
+      { key: 'WR',   label: 'WR',       desc: '疊加於主圖（威廉指標14 天藍）' }
+    ];
+    const DEFAULT_MAIN_OVERLAYS = { BB: false, VOL: false, KD: false, MACD: false, RSI: false, DMI: false, TRIX: false, CCI: false, WR: false };
     (function initActiveIndicators() {
       try {
         const saved = JSON.parse(localStorage.getItem('cfd_active_indicators_v1') || 'null');
@@ -2620,7 +2637,34 @@
       } catch (e) {
         state.activeIndicators = Object.assign({}, DEFAULT_INDICATORS);
       }
+      try {
+        const savedOv = JSON.parse(localStorage.getItem('cfd_main_overlays_v1') || 'null');
+        state.mainOverlays = Object.assign({}, DEFAULT_MAIN_OVERLAYS, savedOv || {});
+      } catch (e) {
+        state.mainOverlays = Object.assign({}, DEFAULT_MAIN_OVERLAYS);
+      }
     })();
+
+    function renderMainOverlayToggleBar() {
+      const bar = document.getElementById('mainOverlayToggleBar');
+      if (!bar) return;
+      bar.innerHTML = MAIN_OVERLAY_DEFS.map(def => {
+        const on = !!(state.mainOverlays && state.mainOverlays[def.key]);
+        const cls = on
+          ? 'bg-indigo-600/35 border-indigo-400 text-indigo-100 font-bold'
+          : 'bg-slate-900 border-slate-700 text-slate-400 hover:border-indigo-500/60 hover:text-slate-200';
+        return `<button type="button" data-main-ov-key="${def.key}" title="${escapeHtml(def.desc)}" class="main-ov-toggle-btn rounded-md border px-2 py-0.5 text-[10px] transition ${cls}">${on ? '✓ ' : ''}${escapeHtml(def.label)}</button>`;
+      }).join('');
+      bar.querySelectorAll('.main-ov-toggle-btn').forEach(btn => {
+        btn.onclick = () => {
+          const k = btn.dataset.mainOvKey;
+          state.mainOverlays[k] = !state.mainOverlays[k];
+          try { localStorage.setItem('cfd_main_overlays_v1', JSON.stringify(state.mainOverlays)); } catch (e) {}
+          renderMainOverlayToggleBar();
+          renderModalCharts();
+        };
+      });
+    }
 
     function renderIndicatorToggleBar() {
       const bar = document.getElementById('indicatorToggleBar');
@@ -2773,6 +2817,22 @@
         }
         bars[i].wr = (hh - ll) > 0 ? ((hh - Number(bars[i].c)) / (hh - ll)) * -100 : -50;
       }
+
+      // 7) 布林通道 Bollinger Bands (20, 2σ)
+      for (let i = 19; i < n; i++) {
+        let sumC = 0;
+        for (let j = i - 19; j <= i; j++) sumC += Number(bars[j].c);
+        const mean = sumC / 20;
+        let sq = 0;
+        for (let j = i - 19; j <= i; j++) {
+          const diff = Number(bars[j].c) - mean;
+          sq += diff * diff;
+        }
+        const std = Math.sqrt(sq / 20);
+        bars[i].bbMid = mean;
+        bars[i].bbUpper = mean + 2 * std;
+        bars[i].bbLower = mean - 2 * std;
+      }
     }
 
     function destroyTvCharts() {
@@ -2788,6 +2848,10 @@
         });
       }
       state.tvCharts.allSubCharts = [];
+      if (state.tvCharts._onResize) {
+        window.removeEventListener('resize', state.tvCharts._onResize);
+        state.tvCharts._onResize = null;
+      }
     }
 
     function fmtVolumeHuman(v) {
@@ -5708,6 +5772,7 @@
       }).sort((a, b) => a.t.localeCompare(b.t));
 
       enrichExtraIndicators(bars);
+      renderMainOverlayToggleBar();
       renderIndicatorToggleBar();
       const barMap = new Map();
       bars.forEach(b => barMap.set(b.t, b));
@@ -5726,8 +5791,12 @@
         rightPriceScale: { borderColor: '#334155', minimumWidth: 74 }
       };
 
-      // 1. 主 K 線圖（隱藏上層重複日期列，與下方完全對齊）
+      // 1. 主 K 線圖（隱藏上層重複日期列，與下方完全對齊；若無副圖則幾乎滿版展開）
+      const activeKeysPreview = INDICATOR_DEFS.map(d => d.key).filter(k => state.activeIndicators && state.activeIndicators[k]);
       const mainEl = document.getElementById('tvMainChart');
+      mainEl.className = activeKeysPreview.length === 0
+        ? 'relative h-[68vh] sm:h-[74vh] min-h-[420px] w-full'
+        : 'relative h-[54vh] sm:h-[60vh] min-h-[340px] w-full';
       mainEl.innerHTML = '';
       const mainChart = LightweightCharts.createChart(mainEl, Object.assign({}, commonOpts, {
         width: mainEl.clientWidth,
@@ -5751,6 +5820,78 @@
       addMa('ma260', '#c084fc');
       const has850 = addMa('ema850', '#fb7185', 2);
       document.getElementById('legend850').classList.toggle('hidden', !has850);
+
+      // 主圖疊加指標（直接畫在主 K 線圖上，使用獨立價格軸避免壓縮 K 線）
+      const ov = state.mainOverlays || {};
+      const hasBottomOverlay = !!(ov.KD || ov.MACD || ov.RSI || ov.DMI || ov.TRIX || ov.CCI || ov.WR);
+      const hasVolOverlay = !!ov.VOL;
+      try {
+        mainChart.priceScale('right').applyOptions({
+          scaleMargins: {
+            top: 0.05,
+            bottom: hasBottomOverlay ? 0.28 : (hasVolOverlay ? 0.18 : 0.06)
+          }
+        });
+      } catch (e) {}
+
+      if (ov.BB) {
+        const bbUp = mainChart.addLineSeries({ color: 'rgba(129,140,248,0.8)', lineWidth: 1.2, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+        bbUp.setData(bars.map(b => b.bbUpper != null ? { time: b.t, value: b.bbUpper } : { time: b.t }));
+        const bbLo = mainChart.addLineSeries({ color: 'rgba(129,140,248,0.8)', lineWidth: 1.2, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+        bbLo.setData(bars.map(b => b.bbLower != null ? { time: b.t, value: b.bbLower } : { time: b.t }));
+      }
+      if (ov.VOL) {
+        const ovVol = mainChart.addHistogramSeries({
+          priceScaleId: 'ov-vol',
+          priceLineVisible: false,
+          lastValueVisible: false,
+          priceFormat: { type: 'volume' }
+        });
+        ovVol.setData(bars.map(b => b.v != null ? { time: b.t, value: Number(b.v || 0), color: b.c >= b.o ? 'rgba(239,68,68,0.32)' : 'rgba(16,185,129,0.32)' } : { time: b.t }));
+        try { mainChart.priceScale('ov-vol').applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } }); } catch (e) {}
+      }
+      const addMainOverlayLine = (scaleId, key, color, width = 1.4, style = 0) => {
+        const s = mainChart.addLineSeries({
+          priceScaleId: scaleId,
+          color,
+          lineWidth: width,
+          lineStyle: style,
+          priceLineVisible: false,
+          lastValueVisible: false
+        });
+        s.setData(bars.map(b => b[key] != null ? { time: b.t, value: b[key] } : { time: b.t }));
+        try { mainChart.priceScale(scaleId).applyOptions({ scaleMargins: { top: 0.68, bottom: 0.02 } }); } catch (e) {}
+        return s;
+      };
+      if (ov.KD) {
+        addMainOverlayLine('ov-kd', 'k', 'rgba(251,191,36,0.9)', 1.4);
+        addMainOverlayLine('ov-kd', 'd', 'rgba(34,211,238,0.9)', 1.4);
+      }
+      if (ov.MACD) {
+        const ovOsc = mainChart.addHistogramSeries({ priceScaleId: 'ov-macd', priceLineVisible: false, lastValueVisible: false });
+        ovOsc.setData(bars.map(b => b.osc != null ? { time: b.t, value: b.osc, color: b.osc >= 0 ? 'rgba(239,68,68,0.38)' : 'rgba(16,185,129,0.38)' } : { time: b.t }));
+        addMainOverlayLine('ov-macd', 'dif', 'rgba(129,140,248,0.92)', 1.4);
+        addMainOverlayLine('ov-macd', 'dea', 'rgba(251,191,36,0.9)', 1.4);
+      }
+      if (ov.RSI) {
+        addMainOverlayLine('ov-rsi', 'rsi6', 'rgba(244,114,182,0.85)', 1.3);
+        addMainOverlayLine('ov-rsi', 'rsi14', 'rgba(34,211,238,0.92)', 1.5);
+      }
+      if (ov.DMI) {
+        addMainOverlayLine('ov-dmi', 'pdi', 'rgba(251,113,133,0.88)', 1.4);
+        addMainOverlayLine('ov-dmi', 'mdi', 'rgba(52,211,153,0.88)', 1.4);
+        addMainOverlayLine('ov-dmi', 'adx', 'rgba(251,191,36,0.92)', 1.6);
+      }
+      if (ov.TRIX) {
+        addMainOverlayLine('ov-trix', 'trix', 'rgba(192,132,252,0.9)', 1.4);
+        addMainOverlayLine('ov-trix', 'trma', 'rgba(251,191,36,0.9)', 1.4);
+      }
+      if (ov.CCI) {
+        addMainOverlayLine('ov-cci', 'cci', 'rgba(251,146,60,0.92)', 1.5);
+      }
+      if (ov.WR) {
+        addMainOverlayLine('ov-wr', 'wr', 'rgba(56,189,248,0.92)', 1.5);
+      }
 
       // 🌊 Top-Down 階層數浪：月線 (1)-(5)/(A)-(C) ➔ 週線該區段內 1-5/A-C ➔ 日線該週波段內細波（有才畫）
       const topDownWaves = computeTopDownWaves(chartData);
@@ -6029,36 +6170,44 @@
       function renderChartIndicatorSummary() {
         const sumEl = document.getElementById('chartIndicatorSummary');
         if (!sumEl) return;
-        if (!activeKeys.length) {
-          sumEl.innerHTML = '<div class="rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2 text-[11px] text-slate-400">目前未開啟任何副圖指標；點上方「📊 副圖指標」按鈕即可加入並顯示綜合判讀小結。</div>';
+        const isIndOn = (k) => !!(state.activeIndicators[k] || (state.mainOverlays && state.mainOverlays[k]));
+        const anyIndEnabled = INDICATOR_DEFS.some(d => isIndOn(d.key)) || !!(state.mainOverlays && state.mainOverlays.BB);
+        if (!anyIndEnabled) {
+          sumEl.innerHTML = '<div class="rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2 text-[11px] text-slate-400">目前未開啟任何指標；點上方「📈 主圖疊加指標」或「📊 副圖指標」即可加入並顯示綜合判讀小結。</div>';
           return;
         }
 
         const votes = [];
         const addVote = (name, group, bias, reason) => votes.push({ name, group, bias, reason });
 
-        if (state.activeIndicators.VOL && hasAnyVol) {
+        if (state.mainOverlays && state.mainOverlays.BB && lastB.bbUpper != null && lastB.bbLower != null) {
+          const c = Number(lastB.c);
+          if (c >= lastB.bbUpper) addVote('布林通道', '趨勢', 'bull', '觸及/突破上軌，強勢延伸（留意乖離）');
+          else if (c <= lastB.bbLower) addVote('布林通道', '趨勢', 'bear', '觸及/跌破下軌，弱勢下探');
+          else addVote('布林通道', '趨勢', c >= lastB.bbMid ? 'bull' : 'bear', c >= lastB.bbMid ? '位於中軌(20MA)之上偏多' : '位於中軌(20MA)之下偏空');
+        }
+        if (isIndOn('VOL') && hasAnyVol) {
           const v = Number(lastB.v || 0), ma = Number(lastB.volMa20 || 0), up = Number(lastB.c) >= Number(lastB.o);
           if (ma > 0 && v >= ma) addVote('成交量', '量能', up ? 'bull' : 'bear', up ? '量增收紅，買盤承接' : '量增收黑，留意賣壓');
           else addVote('成交量', '量能', 'mid', '量能低於20均量，追價意願不足');
         }
-        if (state.activeIndicators.KD && lastB.k != null && lastB.d != null) {
+        if (isIndOn('KD') && lastB.k != null && lastB.d != null) {
           const b = lastB.k >= lastB.d ? 'bull' : 'bear';
           const ext = lastB.k >= 80 ? '（高檔鈍化/超買>80）' : (lastB.k <= 20 ? '（低檔超賣<20）' : '');
           addVote('KD', '擺盪', b, (b === 'bull' ? 'K>D 偏多' : 'K<D 偏空') + ext);
         }
-        if (state.activeIndicators.MACD && lastB.dif != null && lastB.dea != null) {
+        if (isIndOn('MACD') && lastB.dif != null && lastB.dea != null) {
           const bull = lastB.dif >= lastB.dea;
           const zeroTxt = (lastB.dif >= 0 && lastB.dea >= 0) ? '零軸上' : '零軸下';
           addVote('MACD', '趨勢', bull ? 'bull' : 'bear', zeroTxt + (bull ? '金叉/多頭' : '死叉/偏空'));
         }
-        if (state.activeIndicators.RSI && lastB.rsi14 != null) {
+        if (isIndOn('RSI') && lastB.rsi14 != null) {
           const r = lastB.rsi14;
           if (r >= 70) addVote('RSI', '擺盪', 'mid', 'RSI14≥70 超買警戒，防高檔震盪');
           else if (r <= 30) addVote('RSI', '擺盪', 'mid', 'RSI14≤30 超賣區，觀察止穩');
           else addVote('RSI', '擺盪', r >= 50 ? 'bull' : 'bear', r >= 50 ? '站上50中軸偏強' : '低於50中軸偏弱');
         }
-        if (state.activeIndicators.DMI && lastB.pdi != null && lastB.mdi != null) {
+        if (isIndOn('DMI') && lastB.pdi != null && lastB.mdi != null) {
           const adx = lastB.adx != null ? lastB.adx : 0;
           const adxPrev = prevB && prevB.adx != null ? prevB.adx : adx;
           const recentAdx = bars.slice(-9).map(b => b.adx).filter(v => v != null && isFinite(v));
@@ -6071,16 +6220,16 @@
             addVote('DMI', '趨勢', lastB.pdi >= lastB.mdi ? 'bull' : 'bear', lastB.pdi >= lastB.mdi ? '+DI>-DI 多頭趨勢成型' : '-DI>+DI 空頭趨勢成型');
           }
         }
-        if (state.activeIndicators.TRIX && lastB.trix != null) {
+        if (isIndOn('TRIX') && lastB.trix != null) {
           const bull = lastB.trma != null ? lastB.trix >= lastB.trma : lastB.trix >= 0;
           addVote('TRIX', '趨勢', bull ? 'bull' : 'bear', bull ? '中長線金叉偏多' : '中長線死叉偏空');
         }
-        if (state.activeIndicators.CCI && lastB.cci != null) {
+        if (isIndOn('CCI') && lastB.cci != null) {
           if (lastB.cci >= 100) addVote('CCI', '擺盪', 'bull', '突破+100 動能轉強');
           else if (lastB.cci <= -100) addVote('CCI', '擺盪', 'bear', '跌破-100 動能偏弱');
           else addVote('CCI', '擺盪', 'mid', '-100~+100 常態區間震盪');
         }
-        if (state.activeIndicators.WR && lastB.wr != null) {
+        if (isIndOn('WR') && lastB.wr != null) {
           if (lastB.wr >= -20) addVote('WR', '擺盪', 'mid', '>-20 短線過熱超買');
           else if (lastB.wr <= -80) addVote('WR', '擺盪', 'mid', '<-80 短線超賣醞釀反彈');
           else addVote('WR', '擺盪', lastB.wr >= -50 ? 'bull' : 'bear', lastB.wr >= -50 ? '位於中軸上方偏多' : '位於中軸下方偏空');
@@ -6171,8 +6320,36 @@
       const wrapEl = document.getElementById('chartsSyncWrap');
       const fmt = (v) => v == null ? '—' : (Math.abs(v) >= 100 ? Number(v).toFixed(1) : Number(v).toFixed(2));
 
+      const elMa20 = document.getElementById('valLegendMa20');
+      const elMa60 = document.getElementById('valLegendMa60');
+      const elMa260 = document.getElementById('valLegendMa260');
+      const elEma850 = document.getElementById('valLegendEma850');
+      const mainOvLegendEl = document.getElementById('mainOverlayLegend');
+
       const renderReadout = (b) => {
         if (!b) return;
+        if (elMa20) elMa20.textContent = fmt(b.ma20);
+        if (elMa60) elMa60.textContent = fmt(b.ma60);
+        if (elMa260) elMa260.textContent = fmt(b.ma260);
+        if (elEma850) elEma850.textContent = fmt(b.ema850);
+        if (mainOvLegendEl) {
+          const ovParts = [];
+          if (ov.BB && b.bbUpper != null) ovParts.push(`<span class="text-indigo-300">布林 上:${fmt(b.bbUpper)} / 下:${fmt(b.bbLower)}</span>`);
+          if (ov.VOL && b.v != null) ovParts.push(`<span class="text-slate-300">量:${fmtVolumeHuman(b.v)}</span>`);
+          if (ov.KD && b.k != null) ovParts.push(`<span><span class="text-amber-300">K:${fmt(b.k)}</span> <span class="text-cyan-300">D:${fmt(b.d)}</span></span>`);
+          if (ov.MACD && b.dif != null) ovParts.push(`<span><span class="text-indigo-300">DIF:${fmt(b.dif)}</span> <span class="text-amber-300">DEA:${fmt(b.dea)}</span> <span class="${(b.osc || 0) >= 0 ? 'text-rose-300' : 'text-emerald-300'}">OSC:${fmt(b.osc)}</span></span>`);
+          if (ov.RSI && b.rsi14 != null) ovParts.push(`<span><span class="text-pink-300">RSI6:${fmt(b.rsi6)}</span> <span class="text-cyan-300">RSI14:${fmt(b.rsi14)}</span></span>`);
+          if (ov.DMI && b.pdi != null) ovParts.push(`<span><span class="text-rose-300">+DI:${fmt(b.pdi)}</span> <span class="text-emerald-300">-DI:${fmt(b.mdi)}</span> <span class="text-amber-300">ADX:${fmt(b.adx)}</span></span>`);
+          if (ov.TRIX && b.trix != null) ovParts.push(`<span><span class="text-purple-300">TRIX:${Number(b.trix).toFixed(3)}</span> <span class="text-amber-300">TRMA:${b.trma != null ? Number(b.trma).toFixed(3) : '—'}</span></span>`);
+          if (ov.CCI && b.cci != null) ovParts.push(`<span class="text-orange-300">CCI:${fmt(b.cci)}</span>`);
+          if (ov.WR && b.wr != null) ovParts.push(`<span class="text-sky-300">WR:${fmt(b.wr)}</span>`);
+          if (ovParts.length) {
+            mainOvLegendEl.innerHTML = `<span class="text-slate-400 font-semibold">${escapeHtml(b.t)}</span>` + ovParts.join('<span class="text-slate-600">｜</span>');
+            mainOvLegendEl.classList.remove('hidden');
+          } else {
+            mainOvLegendEl.classList.add('hidden');
+          }
+        }
         const up = b.c >= b.o;
         const cCls = up ? 'text-rose-400' : 'text-emerald-400';
         readoutEl.innerHTML = `
@@ -6238,8 +6415,10 @@
             isSyncingCrosshair = false;
           }
 
-          if (b && hoverOn) {
+          if (b) {
             renderReadout(b);
+          }
+          if (b && hoverOn) {
             const up = b.c >= b.o;
             floatEl.innerHTML = `
               <div class="flex items-center justify-between border-b border-slate-700/80 pb-1">
@@ -6278,6 +6457,16 @@
           floatEl.classList.add('hidden');
         }
       };
+
+      const onResize = () => {
+        allPanes.forEach(p => {
+          if (p.el && p.el.clientWidth > 0 && p.el.clientHeight > 0) {
+            try { p.chart.applyOptions({ width: p.el.clientWidth, height: p.el.clientHeight }); } catch (e) {}
+          }
+        });
+      };
+      state.tvCharts._onResize = onResize;
+      window.addEventListener('resize', onResize);
     }
 
     /** 純 Canvas 合成高畫質「月／週／日三圖合一 PNG」直接下載（100% 離線防跨域污染） */
