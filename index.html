@@ -8839,6 +8839,211 @@
         text: fmtM(k.val)
       }));
     }
+
+    // 智慧防重疊 SVG 波段標籤層（精準避開所有標的線段與其他數字標籤，絕不覆蓋別的元素線圖）
+    function attachSmartSwingOverlay(chart, chartDiv, seriesEntries, fromStr, toStr, needLeftAxis, hasBottomTimeAxis) {
+      if (!chart || !chartDiv || !seriesEntries || !seriesEntries.length) return;
+      const oldSvg = chartDiv.querySelector('.cmp-smart-swing-svg');
+      if (oldSvg) oldSvg.remove();
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('class', 'cmp-smart-swing-svg pointer-events-none absolute inset-0 z-10 w-full h-full');
+      chartDiv.appendChild(svg);
+
+      // 預先為每檔標的挑出關鍵轉折點（優先全段高低點，再依 5 區段平均挑選）
+      const fmtM = (v, isPct) => {
+        if (isPct) return (v >= 0 ? '+' : '') + Math.round(v) + '%';
+        if (Math.abs(v) >= 100) return Math.round(v).toString();
+        if (Math.abs(v) >= 10) return Number(v).toFixed(1);
+        return Number(v).toFixed(2);
+      };
+
+      const entryPoints = seriesEntries.map((ent, eIdx) => {
+        const bars = ent.bars || [];
+        const vis = bars.filter(b => (!fromStr || b.t >= fromStr) && (!toStr || b.t <= toStr));
+        const arr = vis.length >= 5 ? vis : bars;
+        const n = arr.length;
+        if (n < 5) return { ent, pts: [] };
+        const plotValOf = (b) => {
+          const c = Number(b.c);
+          return ent.isPct && ent.baseClose > 0 ? ((c - ent.baseClose) / ent.baseClose) * 100 : c;
+        };
+        const extValOf = (b, mode) => {
+          const raw = mode === 'H' ? (b.h != null ? Number(b.h) : Number(b.c)) : (b.l != null ? Number(b.l) : Number(b.c));
+          return ent.isPct && ent.baseClose > 0 ? ((raw - ent.baseClose) / ent.baseClose) * 100 : raw;
+        };
+        const win = Math.max(2, Math.min(9, Math.floor(n / 16)));
+        const minSpacing = Math.max(3, Math.floor(n / 14));
+        let maxIdx = 0, minIdx = 0;
+        for (let i = 0; i < n; i++) {
+          if (plotValOf(arr[i]) > plotValOf(arr[maxIdx])) maxIdx = i;
+          if (plotValOf(arr[i]) < plotValOf(arr[minIdx])) minIdx = i;
+        }
+        const totalSpan = Math.max(1e-6, plotValOf(arr[maxIdx]) - plotValOf(arr[minIdx]));
+        const cands = [];
+        for (let i = win; i < n - win; i++) {
+          const pv = plotValOf(arr[i]);
+          let isH = true, isL = true;
+          for (let j = i - win; j <= i + win; j++) {
+            if (j === i) continue;
+            const jv = plotValOf(arr[j]);
+            if (jv > pv) isH = false;
+            if (jv < pv) isL = false;
+          }
+          if (isH) cands.push({ idx: i, type: 'H', plotVal: pv, showVal: extValOf(arr[i], 'H'), t: arr[i].t });
+          else if (isL) cands.push({ idx: i, type: 'L', plotVal: pv, showVal: extValOf(arr[i], 'L'), t: arr[i].t });
+        }
+        if (!cands.some(c => c.idx === maxIdx)) cands.push({ idx: maxIdx, type: 'H', plotVal: plotValOf(arr[maxIdx]), showVal: extValOf(arr[maxIdx], 'H'), t: arr[maxIdx].t });
+        if (!cands.some(c => c.idx === minIdx)) cands.push({ idx: minIdx, type: 'L', plotVal: plotValOf(arr[minIdx]), showVal: extValOf(arr[minIdx], 'L'), t: arr[minIdx].t });
+        cands.sort((a, b) => a.idx - b.idx);
+
+        const pruned = [];
+        for (const c of cands) {
+          if (!pruned.length) { pruned.push(c); continue; }
+          const prev = pruned[pruned.length - 1];
+          const isG = (c.idx === maxIdx || c.idx === minIdx);
+          if (prev.type === c.type) {
+            if ((c.type === 'H' && c.plotVal > prev.plotVal) || (c.type === 'L' && c.plotVal < prev.plotVal)) pruned[pruned.length - 1] = c;
+          } else if (isG || (c.idx - prev.idx >= minSpacing && Math.abs(c.plotVal - prev.plotVal) >= totalSpan * 0.06)) {
+            pruned.push(c);
+          }
+        }
+        const segs = 5;
+        const segLen = Math.max(1, n / segs);
+        const picked = [];
+        const used = new Set();
+        const addPt = (c, prio) => {
+          if (!c || used.has(c.idx)) return;
+          if (picked.some(p => p.type === c.type && Math.abs(p.idx - c.idx) < minSpacing)) return;
+          used.add(c.idx);
+          picked.push(Object.assign({}, c, { prio, eIdx, color: ent.color, text: fmtM(c.showVal, ent.isPct), series: ent.series }));
+        };
+        addPt(pruned.find(c => c.idx === maxIdx), 0);
+        addPt(pruned.find(c => c.idx === minIdx), 0);
+        for (let s = 0; s < segs; s++) {
+          const s0 = s * segLen, s1 = (s + 1) * segLen;
+          const inSeg = pruned.filter(c => c.idx >= s0 && c.idx < s1);
+          const hs = inSeg.filter(c => c.type === 'H').sort((a, b) => b.plotVal - a.plotVal);
+          const ls = inSeg.filter(c => c.type === 'L').sort((a, b) => a.plotVal - b.plotVal);
+          if (hs[0] && picked.length < 10) addPt(hs[0], 1);
+          if (ls[0] && picked.length < 10) addPt(ls[0], 1);
+        }
+        return { ent, pts: picked };
+      });
+
+      // 依優先級交錯排序（全段極值優先，再讓各標的輪流擺放）
+      const allPts = [];
+      entryPoints.forEach(ep => ep.pts.forEach(pt => allPts.push(pt)));
+      allPts.sort((a, b) => (a.prio - b.prio) || (a.idx - b.idx) || (a.eIdx - b.eIdx));
+
+      let rafId = null;
+      const renderSvg = () => {
+        rafId = null;
+        const W = chartDiv.clientWidth || 0;
+        const H = chartDiv.clientHeight || 0;
+        if (W < 60 || H < 40) return;
+        const leftB = needLeftAxis ? 64 : 6;
+        const rightB = W - 64;
+        const topB = 4;
+        const botB = H - (hasBottomTimeAxis ? 26 : 6);
+        const ts = chart.timeScale();
+
+        // 計算所有疊加標的目前在畫面上的精確折線座標，用來做「絕不壓線」碰撞偵測
+        const polylines = seriesEntries.map(ent => {
+          const segPts = [];
+          const bars = ent.bars || [];
+          for (let i = 0; i < bars.length; i++) {
+            const b = bars[i];
+            const x = ts.timeToCoordinate(b.t);
+            if (x == null || x < leftB - 30 || x > rightB + 30) continue;
+            const rawC = Number(b.c);
+            const pv = ent.isPct && ent.baseClose > 0 ? ((rawC - ent.baseClose) / ent.baseClose) * 100 : rawC;
+            const y = ent.series.priceToCoordinate(pv);
+            if (y == null || !Number.isFinite(y)) continue;
+            segPts.push({ x, y });
+          }
+          return segPts;
+        });
+
+        const hitsAnyLine = (x1, y1, x2, y2) => {
+          const pad = 3.5;
+          const rx1 = x1 - pad, ry1 = y1 - pad, rx2 = x2 + pad, ry2 = y2 + pad;
+          for (let p = 0; p < polylines.length; p++) {
+            const line = polylines[p];
+            for (let i = 0; i < line.length; i++) {
+              const a = line[i];
+              if (a.x >= rx1 && a.x <= rx2 && a.y >= ry1 && a.y <= ry2) return true;
+              if (i + 1 < line.length) {
+                const b = line[i + 1];
+                if (Math.max(a.x, b.x) < rx1 || Math.min(a.x, b.x) > rx2 || Math.max(a.y, b.y) < ry1 || Math.min(a.y, b.y) > ry2) continue;
+                // 沿線段取 3 個插值點檢查是否穿過標籤框
+                for (let k = 1; k <= 3; k++) {
+                  const f = k / 4;
+                  const mx = a.x + (b.x - a.x) * f;
+                  const my = a.y + (b.y - a.y) * f;
+                  if (mx >= rx1 && mx <= rx2 && my >= ry1 && my <= ry2) return true;
+                }
+              }
+            }
+          }
+          return false;
+        };
+
+        const placed = [];
+        const hitsPlaced = (x1, y1, x2, y2) => {
+          const gap = 3;
+          return placed.some(r => !(x2 + gap < r.x1 || x1 - gap > r.x2 || y2 + gap < r.y1 || y1 - gap > r.y2));
+        };
+
+        const pieces = [];
+        for (const pt of allPts) {
+          const px = ts.timeToCoordinate(pt.t);
+          const py = pt.series.priceToCoordinate(pt.plotVal);
+          if (px == null || py == null || px < leftB + 4 || px > rightB - 4 || py < topB + 2 || py > botB - 2) continue;
+
+          const bw = Math.max(24, pt.text.length * 5.7 + 8);
+          const bh = 14;
+          const prefUp = pt.type === 'H';
+          const dirs = prefUp
+            ? [[0, -16], [0, -26], [-18, -18], [18, -18], [0, -36], [-28, -26], [28, -26], [0, 16], [0, 26], [-18, 18], [18, 18], [-34, -14], [34, -14]]
+            : [[0, 16], [0, 26], [-18, 18], [18, 18], [0, 36], [-28, 26], [28, 26], [0, -16], [0, -26], [-18, -18], [18, -18], [-34, 14], [34, 14]];
+
+          let chosen = null;
+          for (const [dx, dy] of dirs) {
+            const cx = px + dx;
+            const cy = py + dy;
+            const x1 = cx - bw / 2, y1 = cy - bh / 2, x2 = cx + bw / 2, y2 = cy + bh / 2;
+            if (x1 < leftB + 2 || x2 > rightB - 2 || y1 < topB + 1 || y2 > botB - 1) continue;
+            if (hitsPlaced(x1, y1, x2, y2)) continue;
+            if (hitsAnyLine(x1, y1, x2, y2)) continue;
+            chosen = { cx, cy, x1, y1, x2, y2, dx, dy };
+            break;
+          }
+          // 若周圍完全被多條線包圍找不到完全空位，次要點直接略過，絕不硬蓋別的線圖
+          if (!chosen) continue;
+
+          placed.push(chosen);
+          const dist = Math.hypot(chosen.dx, chosen.dy);
+          if (dist > 14) {
+            const ex = Math.max(chosen.x1, Math.min(chosen.x2, px));
+            const ey = Math.max(chosen.y1, Math.min(chosen.y2, py));
+            pieces.push(`<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${pt.color}" stroke-opacity="0.58" stroke-width="0.9" stroke-dasharray="2,1.5"/>`);
+          }
+          pieces.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.7" fill="${pt.color}" stroke="#020617" stroke-width="1"/>`);
+          pieces.push(`<rect x="${chosen.x1.toFixed(1)}" y="${chosen.y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh}" rx="3" fill="rgba(2,6,23,0.88)" stroke="${pt.color}" stroke-opacity="0.65" stroke-width="0.8"/>`);
+          pieces.push(`<text x="${chosen.cx.toFixed(1)}" y="${(chosen.cy + 3.2).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" fill="${pt.color}">${pt.text}</text>`);
+        }
+        svg.innerHTML = pieces.join('');
+      };
+
+      const scheduleRender = () => {
+        if (rafId != null) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(renderSvg);
+      };
+      chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleRender);
+      setTimeout(scheduleRender, 30);
+      setTimeout(scheduleRender, 180);
+    }
     state.compareCharts = [];
     state._compareResizeFn = null;
 
@@ -9401,7 +9606,7 @@
         state.compareCharts.push(chart);
 
         let firstSeries = null;
-        const overlayOccupiedSlots = [];
+        const overlaySeriesEntries = [];
         valid.forEach((v, idx) => {
           const inds = getCmpTickerInds(v.sym);
           const scaleId = isPct ? 'right' : (idx === 0 ? 'right' : (idx === 1 ? 'left' : ('cmp-ov-' + idx)));
@@ -9436,11 +9641,12 @@
               try { chart.priceScale(scaleId).applyOptions({ scaleMargins: { top: 0.06, bottom: 0.08 } }); } catch (e) {}
             }
           }
-          if (state.compareKeySwings) {
-            try { s.setMarkers(buildKeySwingMarkers(v.bars, fromStr, toStr, v.color, isPct, v.baseClose, overlayOccupiedSlots)); } catch (e) {}
-          }
+          overlaySeriesEntries.push({ series: s, bars: v.bars, color: v.color, isPct, baseClose: v.baseClose });
           if (idx === 0) firstSeries = s;
         });
+        if (state.compareKeySwings) {
+          attachSmartSwingOverlay(chart, chartDiv, overlaySeriesEntries, fromStr, toStr, needLeftAxis, subGroups.length === 0);
+        }
 
         if (isPct && firstSeries) {
           firstSeries.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
