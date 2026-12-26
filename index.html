@@ -827,85 +827,83 @@
   <!-- ==================== 📊 多標的同框觀察 Modal（重疊／獨立分列連動） ==================== -->
   <div id="compareModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-sm p-1 sm:p-1.5">
     <div class="relative w-[98vw] max-w-[98vw] h-[97vh] max-h-[97vh] overflow-y-auto rounded-xl bg-slate-900 border border-slate-700 shadow-2xl flex flex-col">
-      <div class="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/95 px-3 py-2 backdrop-blur">
-        <div class="flex flex-wrap items-center gap-2">
-          <h3 class="text-sm sm:text-base font-extrabold text-white">📊 多標的同框觀察</h3>
-          <span id="compareModalCount" class="rounded-full bg-indigo-500/20 border border-indigo-400/40 px-2 py-0.5 text-[11px] font-bold text-indigo-200">0 檔</span>
+      <div class="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-1 border-b border-slate-800 bg-slate-900/95 px-2 py-1 backdrop-blur">
+        <div class="flex flex-wrap items-center gap-1">
+          <span class="text-xs font-extrabold text-white">📊 同框</span>
+          <span id="compareModalCount" class="rounded-full bg-indigo-500/20 border border-indigo-400/40 px-1.5 py-0 text-[10px] font-bold text-indigo-200">0檔</span>
           <!-- 顯示模式：重疊 vs 獨立分列 -->
-          <div class="flex rounded-lg bg-slate-800 p-0.5 border border-slate-700 text-[11px]">
-            <button type="button" data-cmp-mode="overlay" class="cmp-mode-btn rounded-md px-2.5 py-1 font-bold bg-indigo-600 text-white transition">🔀 重疊同圖</button>
-            <button type="button" data-cmp-mode="split" class="cmp-mode-btn rounded-md px-2.5 py-1 font-semibold text-slate-300 hover:text-white transition">📐 獨立分列（上下連動）</button>
+          <div class="flex rounded-md bg-slate-800 p-0.5 border border-slate-700 text-[10px]">
+            <button type="button" data-cmp-mode="overlay" class="cmp-mode-btn rounded px-1.5 py-0.5 font-bold bg-indigo-600 text-white transition" title="多標的疊在同一張主圖">重疊</button>
+            <button type="button" data-cmp-mode="split" class="cmp-mode-btn rounded px-1.5 py-0.5 font-semibold text-slate-300 hover:text-white transition" title="各標的獨立分列上下連動">分列</button>
           </div>
           <!-- 重疊模式座標切換 -->
-          <div id="cmpOverlayScaleWrap" class="flex rounded-lg bg-slate-800/90 p-0.5 border border-slate-700 text-[10px]">
-            <button type="button" data-cmp-scale="pct" class="cmp-scale-btn rounded px-2 py-1 font-bold bg-emerald-600 text-white transition" title="以區間起點歸零，直接比較各標的漲跌幅 %">% 漲跌幅歸零</button>
-            <button type="button" data-cmp-scale="independent" class="cmp-scale-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition" title="各標的保留獨立價格座標軸直接疊加走勢">獨立座標直接疊加</button>
+          <div id="cmpOverlayScaleWrap" class="flex rounded-md bg-slate-800/90 p-0.5 border border-slate-700 text-[10px]">
+            <button type="button" data-cmp-scale="pct" class="cmp-scale-btn rounded px-1.5 py-0.5 font-bold bg-emerald-600 text-white transition" title="以區間起點歸零比較漲跌幅 %">%歸零</button>
+            <button type="button" data-cmp-scale="independent" class="cmp-scale-btn rounded px-1.5 py-0.5 font-semibold text-slate-300 hover:text-white transition" title="各標的保留獨立價格座標軸直接疊加">獨立軸</button>
           </div>
-
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">
           <!-- 週期 -->
-          <div class="flex rounded-lg bg-slate-800 p-0.5 border border-slate-700 text-[11px]">
-            <button type="button" data-cmp-tf="M" class="cmp-tf-btn rounded-md px-2 py-1 font-bold text-slate-300 hover:text-white">月線</button>
-            <button type="button" data-cmp-tf="W" class="cmp-tf-btn rounded-md px-2 py-1 font-bold text-slate-300 hover:text-white">週線</button>
-            <button type="button" data-cmp-tf="D" class="cmp-tf-btn rounded-md px-2 py-1 font-bold bg-indigo-600 text-white">日線</button>
+          <div class="flex rounded-md bg-slate-800 p-0.5 border border-slate-700 text-[10px]">
+            <button type="button" data-cmp-tf="M" class="cmp-tf-btn rounded px-1.5 py-0.5 font-bold text-slate-300 hover:text-white">月</button>
+            <button type="button" data-cmp-tf="W" class="cmp-tf-btn rounded px-1.5 py-0.5 font-bold text-slate-300 hover:text-white">週</button>
+            <button type="button" data-cmp-tf="D" class="cmp-tf-btn rounded px-1.5 py-0.5 font-bold bg-indigo-600 text-white">日</button>
           </div>
           <!-- 快速時間區間 -->
-          <div class="flex rounded-lg bg-slate-800/90 p-0.5 border border-slate-700 text-[11px]">
-            <button type="button" data-cmp-range="1M" class="cmp-range-btn rounded px-1.5 py-1 font-semibold text-slate-300 hover:text-white">1M</button>
-            <button type="button" data-cmp-range="3M" class="cmp-range-btn rounded px-1.5 py-1 font-semibold text-slate-300 hover:text-white">3M</button>
-            <button type="button" data-cmp-range="6M" class="cmp-range-btn rounded px-1.5 py-1 font-semibold text-slate-300 hover:text-white">6M</button>
-            <button type="button" data-cmp-range="1Y" class="cmp-range-btn rounded px-1.5 py-1 font-bold bg-sky-600 text-white">1Y</button>
-            <button type="button" data-cmp-range="3Y" class="cmp-range-btn rounded px-1.5 py-1 font-semibold text-slate-300 hover:text-white">3Y</button>
-            <button type="button" data-cmp-range="5Y" class="cmp-range-btn rounded px-1.5 py-1 font-semibold text-slate-300 hover:text-white">5Y</button>
-            <button type="button" data-cmp-range="ALL" class="cmp-range-btn rounded px-1.5 py-1 font-semibold text-slate-300 hover:text-white">全部</button>
+          <div class="flex rounded-md bg-slate-800/90 p-0.5 border border-slate-700 text-[10px]">
+            <button type="button" data-cmp-range="1M" class="cmp-range-btn rounded px-1 py-0.5 font-semibold text-slate-300 hover:text-white">1M</button>
+            <button type="button" data-cmp-range="3M" class="cmp-range-btn rounded px-1 py-0.5 font-semibold text-slate-300 hover:text-white">3M</button>
+            <button type="button" data-cmp-range="6M" class="cmp-range-btn rounded px-1 py-0.5 font-semibold text-slate-300 hover:text-white">6M</button>
+            <button type="button" data-cmp-range="1Y" class="cmp-range-btn rounded px-1 py-0.5 font-bold bg-sky-600 text-white">1Y</button>
+            <button type="button" data-cmp-range="3Y" class="cmp-range-btn rounded px-1 py-0.5 font-semibold text-slate-300 hover:text-white">3Y</button>
+            <button type="button" data-cmp-range="5Y" class="cmp-range-btn rounded px-1 py-0.5 font-semibold text-slate-300 hover:text-white">5Y</button>
+            <button type="button" data-cmp-range="ALL" class="cmp-range-btn rounded px-1 py-0.5 font-semibold text-slate-300 hover:text-white">全</button>
           </div>
           <!-- 自訂區間 -->
-          <div class="flex items-center gap-1 rounded-lg bg-slate-800/90 px-1.5 py-0.5 border border-slate-700 text-[11px]">
-            <input id="cmpCustomFrom" type="date" class="bg-transparent text-slate-200 text-[10px] w-[94px] focus:outline-none tabular-nums" />
+          <div class="flex items-center gap-0.5 rounded-md bg-slate-800/90 px-1 py-0.5 border border-slate-700 text-[10px]">
+            <input id="cmpCustomFrom" type="date" class="bg-transparent text-slate-200 text-[10px] w-[84px] focus:outline-none tabular-nums" />
             <span class="text-slate-500">~</span>
-            <input id="cmpCustomTo" type="date" class="bg-transparent text-slate-200 text-[10px] w-[94px] focus:outline-none tabular-nums" />
-            <button id="btnCmpApplyCustom" type="button" class="rounded bg-indigo-600 hover:bg-indigo-500 px-1.5 py-0.5 text-[10px] font-bold text-white transition">套用</button>
+            <input id="cmpCustomTo" type="date" class="bg-transparent text-slate-200 text-[10px] w-[84px] focus:outline-none tabular-nums" />
+            <button id="btnCmpApplyCustom" type="button" class="rounded bg-indigo-600 hover:bg-indigo-500 px-1.5 py-0 text-[10px] font-bold text-white transition">套用</button>
           </div>
-          <!-- 滑鼠追蹤數值 & 關鍵波段數值 -->
-          <label class="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700/80 border border-slate-700 px-2 py-1 text-[11px] font-semibold text-slate-200 cursor-pointer select-none transition">
+        </div>
+        <div class="flex flex-wrap items-center gap-1">
+          <label class="inline-flex items-center gap-1 rounded-md bg-slate-800 hover:bg-slate-700/80 border border-slate-700 px-1.5 py-0.5 text-[10px] font-semibold text-slate-200 cursor-pointer select-none transition" title="滑鼠移到或點擊圖表時顯示懸浮數值小卡">
             <input id="chkCmpHoverTooltip" type="checkbox" checked class="h-3 w-3 accent-indigo-500 rounded cursor-pointer" />
-            <span>滑鼠追蹤數值</span>
+            <span>追蹤</span>
           </label>
-          <label class="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700/80 border border-cyan-500/45 px-2 py-1 text-[11px] font-semibold text-cyan-200 cursor-pointer select-none transition" title="在走勢線上標示可視區間內的少數關鍵波段高低點數值">
+          <label class="inline-flex items-center gap-1 rounded-md bg-slate-800 hover:bg-slate-700/80 border border-cyan-500/45 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200 cursor-pointer select-none transition" title="在走勢線上標示關鍵波段高低點數值">
             <input id="chkCmpKeySwings" type="checkbox" checked class="h-3 w-3 accent-cyan-400 rounded cursor-pointer" />
-            <span>🌊 關鍵波段</span>
+            <span>波段</span>
           </label>
-          <!-- 鎖定區間 -->
-          <button id="btnLockCompareRange" type="button" class="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 py-1 text-xs font-bold text-slate-200 transition">
-            <span id="lockCmpIcon">🔓</span><span id="lockCmpText">鎖定區間</span>
+          <button id="btnLockCompareRange" type="button" class="inline-flex items-center gap-0.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-200 transition" title="鎖定目前時間區間，防止誤滑縮放">
+            <span id="lockCmpIcon">🔓</span><span id="lockCmpText">鎖定</span>
           </button>
-          <button id="btnCloseCompareModal" type="button" class="rounded-lg bg-slate-800 hover:bg-slate-700 p-1.5 text-slate-300 hover:text-white transition" aria-label="關閉">
-            <i data-lucide="x" class="h-4 w-4"></i>
+          <button id="btnCloseCompareModal" type="button" class="rounded-md bg-slate-800 hover:bg-slate-700 p-1 text-slate-300 hover:text-white transition" aria-label="關閉">
+            <i data-lucide="x" class="h-3.5 w-3.5"></i>
           </button>
         </div>
       </div>
 
-      <!-- 標的圖例、各元素指標選取與即時數值列 + 臨時加選 -->
-      <div class="border-b border-slate-800 bg-slate-950/90 px-3 py-2 space-y-1.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- 單列精簡指標列 + 可收合各別標的設定 -->
+      <div class="border-b border-slate-800 bg-slate-950/90 px-2 py-1 space-y-1">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
           <div class="flex flex-wrap items-center gap-1 text-[10px]">
-            <span class="font-bold text-indigo-300 mr-0.5">⚡ 全部套用指標：</span>
+            <span class="font-bold text-indigo-300">⚡指標：</span>
             <div id="cmpGlobalIndBar" class="flex flex-wrap items-center gap-1"></div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <select id="cmpAddTickerSelect" class="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none">
-              <option value="">＋ 臨時加入其他標的...</option>
+          <div class="flex items-center gap-1 shrink-0">
+            <select id="cmpAddTickerSelect" class="rounded-md bg-slate-900 border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-200 focus:border-indigo-500 focus:outline-none">
+              <option value="">＋ 加標的...</option>
             </select>
+            <button id="btnToggleCmpLegend" type="button" onclick="const el=document.getElementById('compareLegendBar');const on=el.classList.toggle('hidden');this.textContent=on?'⚙️ 各別設定 ▾':'⚙️ 收合設定 ▴';" class="rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300 transition">⚙️ 各別設定 ▾</button>
           </div>
         </div>
-        <div id="compareLegendBar" class="flex flex-wrap items-stretch gap-1.5 text-[11px] tabular-nums"></div>
+        <div id="compareLegendBar" class="hidden flex flex-wrap items-stretch gap-1 text-[10px] tabular-nums pt-0.5"></div>
       </div>
 
       <!-- 圖表主體（含跟隨滑鼠／點擊懸浮數值小卡） -->
       <div id="compareSyncWrap" class="relative flex-1 bg-slate-950">
         <div id="compareFloatTooltip" class="pointer-events-none hidden absolute z-30 min-w-[130px] max-w-[180px] rounded-lg bg-slate-900/78 border border-indigo-500/40 px-1.5 py-1 text-[9px] leading-tight shadow-lg backdrop-blur-sm space-y-0.5 tabular-nums"></div>
-        <div id="compareChartsBody" class="p-2 sm:p-3 space-y-2"></div>
+        <div id="compareChartsBody" class="p-1.5 space-y-1.5"></div>
       </div>
     </div>
   </div>
@@ -8945,46 +8943,46 @@
     }
 
     function updateCompareToolbarUI() {
-      document.getElementById('compareModalCount').textContent = state.compareTickers.length + ' 檔';
+      document.getElementById('compareModalCount').textContent = state.compareTickers.length + '檔';
       document.querySelectorAll('.cmp-mode-btn').forEach(b => {
         const on = b.dataset.cmpMode === state.compareMode;
-        b.className = 'cmp-mode-btn rounded-md px-2.5 py-1 transition ' + (on ? 'font-bold bg-indigo-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
+        b.className = 'cmp-mode-btn rounded px-1.5 py-0.5 transition ' + (on ? 'font-bold bg-indigo-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
       });
       const scaleWrap = document.getElementById('cmpOverlayScaleWrap');
       if (scaleWrap) scaleWrap.classList.toggle('hidden', state.compareMode !== 'overlay');
       document.querySelectorAll('.cmp-scale-btn').forEach(b => {
         const on = b.dataset.cmpScale === state.compareOverlayScale;
-        b.className = 'cmp-scale-btn rounded px-2 py-1 transition ' + (on ? 'font-bold bg-emerald-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
+        b.className = 'cmp-scale-btn rounded px-1.5 py-0.5 transition ' + (on ? 'font-bold bg-emerald-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
       });
       document.querySelectorAll('.cmp-ind-layout-btn').forEach(b => {
         const on = b.dataset.cmpIndLayout === state.compareIndLayout;
-        b.className = 'cmp-ind-layout-btn rounded px-2 py-1 transition ' + (on ? 'font-bold bg-sky-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
+        b.className = 'cmp-ind-layout-btn rounded px-1.5 py-0.5 transition ' + (on ? 'font-bold bg-sky-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
       });
       renderCmpGlobalIndBar();
       document.querySelectorAll('.cmp-tf-btn').forEach(b => {
         const on = b.dataset.cmpTf === state.compareTf;
-        b.className = 'cmp-tf-btn rounded-md px-2 py-1 font-bold transition ' + (on ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white');
+        b.className = 'cmp-tf-btn rounded px-1.5 py-0.5 font-bold transition ' + (on ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white');
       });
       document.querySelectorAll('.cmp-range-btn').forEach(b => {
         const on = b.dataset.cmpRange === state.compareRange;
-        b.className = 'cmp-range-btn rounded px-1.5 py-1 transition ' + (on ? 'font-bold bg-sky-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
+        b.className = 'cmp-range-btn rounded px-1 py-0.5 transition ' + (on ? 'font-bold bg-sky-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
       });
       const lockBtn = document.getElementById('btnLockCompareRange');
       const lockIcon = document.getElementById('lockCmpIcon');
       const lockTxt = document.getElementById('lockCmpText');
       if (lockBtn) {
         lockBtn.className = state.compareLocked
-          ? 'inline-flex items-center gap-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400 px-2 py-1 text-xs font-bold text-amber-200 transition'
-          : 'inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 py-1 text-xs font-bold text-slate-200 transition';
+          ? 'inline-flex items-center gap-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 transition'
+          : 'inline-flex items-center gap-0.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-200 transition';
       }
       if (lockIcon) lockIcon.textContent = state.compareLocked ? '🔒' : '🔓';
-      if (lockTxt) lockTxt.textContent = state.compareLocked ? '已鎖定' : '鎖定區間';
+      if (lockTxt) lockTxt.textContent = state.compareLocked ? '已鎖' : '鎖定';
 
       // 填充「臨時加入其他標的」下拉選單
       const sel = document.getElementById('cmpAddTickerSelect');
       if (sel) {
         const avail = ((state.data && state.data.watchlist) || []).filter(x => !state.compareTickers.includes(x['代碼 (Yahoo)']));
-        sel.innerHTML = '<option value="">＋ 臨時加入其他標的...</option>' + avail.map(x =>
+        sel.innerHTML = '<option value="">＋ 加標的...</option>' + avail.map(x =>
           `<option value="${escapeHtml(x['代碼 (Yahoo)'])}">${escapeHtml(x['名稱'])} (${escapeHtml(x['代碼 (Yahoo)'])})</option>`
         ).join('');
       }
@@ -9267,7 +9265,7 @@
         const lblMap = { VOL: '成交量', KD: 'KD (K黃/D青)', MACD: 'MACD (DIF紫/DEA黃)', RSI: 'RSI (6粉/14青)', DMI: 'DMI (+DI紅/-DI綠/ADX黃)', TRIX: 'TRIX (紫/黃)', CCI: 'CCI (14)', WR: 'WR 威廉 (14)' };
         const zHint = IND_ZONE_HINT[indKey] ? `<span class="text-[9px] text-slate-500 ml-1.5">${IND_ZONE_HINT[indKey]}</span>` : '';
         const readout = fmtCmpSubIndReadout(v.bars, indKey);
-        subWrap.innerHTML = `<div class="text-[10px] text-slate-400 mb-0.5 flex items-center justify-between gap-2"><span>${escapeHtml(v.name)} · <strong class="text-slate-200">${lblMap[indKey] || indKey}</strong>${zHint}</span><span class="font-mono text-[10px] text-slate-300">${readout}</span></div><div class="relative h-20 w-full"></div>`;
+        subWrap.innerHTML = `<div class="text-[10px] text-slate-400 mb-0.5 flex items-center justify-between gap-2"><span>${escapeHtml(v.name)} · <strong class="text-slate-200">${lblMap[indKey] || indKey}</strong>${zHint}</span><span class="font-mono text-[10px] text-slate-300">${readout}</span></div><div class="relative h-36 w-full"></div>`;
         parentEl.appendChild(subWrap);
         const el = subWrap.lastElementChild;
         const sc = LightweightCharts.createChart(el, Object.assign({}, commonOpts, {
@@ -9364,7 +9362,7 @@
             if (members.length) subGroups.push({ indKey, members });
           });
         }
-        const mainHCls = subGroups.length === 0 ? 'h-[66vh] min-h-[360px]' : (subGroups.length === 1 ? 'h-[48vh] min-h-[290px]' : 'h-[40vh] min-h-[250px]');
+        const mainHCls = subGroups.length === 0 ? 'h-[78vh] min-h-[400px]' : (subGroups.length === 1 ? 'h-[53vh] min-h-[280px]' : 'h-[44vh] min-h-[240px]');
         const isPct = state.compareOverlayScale === 'pct';
 
         // 主圖外框：將左軸／右軸標的名與最新價固定置頂於座標軸上方，不浮動擋住線圖
@@ -9456,14 +9454,15 @@
         subGroups.forEach((grp, gIdx) => {
           const isLastSub = (gIdx === subGroups.length - 1);
           const wrap = document.createElement('div');
-          wrap.className = 'rounded-xl border border-slate-800 bg-slate-950 p-2 space-y-1';
+          const subHCls = subGroups.length === 1 ? 'h-[28vh] min-h-[175px]' : 'h-[21vh] min-h-[150px]';
+          wrap.className = 'rounded-xl border border-slate-800 bg-slate-950 px-2 py-1 space-y-0.5';
           const memberChips = grp.members.map(m => {
             const rv = fmtCmpSubIndReadout(m.bars, grp.indKey);
             return `<span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full" style="background:${m.color}"></span><span class="text-slate-200">${escapeHtml(m.name)}</span>${rv ? `<span class="font-mono text-[10px] text-slate-400">${rv}</span>` : ''}</span>`;
           }).join('<span class="text-slate-700">|</span>');
           const crossHint = ['KD', 'MACD', 'TRIX'].includes(grp.indKey) ? `<span class="text-[9px] text-slate-400 font-normal ml-1.5">▲金叉 / ▼死叉${grp.members.length > 1 ? '（依各標的色區分）' : ''}</span>` : '';
           const zoneHint = IND_ZONE_HINT[grp.indKey] ? `<span class="text-[9px] text-slate-500 font-normal ml-1.5">${IND_ZONE_HINT[grp.indKey]}</span>` : '';
-          wrap.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-300"><span class="font-bold text-indigo-200">📊 ${lblMap[grp.indKey] || grp.indKey}${crossHint}${zoneHint}</span><span class="flex flex-wrap items-center gap-2 text-slate-400">${memberChips}</span></div><div class="relative h-24 w-full"></div>`;
+          wrap.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-300"><span class="font-bold text-indigo-200">📊 ${lblMap[grp.indKey] || grp.indKey}${crossHint}${zoneHint}</span><span class="flex flex-wrap items-center gap-2 text-slate-400">${memberChips}</span></div><div class="relative ${subHCls} w-full"></div>`;
           body.appendChild(wrap);
           const el = wrap.lastElementChild;
           const sc = LightweightCharts.createChart(el, Object.assign({}, commonOpts, {
