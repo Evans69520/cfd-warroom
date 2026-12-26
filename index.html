@@ -871,6 +871,15 @@
             <input id="cmpCustomTo" type="date" class="bg-transparent text-slate-200 text-[10px] w-[94px] focus:outline-none tabular-nums" />
             <button id="btnCmpApplyCustom" type="button" class="rounded bg-indigo-600 hover:bg-indigo-500 px-1.5 py-0.5 text-[10px] font-bold text-white transition">套用</button>
           </div>
+          <!-- 滑鼠追蹤數值 & 關鍵波段數值 -->
+          <label class="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700/80 border border-slate-700 px-2 py-1 text-[11px] font-semibold text-slate-200 cursor-pointer select-none transition">
+            <input id="chkCmpHoverTooltip" type="checkbox" checked class="h-3 w-3 accent-indigo-500 rounded cursor-pointer" />
+            <span>滑鼠追蹤數值</span>
+          </label>
+          <label class="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700/80 border border-cyan-500/45 px-2 py-1 text-[11px] font-semibold text-cyan-200 cursor-pointer select-none transition" title="在走勢線上標示可視區間內的少數關鍵波段高低點數值">
+            <input id="chkCmpKeySwings" type="checkbox" checked class="h-3 w-3 accent-cyan-400 rounded cursor-pointer" />
+            <span>🌊 關鍵波段</span>
+          </label>
           <!-- 鎖定區間 -->
           <button id="btnLockCompareRange" type="button" class="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 py-1 text-xs font-bold text-slate-200 transition">
             <span id="lockCmpIcon">🔓</span><span id="lockCmpText">鎖定區間</span>
@@ -897,8 +906,11 @@
         <div id="compareLegendBar" class="flex flex-wrap items-stretch gap-1.5 text-[11px] tabular-nums"></div>
       </div>
 
-      <!-- 圖表主體 -->
-      <div id="compareChartsBody" class="flex-1 p-2 sm:p-3 bg-slate-950 space-y-2"></div>
+      <!-- 圖表主體（含跟隨滑鼠／點擊懸浮數值小卡） -->
+      <div id="compareSyncWrap" class="relative flex-1 bg-slate-950">
+        <div id="compareFloatTooltip" class="pointer-events-none hidden absolute z-30 min-w-[210px] max-w-[290px] rounded-xl bg-slate-900/95 border border-indigo-500/55 p-2.5 text-[11px] shadow-2xl backdrop-blur-md space-y-1.5 tabular-nums"></div>
+        <div id="compareChartsBody" class="p-2 sm:p-3 space-y-2"></div>
+      </div>
     </div>
   </div>
 
@@ -6225,8 +6237,9 @@
         } else if (key === 'KD') {
           const ks = subChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
           ks.setData(bars.map(b => b.k != null ? { time: b.t, value: b.k } : { time: b.t }));
-          ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-          ks.createPriceLine({ price: 20, color: 'rgba(16,185,129,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '80超買' });
+          ks.createPriceLine({ price: 50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '50' });
+          ks.createPriceLine({ price: 20, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '20超賣' });
           const ds = subChart.addLineSeries({ color: '#22d3ee', lineWidth: 1.5, priceLineVisible: false });
           ds.setData(bars.map(b => b.d != null ? { time: b.t, value: b.d } : { time: b.t }));
           state.tvCharts.kd = subChart;
@@ -6237,6 +6250,7 @@
           oscSeries.setData(bars.map(b => b.osc != null ? { time: b.t, value: b.osc, color: b.osc >= 0 ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)' } : { time: b.t }));
           const difSeries = subChart.addLineSeries({ color: '#818cf8', lineWidth: 1.5, priceLineVisible: false });
           difSeries.setData(bars.map(b => b.dif != null ? { time: b.t, value: b.dif } : { time: b.t }));
+          difSeries.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '0軸' });
           const deaSeries = subChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
           deaSeries.setData(bars.map(b => b.dea != null ? { time: b.t, value: b.dea } : { time: b.t }));
           state.tvCharts.macd = subChart;
@@ -6247,8 +6261,9 @@
           r6.setData(bars.map(b => b.rsi6 != null ? { time: b.t, value: b.rsi6 } : { time: b.t }));
           const r14 = subChart.addLineSeries({ color: '#22d3ee', lineWidth: 1.6, priceLineVisible: false });
           r14.setData(bars.map(b => b.rsi14 != null ? { time: b.t, value: b.rsi14 } : { time: b.t }));
-          r14.createPriceLine({ price: 70, color: 'rgba(244,63,94,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-          r14.createPriceLine({ price: 30, color: 'rgba(16,185,129,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          r14.createPriceLine({ price: 70, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '70超買' });
+          r14.createPriceLine({ price: 50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '50' });
+          r14.createPriceLine({ price: 30, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '30超賣' });
           primarySeries = r14; valKey = 'rsi14';
         } else if (key === 'DMI') {
           const pdiS = subChart.addLineSeries({ color: '#fb7185', lineWidth: 1.5, priceLineVisible: false });
@@ -6257,7 +6272,7 @@
           mdiS.setData(bars.map(b => b.mdi != null ? { time: b.t, value: b.mdi } : { time: b.t }));
           const adxS = subChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.6, priceLineVisible: false });
           adxS.setData(bars.map(b => b.adx != null ? { time: b.t, value: b.adx } : { time: b.t }));
-          adxS.createPriceLine({ price: 25, color: 'rgba(148,163,184,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          adxS.createPriceLine({ price: 25, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '25趨勢' });
           adxS.createPriceLine({ price: 40, color: 'rgba(249,115,22,0.65)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '40警戒' });
           const adxMarkers = [];
           let lastRollIdx = -99;
@@ -6284,19 +6299,21 @@
           txS.setData(bars.map(b => b.trix != null ? { time: b.t, value: b.trix } : { time: b.t }));
           const tmS = subChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
           tmS.setData(bars.map(b => b.trma != null ? { time: b.t, value: b.trma } : { time: b.t }));
-          txS.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          txS.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '0軸' });
           primarySeries = txS; valKey = 'trix';
         } else if (key === 'CCI') {
           const cciS = subChart.addLineSeries({ color: '#fb923c', lineWidth: 1.6, priceLineVisible: false });
           cciS.setData(bars.map(b => b.cci != null ? { time: b.t, value: b.cci } : { time: b.t }));
-          cciS.createPriceLine({ price: 100, color: 'rgba(244,63,94,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-          cciS.createPriceLine({ price: -100, color: 'rgba(16,185,129,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          cciS.createPriceLine({ price: 100, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '+100強' });
+          cciS.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '0' });
+          cciS.createPriceLine({ price: -100, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '-100弱' });
           primarySeries = cciS; valKey = 'cci';
         } else if (key === 'WR') {
           const wrS = subChart.addLineSeries({ color: '#38bdf8', lineWidth: 1.6, priceLineVisible: false });
           wrS.setData(bars.map(b => b.wr != null ? { time: b.t, value: b.wr } : { time: b.t }));
-          wrS.createPriceLine({ price: -20, color: 'rgba(244,63,94,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-          wrS.createPriceLine({ price: -80, color: 'rgba(16,185,129,0.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          wrS.createPriceLine({ price: -20, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '-20超買' });
+          wrS.createPriceLine({ price: -50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '-50' });
+          wrS.createPriceLine({ price: -80, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '-80超賣' });
           primarySeries = wrS; valKey = 'wr';
         }
 
@@ -8660,7 +8677,79 @@
     state.compareOverlayScale = 'pct';    // 'pct' | 'independent'
     state.compareIndLayout = 'sub';       // 'sub' | 'overlay'
     state.compareTickerInds = {};         // { [sym]: { BB: bool, VOL: bool, ... } }
+    state.compareKeySwings = true;
     state.compareLocked = false;
+
+    // 偵測可視區間內「少數關鍵」波段轉折高低點（上限 4～5 個，不雜亂）
+    function buildKeySwingMarkers(bars, fromStr, toStr, color, isPct, baseClose) {
+      if (!Array.isArray(bars) || bars.length < 5) return [];
+      const vis = bars.filter(b => (!fromStr || b.t >= fromStr) && (!toStr || b.t <= toStr));
+      const arr = vis.length >= 5 ? vis : bars;
+      const n = arr.length;
+      const valOf = (b, mode) => {
+        const raw = mode === 'H' ? (b.h != null ? Number(b.h) : Number(b.c))
+          : (mode === 'L' ? (b.l != null ? Number(b.l) : Number(b.c)) : Number(b.c));
+        return isPct && baseClose > 0 ? ((raw - baseClose) / baseClose) * 100 : raw;
+      };
+      const fmtM = (v) => {
+        if (isPct) return (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+        return Math.abs(v) >= 1000 ? Math.round(v).toString() : (Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(2));
+      };
+      const win = Math.max(2, Math.min(18, Math.floor(n / 7)));
+      const cands = [];
+      let maxIdx = 0, minIdx = 0;
+      for (let i = 0; i < n; i++) {
+        if (valOf(arr[i], 'H') > valOf(arr[maxIdx], 'H')) maxIdx = i;
+        if (valOf(arr[i], 'L') < valOf(arr[minIdx], 'L')) minIdx = i;
+      }
+      const totalSpan = Math.max(1e-6, valOf(arr[maxIdx], 'H') - valOf(arr[minIdx], 'L'));
+      for (let i = win; i < n - win; i++) {
+        const vh = valOf(arr[i], 'H');
+        const vl = valOf(arr[i], 'L');
+        let isH = true, isL = true;
+        for (let j = i - win; j <= i + win; j++) {
+          if (j === i) continue;
+          if (valOf(arr[j], 'H') > vh) isH = false;
+          if (valOf(arr[j], 'L') < vl) isL = false;
+        }
+        if (isH) cands.push({ idx: i, type: 'H', val: vh, t: arr[i].t });
+        else if (isL) cands.push({ idx: i, type: 'L', val: vl, t: arr[i].t });
+      }
+      if (!cands.some(c => c.idx === maxIdx)) cands.push({ idx: maxIdx, type: 'H', val: valOf(arr[maxIdx], 'H'), t: arr[maxIdx].t });
+      if (!cands.some(c => c.idx === minIdx)) cands.push({ idx: minIdx, type: 'L', val: valOf(arr[minIdx], 'L'), t: arr[minIdx].t });
+      cands.sort((a, b) => a.idx - b.idx);
+
+      const pruned = [];
+      for (const c of cands) {
+        if (!pruned.length) { pruned.push(c); continue; }
+        const prev = pruned[pruned.length - 1];
+        if (prev.type === c.type) {
+          if ((c.type === 'H' && c.val > prev.val) || (c.type === 'L' && c.val < prev.val)) {
+            pruned[pruned.length - 1] = c;
+          }
+        } else {
+          const isGlobalExtreme = (c.idx === maxIdx || c.idx === minIdx);
+          if (isGlobalExtreme || Math.abs(c.val - prev.val) >= totalSpan * 0.18) {
+            pruned.push(c);
+          }
+        }
+      }
+      let kept = pruned;
+      if (kept.length > 5) {
+        kept = pruned.slice().sort((a, b) => {
+          const score = (x) => (x.idx === maxIdx || x.idx === minIdx ? 1e9 : Math.abs(x.val - valOf(arr[0], 'C')));
+          return score(b) - score(a);
+        }).slice(0, 5).sort((a, b) => a.idx - b.idx);
+      }
+      return kept.map(k => ({
+        time: k.t,
+        position: k.type === 'H' ? 'aboveBar' : 'belowBar',
+        color,
+        shape: 'circle',
+        size: 0.4,
+        text: fmtM(k.val)
+      }));
+    }
     state.compareCharts = [];
     state._compareResizeFn = null;
 
@@ -9057,8 +9146,9 @@
         } else if (indKey === 'KD') {
           const ks = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.4, priceLineVisible: false });
           ks.setData(v.bars.map(b => b.k != null ? { time: b.t, value: b.k } : { time: b.t }));
-          ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-          ks.createPriceLine({ price: 20, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '80超買' });
+          ks.createPriceLine({ price: 50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '50' });
+          ks.createPriceLine({ price: 20, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '20超賣' });
           const ds = sc.addLineSeries({ color: '#22d3ee', lineWidth: 1.4, priceLineVisible: false });
           ds.setData(v.bars.map(b => b.d != null ? { time: b.t, value: b.d } : { time: b.t }));
           pSeries = ks; valKey = 'k';
@@ -9067,6 +9157,7 @@
           osc.setData(v.bars.map(b => b.osc != null ? { time: b.t, value: b.osc, color: b.osc >= 0 ? 'rgba(239,68,68,0.7)' : 'rgba(16,185,129,0.7)' } : { time: b.t }));
           const dif = sc.addLineSeries({ color: '#818cf8', lineWidth: 1.4, priceLineVisible: false });
           dif.setData(v.bars.map(b => b.dif != null ? { time: b.t, value: b.dif } : { time: b.t }));
+          dif.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '0軸' });
           const dea = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.4, priceLineVisible: false });
           dea.setData(v.bars.map(b => b.dea != null ? { time: b.t, value: b.dea } : { time: b.t }));
           pSeries = dif; valKey = 'dif';
@@ -9075,8 +9166,9 @@
           r6.setData(v.bars.map(b => b.rsi6 != null ? { time: b.t, value: b.rsi6 } : { time: b.t }));
           const r14 = sc.addLineSeries({ color: '#22d3ee', lineWidth: 1.5, priceLineVisible: false });
           r14.setData(v.bars.map(b => b.rsi14 != null ? { time: b.t, value: b.rsi14 } : { time: b.t }));
-          r14.createPriceLine({ price: 70, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-          r14.createPriceLine({ price: 30, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          r14.createPriceLine({ price: 70, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '70超買' });
+          r14.createPriceLine({ price: 50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '50' });
+          r14.createPriceLine({ price: 30, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '30超賣' });
           pSeries = r14; valKey = 'rsi14';
         } else if (indKey === 'DMI') {
           const pdi = sc.addLineSeries({ color: '#fb7185', lineWidth: 1.3, priceLineVisible: false });
@@ -9085,25 +9177,29 @@
           mdi.setData(v.bars.map(b => b.mdi != null ? { time: b.t, value: b.mdi } : { time: b.t }));
           const adx = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
           adx.setData(v.bars.map(b => b.adx != null ? { time: b.t, value: b.adx } : { time: b.t }));
-          adx.createPriceLine({ price: 40, color: 'rgba(249,115,22,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          adx.createPriceLine({ price: 40, color: 'rgba(249,115,22,0.65)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '40警戒' });
+          adx.createPriceLine({ price: 25, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '25趨勢' });
           pSeries = adx; valKey = 'adx';
         } else if (indKey === 'TRIX') {
           const tx = sc.addLineSeries({ color: '#c084fc', lineWidth: 1.4, priceLineVisible: false });
           tx.setData(v.bars.map(b => b.trix != null ? { time: b.t, value: b.trix } : { time: b.t }));
+          tx.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '0軸' });
           const tm = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.3, priceLineVisible: false });
           tm.setData(v.bars.map(b => b.trma != null ? { time: b.t, value: b.trma } : { time: b.t }));
           pSeries = tx; valKey = 'trix';
         } else if (indKey === 'CCI') {
           const cci = sc.addLineSeries({ color: '#fb923c', lineWidth: 1.5, priceLineVisible: false });
           cci.setData(v.bars.map(b => b.cci != null ? { time: b.t, value: b.cci } : { time: b.t }));
-          cci.createPriceLine({ price: 100, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-          cci.createPriceLine({ price: -100, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          cci.createPriceLine({ price: 100, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '+100強' });
+          cci.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '0' });
+          cci.createPriceLine({ price: -100, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '-100弱' });
           pSeries = cci; valKey = 'cci';
         } else if (indKey === 'WR') {
           const wr = sc.addLineSeries({ color: '#38bdf8', lineWidth: 1.5, priceLineVisible: false });
           wr.setData(v.bars.map(b => b.wr != null ? { time: b.t, value: b.wr } : { time: b.t }));
-          wr.createPriceLine({ price: -20, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-          wr.createPriceLine({ price: -80, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          wr.createPriceLine({ price: -20, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '-20超買' });
+          wr.createPriceLine({ price: -50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '-50' });
+          wr.createPriceLine({ price: -80, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '-80超賣' });
           pSeries = wr; valKey = 'wr';
         }
         try {
@@ -9178,6 +9274,9 @@
               try { chart.priceScale(scaleId).applyOptions({ scaleMargins: { top: 0.06, bottom: hasOverlayInds ? 0.30 : 0.08 } }); } catch (e) {}
             }
           }
+          if (state.compareKeySwings) {
+            try { s.setMarkers(buildKeySwingMarkers(v.bars, fromStr, toStr, v.color, isPct, v.baseClose)); } catch (e) {}
+          }
           if (idx === 0) firstSeries = s;
 
           // 若選擇「指標疊加圖上」，將此標的勾選的指標直接畫在主圖底部
@@ -9233,8 +9332,9 @@
               const ds = sc.addLineSeries({ color: useMultiCol ? m.color : '#22d3ee', lineWidth: 1.2, lineStyle: useMultiCol ? 2 : 0, priceLineVisible: false });
               ds.setData(m.bars.map(b => b.d != null ? { time: b.t, value: b.d } : { time: b.t }));
               if (mi === 0) {
-                ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-                ks.createPriceLine({ price: 20, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+                ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '80超買' });
+                ks.createPriceLine({ price: 50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '50' });
+                ks.createPriceLine({ price: 20, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '20超賣' });
                 primaryS = ks; vk = 'k';
               }
             } else if (grp.indKey === 'MACD') {
@@ -9246,7 +9346,10 @@
               dif.setData(m.bars.map(b => b.dif != null ? { time: b.t, value: b.dif } : { time: b.t }));
               const dea = sc.addLineSeries({ priceScaleId: scaleId, color: useMultiCol ? m.color : '#fbbf24', lineWidth: 1.2, lineStyle: useMultiCol ? 2 : 0, priceLineVisible: false });
               dea.setData(m.bars.map(b => b.dea != null ? { time: b.t, value: b.dea } : { time: b.t }));
-              if (mi === 0) { primaryS = dif; vk = 'dif'; }
+              if (mi === 0) {
+                dif.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '0軸' });
+                primaryS = dif; vk = 'dif';
+              }
             } else if (grp.indKey === 'RSI') {
               const r14 = sc.addLineSeries({ color: useMultiCol ? m.color : '#22d3ee', lineWidth: 1.5, priceLineVisible: false });
               r14.setData(m.bars.map(b => b.rsi14 != null ? { time: b.t, value: b.rsi14 } : { time: b.t }));
@@ -9255,8 +9358,9 @@
                 r6.setData(m.bars.map(b => b.rsi6 != null ? { time: b.t, value: b.rsi6 } : { time: b.t }));
               }
               if (mi === 0) {
-                r14.createPriceLine({ price: 70, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-                r14.createPriceLine({ price: 30, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+                r14.createPriceLine({ price: 70, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '70超買' });
+                r14.createPriceLine({ price: 50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '50' });
+                r14.createPriceLine({ price: 30, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '30超賣' });
                 primaryS = r14; vk = 'rsi14';
               }
             } else if (grp.indKey === 'DMI') {
@@ -9269,7 +9373,8 @@
                 mdi.setData(m.bars.map(b => b.mdi != null ? { time: b.t, value: b.mdi } : { time: b.t }));
               }
               if (mi === 0) {
-                adx.createPriceLine({ price: 40, color: 'rgba(249,115,22,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+                adx.createPriceLine({ price: 40, color: 'rgba(249,115,22,0.65)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '40警戒' });
+                adx.createPriceLine({ price: 25, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '25趨勢' });
                 primaryS = adx; vk = 'adx';
               }
             } else if (grp.indKey === 'TRIX') {
@@ -9279,21 +9384,26 @@
                 const tm = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.3, priceLineVisible: false });
                 tm.setData(m.bars.map(b => b.trma != null ? { time: b.t, value: b.trma } : { time: b.t }));
               }
-              if (mi === 0) { primaryS = tx; vk = 'trix'; }
+              if (mi === 0) {
+                tx.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '0軸' });
+                primaryS = tx; vk = 'trix';
+              }
             } else if (grp.indKey === 'CCI') {
               const cci = sc.addLineSeries({ color: useMultiCol ? m.color : '#fb923c', lineWidth: 1.5, priceLineVisible: false });
               cci.setData(m.bars.map(b => b.cci != null ? { time: b.t, value: b.cci } : { time: b.t }));
               if (mi === 0) {
-                cci.createPriceLine({ price: 100, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-                cci.createPriceLine({ price: -100, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+                cci.createPriceLine({ price: 100, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '+100強' });
+                cci.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '0' });
+                cci.createPriceLine({ price: -100, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '-100弱' });
                 primaryS = cci; vk = 'cci';
               }
             } else if (grp.indKey === 'WR') {
               const wr = sc.addLineSeries({ color: useMultiCol ? m.color : '#38bdf8', lineWidth: 1.5, priceLineVisible: false });
               wr.setData(m.bars.map(b => b.wr != null ? { time: b.t, value: b.wr } : { time: b.t }));
               if (mi === 0) {
-                wr.createPriceLine({ price: -20, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
-                wr.createPriceLine({ price: -80, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+                wr.createPriceLine({ price: -20, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '-20超買' });
+                wr.createPriceLine({ price: -50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '-50' });
+                wr.createPriceLine({ price: -80, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '-80超賣' });
                 primaryS = wr; vk = 'wr';
               }
             }
@@ -9346,6 +9456,9 @@
             upColor: '#ef4444', downColor: '#10b981', borderUpColor: '#ef4444', borderDownColor: '#10b981', wickUpColor: '#ef4444', wickDownColor: '#10b981'
           });
           candle.setData(v.bars.map(b => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c })));
+          if (state.compareKeySwings) {
+            try { candle.setMarkers(buildKeySwingMarkers(v.bars, fromStr, toStr, v.color, false, v.baseClose)); } catch (e) {}
+          }
           if (v.bars.some(b => b.ma20 != null)) {
             const m20 = chart.addLineSeries({ color: '#fbbf24', lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false });
             m20.setData(v.bars.map(b => b.ma20 != null ? { time: b.t, value: b.ma20 } : { time: b.t }));
@@ -9381,7 +9494,46 @@
         });
       }
 
-      // 所有同框窗格（主圖 + 指標子圖）時間軸 & 十字游標完全同步連動
+      // 所有同框窗格（主圖 + 指標子圖）時間軸 & 十字游標同步連動 ＋ 跟隨滑鼠／點擊懸浮數值小卡
+      const cmpFloatEl = document.getElementById('compareFloatTooltip');
+      const cmpWrapEl = document.getElementById('compareSyncWrap');
+      const showCmpTooltipAt = (srcEl, param, tKey) => {
+        const hoverChk = document.getElementById('chkCmpHoverTooltip');
+        if (!cmpFloatEl || !cmpWrapEl || !hoverChk || !hoverChk.checked || !tKey || !param || !param.point) {
+          if (cmpFloatEl) cmpFloatEl.classList.add('hidden');
+          return;
+        }
+        const rowsHtml = valid.map(v => {
+          const b = v.map.get(tKey);
+          if (!b) return '';
+          const c = Number(b.c);
+          const pct = v.baseClose > 0 ? ((c - v.baseClose) / v.baseClose) * 100 : null;
+          const pctStr = pct != null ? `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%` : '';
+          const pctCls = pct == null ? 'text-slate-400' : (pct >= 0 ? 'text-rose-400' : 'text-emerald-400');
+          return `<div class="space-y-0.5 border-t border-slate-800/80 pt-1 first:border-t-0 first:pt-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1 font-bold text-white truncate">
+                <span class="h-2 w-2 rounded-full shrink-0" style="background:${v.color}"></span>${escapeHtml(v.name)}
+              </span>
+              <span class="shrink-0"><strong class="text-slate-100">${fmtNum(c)}</strong> <span class="font-bold ${pctCls}">${pctStr}</span></span>
+            </div>
+            ${fmtIndReadout(v, b)}
+          </div>`;
+        }).filter(Boolean).join('');
+        if (!rowsHtml) { cmpFloatEl.classList.add('hidden'); return; }
+        cmpFloatEl.innerHTML = `<div class="font-bold text-indigo-300 border-b border-slate-700/80 pb-1">📅 ${escapeHtml(tKey)}</div>` + rowsHtml;
+        const wrapRect = cmpWrapEl.getBoundingClientRect();
+        const srcRect = srcEl.getBoundingClientRect();
+        const relX = (srcRect.left - wrapRect.left) + param.point.x;
+        const relY = (srcRect.top - wrapRect.top) + param.point.y;
+        const tipW = 250;
+        const leftPos = (relX + tipW + 22 > wrapRect.width) ? Math.max(8, relX - tipW - 14) : (relX + 16);
+        const topPos = Math.max(8, Math.min(Math.max(8, wrapRect.height - 160), relY - 12));
+        cmpFloatEl.style.left = leftPos + 'px';
+        cmpFloatEl.style.top = topPos + 'px';
+        cmpFloatEl.classList.remove('hidden');
+      };
+
       let syncingRange = false;
       let syncingCross = false;
       panes.forEach(src => {
@@ -9395,9 +9547,10 @@
           });
           syncingRange = false;
         });
-        src.chart.subscribeCrosshairMove(param => {
-          if (!param || !param.time) {
+        const handlePointEvent = (param) => {
+          if (!param || !param.time || !param.point || param.point.x < 0 || param.point.y < 0) {
             renderCmpLegend(null);
+            if (cmpFloatEl) cmpFloatEl.classList.add('hidden');
             if (!syncingCross) {
               syncingCross = true;
               panes.forEach(dst => { if (dst.chart !== src.chart) { try { dst.chart.clearCrosshairPosition(); } catch (e) {} } });
@@ -9407,6 +9560,7 @@
           }
           const tKey = typeof param.time === 'string' ? param.time : '';
           renderCmpLegend(tKey || null);
+          showCmpTooltipAt(src.el, param, tKey);
           if (!syncingCross && tKey) {
             syncingCross = true;
             panes.forEach(dst => {
@@ -9421,7 +9575,9 @@
             });
             syncingCross = false;
           }
-        });
+        };
+        src.chart.subscribeCrosshairMove(handlePointEvent);
+        src.chart.subscribeClick(handlePointEvent);
       });
 
       const onCmpResize = () => {
@@ -9488,6 +9644,22 @@
     if (btnCmpApplyCustom) {
       btnCmpApplyCustom.addEventListener('click', () => {
         state.compareRange = 'CUSTOM';
+        renderCompareModalCharts();
+      });
+    }
+    const chkCmpHoverTooltip = document.getElementById('chkCmpHoverTooltip');
+    if (chkCmpHoverTooltip) {
+      chkCmpHoverTooltip.addEventListener('change', () => {
+        if (!chkCmpHoverTooltip.checked) {
+          const el = document.getElementById('compareFloatTooltip');
+          if (el) el.classList.add('hidden');
+        }
+      });
+    }
+    const chkCmpKeySwings = document.getElementById('chkCmpKeySwings');
+    if (chkCmpKeySwings) {
+      chkCmpKeySwings.addEventListener('change', () => {
+        state.compareKeySwings = chkCmpKeySwings.checked;
         renderCompareModalCharts();
       });
     }
