@@ -8916,7 +8916,7 @@
           if (!c || used.has(c.idx)) return;
           if (picked.some(p => p.type === c.type && Math.abs(p.idx - c.idx) < minSpacing)) return;
           used.add(c.idx);
-          picked.push(Object.assign({}, c, { prio, eIdx, color: ent.color, text: fmtM(c.showVal, ent.isPct), series: ent.series }));
+          picked.push(Object.assign({}, c, { prio, eIdx, color: ent.color, text: fmtM(c.plotVal, ent.isPct), series: ent.series }));
         };
         addPt(pruned.find(c => c.idx === maxIdx), 0);
         addPt(pruned.find(c => c.idx === minIdx), 0);
@@ -8942,10 +8942,15 @@
         const W = chartDiv.clientWidth || 0;
         const H = chartDiv.clientHeight || 0;
         if (W < 60 || H < 40) return;
-        const leftB = needLeftAxis ? 64 : 6;
-        const rightB = W - 64;
-        const topB = 4;
-        const botB = H - (hasBottomTimeAxis ? 26 : 6);
+        // Lightweight Charts 的 timeToCoordinate 是相對於繪圖區左緣，若有左軸需加上左軸實際寬度
+        let leftAxisW = 0;
+        let rightAxisW = 62;
+        try { if (needLeftAxis) leftAxisW = chart.priceScale('left').width() || 62; } catch (e) { leftAxisW = needLeftAxis ? 62 : 0; }
+        try { rightAxisW = chart.priceScale('right').width() || 62; } catch (e) { rightAxisW = 62; }
+        const leftB = leftAxisW + 2;
+        const rightB = W - rightAxisW - 2;
+        const topB = 3;
+        const botB = H - (hasBottomTimeAxis ? 26 : 4);
         const ts = chart.timeScale();
 
         // 計算所有疊加標的目前在畫面上的精確折線座標，用來做「絕不壓線」碰撞偵測
@@ -8954,8 +8959,10 @@
           const bars = ent.bars || [];
           for (let i = 0; i < bars.length; i++) {
             const b = bars[i];
-            const x = ts.timeToCoordinate(b.t);
-            if (x == null || x < leftB - 30 || x > rightB + 30) continue;
+            const rawX = ts.timeToCoordinate(b.t);
+            if (rawX == null) continue;
+            const x = rawX + leftAxisW;
+            if (x < leftB - 30 || x > rightB + 30) continue;
             const rawC = Number(b.c);
             const pv = ent.isPct && ent.baseClose > 0 ? ((rawC - ent.baseClose) / ent.baseClose) * 100 : rawC;
             const y = ent.series.priceToCoordinate(pv);
@@ -8997,16 +9004,19 @@
 
         const pieces = [];
         for (const pt of allPts) {
-          const px = ts.timeToCoordinate(pt.t);
+          const rawPx = ts.timeToCoordinate(pt.t);
           const py = pt.series.priceToCoordinate(pt.plotVal);
-          if (px == null || py == null || px < leftB + 4 || px > rightB - 4 || py < topB + 2 || py > botB - 2) continue;
+          if (rawPx == null || py == null) continue;
+          const px = rawPx + leftAxisW;
+          if (px < leftB + 4 || px > rightB - 4 || py < topB + 2 || py > botB - 2) continue;
 
-          const bw = Math.max(24, pt.text.length * 5.7 + 8);
-          const bh = 14;
+          const bw = Math.max(22, pt.text.length * 5.5 + 7);
+          const bh = 13;
           const prefUp = pt.type === 'H';
+          // 優先緊貼轉折點（12~20px），避免離線太遠
           const dirs = prefUp
-            ? [[0, -16], [0, -26], [-18, -18], [18, -18], [0, -36], [-28, -26], [28, -26], [0, 16], [0, 26], [-18, 18], [18, 18], [-34, -14], [34, -14]]
-            : [[0, 16], [0, 26], [-18, 18], [18, 18], [0, 36], [-28, 26], [28, 26], [0, -16], [0, -26], [-18, -18], [18, -18], [-34, 14], [34, 14]];
+            ? [[0, -12], [0, -18], [-14, -13], [14, -13], [0, -24], [-22, -18], [22, -18], [0, 12], [0, 18], [-14, 13], [14, 13]]
+            : [[0, 12], [0, 18], [-14, 13], [14, 13], [0, 24], [-22, 18], [22, 18], [0, -12], [0, -18], [-14, -13], [14, -13]];
 
           let chosen = null;
           for (const [dx, dy] of dirs) {
@@ -9024,7 +9034,7 @@
 
           placed.push(chosen);
           const dist = Math.hypot(chosen.dx, chosen.dy);
-          if (dist > 14) {
+          if (dist > 15) {
             const ex = Math.max(chosen.x1, Math.min(chosen.x2, px));
             const ey = Math.max(chosen.y1, Math.min(chosen.y2, py));
             pieces.push(`<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${pt.color}" stroke-opacity="0.58" stroke-width="0.9" stroke-dasharray="2,1.5"/>`);
