@@ -841,11 +841,7 @@
             <button type="button" data-cmp-scale="pct" class="cmp-scale-btn rounded px-2 py-1 font-bold bg-emerald-600 text-white transition" title="以區間起點歸零，直接比較各標的漲跌幅 %">% 漲跌幅歸零</button>
             <button type="button" data-cmp-scale="independent" class="cmp-scale-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition" title="各標的保留獨立價格座標軸直接疊加走勢">獨立座標直接疊加</button>
           </div>
-          <!-- 指標呈現方式：下方子圖 vs 疊加於主圖 -->
-          <div class="flex rounded-lg bg-slate-800/90 p-0.5 border border-slate-700 text-[10px]" title="切換所選技術指標要畫在下方獨立子圖，或是直接疊加在走勢圖上">
-            <button type="button" data-cmp-ind-layout="sub" class="cmp-ind-layout-btn rounded px-2 py-1 font-bold bg-sky-600 text-white transition">📊 指標下方子圖</button>
-            <button type="button" data-cmp-ind-layout="overlay" class="cmp-ind-layout-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">🔀 指標疊加圖上</button>
-          </div>
+
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
           <!-- 週期 -->
@@ -908,7 +904,7 @@
 
       <!-- 圖表主體（含跟隨滑鼠／點擊懸浮數值小卡） -->
       <div id="compareSyncWrap" class="relative flex-1 bg-slate-950">
-        <div id="compareFloatTooltip" class="pointer-events-none hidden absolute z-30 min-w-[210px] max-w-[290px] rounded-xl bg-slate-900/95 border border-indigo-500/55 p-2.5 text-[11px] shadow-2xl backdrop-blur-md space-y-1.5 tabular-nums"></div>
+        <div id="compareFloatTooltip" class="pointer-events-none hidden absolute z-30 min-w-[155px] max-w-[215px] rounded-lg bg-slate-900/82 border border-indigo-500/45 px-2 py-1.5 text-[10px] leading-tight shadow-xl backdrop-blur-sm space-y-1 tabular-nums"></div>
         <div id="compareChartsBody" class="p-2 sm:p-3 space-y-2"></div>
       </div>
     </div>
@@ -6235,6 +6231,9 @@
           vma.setData(bars.map(b => b.volMa20 != null ? { time: b.t, value: b.volMa20 } : { time: b.t }));
           primarySeries = vs; valKey = 'v';
         } else if (key === 'KD') {
+          const allT = bars.map(b => b.t);
+          addZoneBand(subChart, allT, 80, 100, true, 'rgba(244,63,94,0.14)');
+          addZoneBand(subChart, allT, 20, 0, false, 'rgba(16,185,129,0.14)');
           const ks = subChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
           ks.setData(bars.map(b => b.k != null ? { time: b.t, value: b.k } : { time: b.t }));
           ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '80超買' });
@@ -6242,6 +6241,7 @@
           ks.createPriceLine({ price: 20, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '20超賣' });
           const ds = subChart.addLineSeries({ color: '#22d3ee', lineWidth: 1.5, priceLineVisible: false });
           ds.setData(bars.map(b => b.d != null ? { time: b.t, value: b.d } : { time: b.t }));
+          try { ks.setMarkers(buildCrossMarkers(bars, 'k', 'd')); } catch (e) {}
           state.tvCharts.kd = subChart;
           state.tvCharts.ks = ks;
           primarySeries = ks; valKey = 'k';
@@ -6253,10 +6253,14 @@
           difSeries.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '0軸' });
           const deaSeries = subChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
           deaSeries.setData(bars.map(b => b.dea != null ? { time: b.t, value: b.dea } : { time: b.t }));
+          try { difSeries.setMarkers(buildCrossMarkers(bars, 'dif', 'dea')); } catch (e) {}
           state.tvCharts.macd = subChart;
           state.tvCharts.difSeries = difSeries;
           primarySeries = difSeries; valKey = 'dif';
         } else if (key === 'RSI') {
+          const allT = bars.map(b => b.t);
+          addZoneBand(subChart, allT, 70, 100, true, 'rgba(244,63,94,0.14)');
+          addZoneBand(subChart, allT, 30, 0, false, 'rgba(16,185,129,0.14)');
           const r6 = subChart.addLineSeries({ color: '#f472b6', lineWidth: 1.4, priceLineVisible: false });
           r6.setData(bars.map(b => b.rsi6 != null ? { time: b.t, value: b.rsi6 } : { time: b.t }));
           const r14 = subChart.addLineSeries({ color: '#22d3ee', lineWidth: 1.6, priceLineVisible: false });
@@ -6309,6 +6313,9 @@
           cciS.createPriceLine({ price: -100, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '-100弱' });
           primarySeries = cciS; valKey = 'cci';
         } else if (key === 'WR') {
+          const allT = bars.map(b => b.t);
+          addZoneBand(subChart, allT, -20, 0, true, 'rgba(244,63,94,0.14)');
+          addZoneBand(subChart, allT, -80, -100, false, 'rgba(16,185,129,0.14)');
           const wrS = subChart.addLineSeries({ color: '#38bdf8', lineWidth: 1.6, priceLineVisible: false });
           wrS.setData(bars.map(b => b.wr != null ? { time: b.t, value: b.wr } : { time: b.t }));
           wrS.createPriceLine({ price: -20, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '-20超買' });
@@ -8680,7 +8687,53 @@
     state.compareKeySwings = true;
     state.compareLocked = false;
 
-    // 偵測可視區間內「少數關鍵」波段轉折高低點（上限 4～5 個，不雜亂）
+    // 指標超買／超賣色塊（不影響 Y 軸自動縮放）
+    function addZoneBand(chart, dates, threshold, extremeVal, isTop, fillColor) {
+      if (!dates || !dates.length) return;
+      try {
+        const bs = chart.addBaselineSeries({
+          baseValue: { type: 'price', price: threshold },
+          topFillColor1: isTop ? fillColor : 'rgba(0,0,0,0)',
+          topFillColor2: isTop ? fillColor : 'rgba(0,0,0,0)',
+          topLineColor: 'rgba(0,0,0,0)',
+          bottomFillColor1: isTop ? 'rgba(0,0,0,0)' : fillColor,
+          bottomFillColor2: isTop ? 'rgba(0,0,0,0)' : fillColor,
+          bottomLineColor: 'rgba(0,0,0,0)',
+          lineWidth: 0,
+          priceLineVisible: false,
+          lastValueVisible: false,
+          crosshairMarkerVisible: false,
+          autoscaleInfoProvider: () => null
+        });
+        bs.setData(dates.map(t => ({ time: t, value: extremeVal })));
+      } catch (e) {}
+    }
+
+    // 偵測指標黃金交叉 / 死亡交叉標記（精簡小標示，避免擋圖）
+    function buildCrossMarkers(bars, fastKey, slowKey, fromStr, toStr) {
+      if (!Array.isArray(bars) || bars.length < 3) return [];
+      const markers = [];
+      let lastIdx = -99;
+      for (let i = 1; i < bars.length; i++) {
+        const t = bars[i].t;
+        if (fromStr && t < fromStr) continue;
+        if (toStr && t > toStr) continue;
+        const f0 = bars[i - 1][fastKey], s0 = bars[i - 1][slowKey];
+        const f1 = bars[i][fastKey], s1 = bars[i][slowKey];
+        if (f0 == null || s0 == null || f1 == null || s1 == null) continue;
+        if (i - lastIdx < 2) continue;
+        if (f0 <= s0 && f1 > s1) {
+          markers.push({ time: t, position: 'belowBar', color: '#fb7185', shape: 'arrowUp', size: 0.25, text: '金' });
+          lastIdx = i;
+        } else if (f0 >= s0 && f1 < s1) {
+          markers.push({ time: t, position: 'aboveBar', color: '#34d399', shape: 'arrowDown', size: 0.25, text: '死' });
+          lastIdx = i;
+        }
+      }
+      return markers;
+    }
+
+    // 偵測可視區間內「關鍵」波段轉折高低點（約 7～8 個，標記精簡不擋圖）
     function buildKeySwingMarkers(bars, fromStr, toStr, color, isPct, baseClose) {
       if (!Array.isArray(bars) || bars.length < 5) return [];
       const vis = bars.filter(b => (!fromStr || b.t >= fromStr) && (!toStr || b.t <= toStr));
@@ -8695,7 +8748,7 @@
         if (isPct) return (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
         return Math.abs(v) >= 1000 ? Math.round(v).toString() : (Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(2));
       };
-      const win = Math.max(2, Math.min(18, Math.floor(n / 7)));
+      const win = Math.max(2, Math.min(12, Math.floor(n / 11)));
       const cands = [];
       let maxIdx = 0, minIdx = 0;
       for (let i = 0; i < n; i++) {
@@ -8729,24 +8782,24 @@
           }
         } else {
           const isGlobalExtreme = (c.idx === maxIdx || c.idx === minIdx);
-          if (isGlobalExtreme || Math.abs(c.val - prev.val) >= totalSpan * 0.18) {
+          if (isGlobalExtreme || Math.abs(c.val - prev.val) >= totalSpan * 0.11) {
             pruned.push(c);
           }
         }
       }
       let kept = pruned;
-      if (kept.length > 5) {
+      if (kept.length > 8) {
         kept = pruned.slice().sort((a, b) => {
           const score = (x) => (x.idx === maxIdx || x.idx === minIdx ? 1e9 : Math.abs(x.val - valOf(arr[0], 'C')));
           return score(b) - score(a);
-        }).slice(0, 5).sort((a, b) => a.idx - b.idx);
+        }).slice(0, 8).sort((a, b) => a.idx - b.idx);
       }
       return kept.map(k => ({
         time: k.t,
         position: k.type === 'H' ? 'aboveBar' : 'belowBar',
         color,
         shape: 'circle',
-        size: 0.4,
+        size: 0.25,
         text: fmtM(k.val)
       }));
     }
@@ -9068,12 +9121,31 @@
       renderCmpLegend(null);
 
       body.innerHTML = '';
+      const needLeftAxis = (state.compareMode === 'overlay' && state.compareOverlayScale === 'independent' && valid.length >= 2);
       const commonOpts = {
-        layout: { background: { color: '#020617' }, textColor: '#94a3b8', fontSize: 11 },
+        layout: { background: { color: '#020617' }, textColor: '#94a3b8', fontSize: 10 },
         grid: { vertLines: { color: '#1e293b' }, horzLines: { color: '#1e293b' } },
         crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
         handleScroll: !state.compareLocked,
         handleScale: !state.compareLocked
+      };
+      // 統一日期軸對齊：把每個標的補齊到完全相同的 allDates 索引，讓上下圖表時間軸與十字線 100% 像素對齊
+      const alignSeries = (barMap, fn) => allDates.map(d => {
+        const b = barMap.get(d);
+        if (!b) return { time: d };
+        const val = fn(b);
+        return val != null ? val : { time: d };
+      });
+      const fromDateIdx = Math.max(0, allDates.findIndex(d => d >= fromStr));
+      let toDateIdx = allDates.length - 1;
+      for (let i = allDates.length - 1; i >= 0; i--) {
+        if (allDates[i] <= toStr) { toDateIdx = i; break; }
+      }
+      const applyCmpInitialRange = (ch) => {
+        try {
+          if (state.compareRange === 'ALL') ch.timeScale().fitContent();
+          else ch.timeScale().setVisibleLogicalRange({ from: Math.max(0, fromDateIdx), to: Math.max(fromDateIdx + 4, toDateIdx) + 1 });
+        } catch (e) { try { ch.timeScale().fitContent(); } catch (e2) {} }
       };
 
       const panes = [];
@@ -9141,71 +9213,77 @@
         let valKey = 'c';
         if (indKey === 'VOL') {
           const vs = sc.addHistogramSeries({ priceLineVisible: false, priceFormat: { type: 'volume' } });
-          vs.setData(v.bars.map(b => b.v != null ? { time: b.t, value: Number(b.v || 0), color: b.c >= b.o ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)' } : { time: b.t }));
+          vs.setData(alignSeries(v.map, b => b.v != null ? { time: b.t, value: Number(b.v || 0), color: b.c >= b.o ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)' } : null));
           pSeries = vs; valKey = 'v';
         } else if (indKey === 'KD') {
+          addZoneBand(sc, allDates, 80, 100, true, 'rgba(244,63,94,0.14)');
+          addZoneBand(sc, allDates, 20, 0, false, 'rgba(16,185,129,0.14)');
           const ks = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.4, priceLineVisible: false });
-          ks.setData(v.bars.map(b => b.k != null ? { time: b.t, value: b.k } : { time: b.t }));
+          ks.setData(alignSeries(v.map, b => b.k != null ? { time: b.t, value: b.k } : null));
           ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '80超買' });
           ks.createPriceLine({ price: 50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '50' });
           ks.createPriceLine({ price: 20, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '20超賣' });
           const ds = sc.addLineSeries({ color: '#22d3ee', lineWidth: 1.4, priceLineVisible: false });
-          ds.setData(v.bars.map(b => b.d != null ? { time: b.t, value: b.d } : { time: b.t }));
+          ds.setData(alignSeries(v.map, b => b.d != null ? { time: b.t, value: b.d } : null));
+          try { ks.setMarkers(buildCrossMarkers(v.bars, 'k', 'd', fromStr, toStr)); } catch (e) {}
           pSeries = ks; valKey = 'k';
         } else if (indKey === 'MACD') {
           const osc = sc.addHistogramSeries({ priceLineVisible: false });
-          osc.setData(v.bars.map(b => b.osc != null ? { time: b.t, value: b.osc, color: b.osc >= 0 ? 'rgba(239,68,68,0.7)' : 'rgba(16,185,129,0.7)' } : { time: b.t }));
+          osc.setData(alignSeries(v.map, b => b.osc != null ? { time: b.t, value: b.osc, color: b.osc >= 0 ? 'rgba(239,68,68,0.7)' : 'rgba(16,185,129,0.7)' } : null));
           const dif = sc.addLineSeries({ color: '#818cf8', lineWidth: 1.4, priceLineVisible: false });
-          dif.setData(v.bars.map(b => b.dif != null ? { time: b.t, value: b.dif } : { time: b.t }));
+          dif.setData(alignSeries(v.map, b => b.dif != null ? { time: b.t, value: b.dif } : null));
           dif.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '0軸' });
           const dea = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.4, priceLineVisible: false });
-          dea.setData(v.bars.map(b => b.dea != null ? { time: b.t, value: b.dea } : { time: b.t }));
+          dea.setData(alignSeries(v.map, b => b.dea != null ? { time: b.t, value: b.dea } : null));
+          try { dif.setMarkers(buildCrossMarkers(v.bars, 'dif', 'dea', fromStr, toStr)); } catch (e) {}
           pSeries = dif; valKey = 'dif';
         } else if (indKey === 'RSI') {
+          addZoneBand(sc, allDates, 70, 100, true, 'rgba(244,63,94,0.14)');
+          addZoneBand(sc, allDates, 30, 0, false, 'rgba(16,185,129,0.14)');
           const r6 = sc.addLineSeries({ color: '#f472b6', lineWidth: 1.2, priceLineVisible: false });
-          r6.setData(v.bars.map(b => b.rsi6 != null ? { time: b.t, value: b.rsi6 } : { time: b.t }));
+          r6.setData(alignSeries(v.map, b => b.rsi6 != null ? { time: b.t, value: b.rsi6 } : null));
           const r14 = sc.addLineSeries({ color: '#22d3ee', lineWidth: 1.5, priceLineVisible: false });
-          r14.setData(v.bars.map(b => b.rsi14 != null ? { time: b.t, value: b.rsi14 } : { time: b.t }));
+          r14.setData(alignSeries(v.map, b => b.rsi14 != null ? { time: b.t, value: b.rsi14 } : null));
           r14.createPriceLine({ price: 70, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '70超買' });
           r14.createPriceLine({ price: 50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '50' });
           r14.createPriceLine({ price: 30, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '30超賣' });
           pSeries = r14; valKey = 'rsi14';
         } else if (indKey === 'DMI') {
           const pdi = sc.addLineSeries({ color: '#fb7185', lineWidth: 1.3, priceLineVisible: false });
-          pdi.setData(v.bars.map(b => b.pdi != null ? { time: b.t, value: b.pdi } : { time: b.t }));
+          pdi.setData(alignSeries(v.map, b => b.pdi != null ? { time: b.t, value: b.pdi } : null));
           const mdi = sc.addLineSeries({ color: '#34d399', lineWidth: 1.3, priceLineVisible: false });
-          mdi.setData(v.bars.map(b => b.mdi != null ? { time: b.t, value: b.mdi } : { time: b.t }));
+          mdi.setData(alignSeries(v.map, b => b.mdi != null ? { time: b.t, value: b.mdi } : null));
           const adx = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
-          adx.setData(v.bars.map(b => b.adx != null ? { time: b.t, value: b.adx } : { time: b.t }));
+          adx.setData(alignSeries(v.map, b => b.adx != null ? { time: b.t, value: b.adx } : null));
           adx.createPriceLine({ price: 40, color: 'rgba(249,115,22,0.65)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '40警戒' });
           adx.createPriceLine({ price: 25, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '25趨勢' });
           pSeries = adx; valKey = 'adx';
         } else if (indKey === 'TRIX') {
           const tx = sc.addLineSeries({ color: '#c084fc', lineWidth: 1.4, priceLineVisible: false });
-          tx.setData(v.bars.map(b => b.trix != null ? { time: b.t, value: b.trix } : { time: b.t }));
+          tx.setData(alignSeries(v.map, b => b.trix != null ? { time: b.t, value: b.trix } : null));
           tx.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '0軸' });
           const tm = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.3, priceLineVisible: false });
-          tm.setData(v.bars.map(b => b.trma != null ? { time: b.t, value: b.trma } : { time: b.t }));
+          tm.setData(alignSeries(v.map, b => b.trma != null ? { time: b.t, value: b.trma } : null));
+          try { tx.setMarkers(buildCrossMarkers(v.bars, 'trix', 'trma', fromStr, toStr)); } catch (e) {}
           pSeries = tx; valKey = 'trix';
         } else if (indKey === 'CCI') {
           const cci = sc.addLineSeries({ color: '#fb923c', lineWidth: 1.5, priceLineVisible: false });
-          cci.setData(v.bars.map(b => b.cci != null ? { time: b.t, value: b.cci } : { time: b.t }));
+          cci.setData(alignSeries(v.map, b => b.cci != null ? { time: b.t, value: b.cci } : null));
           cci.createPriceLine({ price: 100, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '+100強' });
           cci.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '0' });
           cci.createPriceLine({ price: -100, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '-100弱' });
           pSeries = cci; valKey = 'cci';
         } else if (indKey === 'WR') {
+          addZoneBand(sc, allDates, -20, 0, true, 'rgba(244,63,94,0.14)');
+          addZoneBand(sc, allDates, -80, -100, false, 'rgba(16,185,129,0.14)');
           const wr = sc.addLineSeries({ color: '#38bdf8', lineWidth: 1.5, priceLineVisible: false });
-          wr.setData(v.bars.map(b => b.wr != null ? { time: b.t, value: b.wr } : { time: b.t }));
+          wr.setData(alignSeries(v.map, b => b.wr != null ? { time: b.t, value: b.wr } : null));
           wr.createPriceLine({ price: -20, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '-20超買' });
           wr.createPriceLine({ price: -50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '-50' });
           wr.createPriceLine({ price: -80, color: 'rgba(16,185,129,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '-80超賣' });
           pSeries = wr; valKey = 'wr';
         }
-        try {
-          if (state.compareRange === 'ALL') sc.timeScale().fitContent();
-          else sc.timeScale().setVisibleRange({ from: fromStr, to: toStr });
-        } catch (e) { try { sc.timeScale().fitContent(); } catch (e2) {} }
+        applyCmpInitialRange(sc);
         panes.push({ chart: sc, el, series: pSeries, map: v.map, valKey });
       };
 
@@ -9230,14 +9308,10 @@
           width: chartDiv.clientWidth,
           height: chartDiv.clientHeight,
           rightPriceScale: { borderColor: '#334155', minimumWidth: 74, visible: true },
-          leftPriceScale: { borderColor: '#334155', visible: !isPct && valid.length >= 2 },
+          leftPriceScale: { borderColor: '#334155', minimumWidth: 66, visible: needLeftAxis },
           timeScale: { borderColor: '#334155', timeVisible: false, visible: subGroups.length === 0 }
         }));
         state.compareCharts.push(chart);
-
-        if (hasOverlayInds) {
-          try { chart.priceScale('right').applyOptions({ scaleMargins: { top: 0.05, bottom: 0.30 } }); } catch (e) {}
-        }
 
         let firstSeries = null;
         valid.forEach((v, idx) => {
@@ -9255,48 +9329,36 @@
               : undefined
           });
           if (isPct) {
-            s.setData(v.bars.map(b => ({ time: b.t, value: ((Number(b.c) - v.baseClose) / v.baseClose) * 100 })));
+            s.setData(alignSeries(v.map, b => ({ time: b.t, value: ((Number(b.c) - v.baseClose) / v.baseClose) * 100 })));
             if (inds.BB) {
               const bbU = chart.addLineSeries({ priceScaleId: 'right', color: v.color, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
-              bbU.setData(v.bars.map(b => b.bbUpper != null ? { time: b.t, value: ((Number(b.bbUpper) - v.baseClose) / v.baseClose) * 100 } : { time: b.t }));
+              bbU.setData(alignSeries(v.map, b => b.bbUpper != null ? { time: b.t, value: ((Number(b.bbUpper) - v.baseClose) / v.baseClose) * 100 } : null));
               const bbL = chart.addLineSeries({ priceScaleId: 'right', color: v.color, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
-              bbL.setData(v.bars.map(b => b.bbLower != null ? { time: b.t, value: ((Number(b.bbLower) - v.baseClose) / v.baseClose) * 100 } : { time: b.t }));
+              bbL.setData(alignSeries(v.map, b => b.bbLower != null ? { time: b.t, value: ((Number(b.bbLower) - v.baseClose) / v.baseClose) * 100 } : null));
             }
           } else {
-            s.setData(v.bars.map(b => ({ time: b.t, value: Number(b.c) })));
+            s.setData(alignSeries(v.map, b => ({ time: b.t, value: Number(b.c) })));
             if (inds.BB) {
               const bbU = chart.addLineSeries({ priceScaleId: scaleId, color: v.color, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
-              bbU.setData(v.bars.map(b => b.bbUpper != null ? { time: b.t, value: b.bbUpper } : { time: b.t }));
+              bbU.setData(alignSeries(v.map, b => b.bbUpper != null ? { time: b.t, value: b.bbUpper } : null));
               const bbL = chart.addLineSeries({ priceScaleId: scaleId, color: v.color, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
-              bbL.setData(v.bars.map(b => b.bbLower != null ? { time: b.t, value: b.bbLower } : { time: b.t }));
+              bbL.setData(alignSeries(v.map, b => b.bbLower != null ? { time: b.t, value: b.bbLower } : null));
             }
             if (idx >= 2) {
-              try { chart.priceScale(scaleId).applyOptions({ scaleMargins: { top: 0.06, bottom: hasOverlayInds ? 0.30 : 0.08 } }); } catch (e) {}
+              try { chart.priceScale(scaleId).applyOptions({ scaleMargins: { top: 0.06, bottom: 0.08 } }); } catch (e) {}
             }
           }
           if (state.compareKeySwings) {
             try { s.setMarkers(buildKeySwingMarkers(v.bars, fromStr, toStr, v.color, isPct, v.baseClose)); } catch (e) {}
           }
           if (idx === 0) firstSeries = s;
-
-          // 若選擇「指標疊加圖上」，將此標的勾選的指標直接畫在主圖底部
-          if (state.compareIndLayout === 'overlay') {
-            SUB_IND_KEYS.forEach(k => {
-              if (inds[k]) drawOverlayIndOnChart(chart, v, k, `ov-${idx}`, valid.length > 1 ? v.color : null);
-            });
-          }
         });
 
         if (isPct && firstSeries) {
           firstSeries.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
         }
 
-        try {
-          if (state.compareRange === 'ALL') chart.timeScale().fitContent();
-          else chart.timeScale().setVisibleRange({ from: fromStr, to: toStr });
-        } catch (e) {
-          try { chart.timeScale().fitContent(); } catch (e2) {}
-        }
+        applyCmpInitialRange(chart);
         panes.push({ chart, el: chartDiv, series: firstSeries, map: valid[0].map, valKey: 'c' });
 
         // 若選擇「指標下方子圖」，建立共用對齊指標子圖（同指標內用各標的代表色區分）
@@ -9312,10 +9374,28 @@
           const sc = LightweightCharts.createChart(el, Object.assign({}, commonOpts, {
             width: el.clientWidth,
             height: el.clientHeight,
-            rightPriceScale: { borderColor: '#334155', minimumWidth: 74 },
+            rightPriceScale: { borderColor: '#334155', minimumWidth: 74, visible: true },
+            leftPriceScale: { borderColor: 'transparent', minimumWidth: 66, visible: needLeftAxis },
             timeScale: { borderColor: '#334155', timeVisible: false, visible: isLastSub }
           }));
           state.compareCharts.push(sc);
+
+          // 若主圖有左側座標軸，於子圖加上透明左側預留序列確保左右繪圖寬度與上方 100% 像素對齊
+          if (needLeftAxis) {
+            const padL = sc.addLineSeries({ priceScaleId: 'left', color: 'rgba(0,0,0,0)', lineWidth: 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+            padL.setData(allDates.map(d => ({ time: d, value: 0 })));
+          }
+
+          if (grp.indKey === 'KD') {
+            addZoneBand(sc, allDates, 80, 100, true, 'rgba(244,63,94,0.15)');
+            addZoneBand(sc, allDates, 20, 0, false, 'rgba(16,185,129,0.15)');
+          } else if (grp.indKey === 'RSI') {
+            addZoneBand(sc, allDates, 70, 100, true, 'rgba(244,63,94,0.15)');
+            addZoneBand(sc, allDates, 30, 0, false, 'rgba(16,185,129,0.15)');
+          } else if (grp.indKey === 'WR') {
+            addZoneBand(sc, allDates, -20, 0, true, 'rgba(244,63,94,0.15)');
+            addZoneBand(sc, allDates, -80, -100, false, 'rgba(16,185,129,0.15)');
+          }
 
           let primaryS = null;
           let vk = 'c';
@@ -9324,13 +9404,14 @@
             const scaleId = (grp.indKey === 'VOL' || grp.indKey === 'MACD') && mi > 0 ? (`sub-${mi}`) : 'right';
             if (grp.indKey === 'VOL') {
               const vs = sc.addHistogramSeries({ priceScaleId: scaleId, priceLineVisible: false, priceFormat: { type: 'volume' } });
-              vs.setData(m.bars.map(b => b.v != null ? { time: b.t, value: Number(b.v || 0), color: useMultiCol ? (m.color + '88') : (b.c >= b.o ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)') } : { time: b.t }));
+              vs.setData(alignSeries(m.map, b => b.v != null ? { time: b.t, value: Number(b.v || 0), color: useMultiCol ? (m.color + '88') : (b.c >= b.o ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)') } : null));
               if (mi === 0) { primaryS = vs; vk = 'v'; }
             } else if (grp.indKey === 'KD') {
               const ks = sc.addLineSeries({ color: useMultiCol ? m.color : '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
-              ks.setData(m.bars.map(b => b.k != null ? { time: b.t, value: b.k } : { time: b.t }));
+              ks.setData(alignSeries(m.map, b => b.k != null ? { time: b.t, value: b.k } : null));
               const ds = sc.addLineSeries({ color: useMultiCol ? m.color : '#22d3ee', lineWidth: 1.2, lineStyle: useMultiCol ? 2 : 0, priceLineVisible: false });
-              ds.setData(m.bars.map(b => b.d != null ? { time: b.t, value: b.d } : { time: b.t }));
+              ds.setData(alignSeries(m.map, b => b.d != null ? { time: b.t, value: b.d } : null));
+              try { ks.setMarkers(buildCrossMarkers(m.bars, 'k', 'd', fromStr, toStr)); } catch (e) {}
               if (mi === 0) {
                 ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '80超買' });
                 ks.createPriceLine({ price: 50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '50' });
@@ -9340,22 +9421,23 @@
             } else if (grp.indKey === 'MACD') {
               if (!useMultiCol) {
                 const osc = sc.addHistogramSeries({ priceLineVisible: false });
-                osc.setData(m.bars.map(b => b.osc != null ? { time: b.t, value: b.osc, color: b.osc >= 0 ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)' } : { time: b.t }));
+                osc.setData(alignSeries(m.map, b => b.osc != null ? { time: b.t, value: b.osc, color: b.osc >= 0 ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)' } : null));
               }
               const dif = sc.addLineSeries({ priceScaleId: scaleId, color: useMultiCol ? m.color : '#818cf8', lineWidth: 1.5, priceLineVisible: false });
-              dif.setData(m.bars.map(b => b.dif != null ? { time: b.t, value: b.dif } : { time: b.t }));
+              dif.setData(alignSeries(m.map, b => b.dif != null ? { time: b.t, value: b.dif } : null));
               const dea = sc.addLineSeries({ priceScaleId: scaleId, color: useMultiCol ? m.color : '#fbbf24', lineWidth: 1.2, lineStyle: useMultiCol ? 2 : 0, priceLineVisible: false });
-              dea.setData(m.bars.map(b => b.dea != null ? { time: b.t, value: b.dea } : { time: b.t }));
+              dea.setData(alignSeries(m.map, b => b.dea != null ? { time: b.t, value: b.dea } : null));
+              try { dif.setMarkers(buildCrossMarkers(m.bars, 'dif', 'dea', fromStr, toStr)); } catch (e) {}
               if (mi === 0) {
                 dif.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '0軸' });
                 primaryS = dif; vk = 'dif';
               }
             } else if (grp.indKey === 'RSI') {
               const r14 = sc.addLineSeries({ color: useMultiCol ? m.color : '#22d3ee', lineWidth: 1.5, priceLineVisible: false });
-              r14.setData(m.bars.map(b => b.rsi14 != null ? { time: b.t, value: b.rsi14 } : { time: b.t }));
+              r14.setData(alignSeries(m.map, b => b.rsi14 != null ? { time: b.t, value: b.rsi14 } : null));
               if (!useMultiCol) {
                 const r6 = sc.addLineSeries({ color: '#f472b6', lineWidth: 1.2, priceLineVisible: false });
-                r6.setData(m.bars.map(b => b.rsi6 != null ? { time: b.t, value: b.rsi6 } : { time: b.t }));
+                r6.setData(alignSeries(m.map, b => b.rsi6 != null ? { time: b.t, value: b.rsi6 } : null));
               }
               if (mi === 0) {
                 r14.createPriceLine({ price: 70, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '70超買' });
@@ -9365,12 +9447,12 @@
               }
             } else if (grp.indKey === 'DMI') {
               const adx = sc.addLineSeries({ color: useMultiCol ? m.color : '#fbbf24', lineWidth: 1.6, priceLineVisible: false });
-              adx.setData(m.bars.map(b => b.adx != null ? { time: b.t, value: b.adx } : { time: b.t }));
+              adx.setData(alignSeries(m.map, b => b.adx != null ? { time: b.t, value: b.adx } : null));
               if (!useMultiCol) {
                 const pdi = sc.addLineSeries({ color: '#fb7185', lineWidth: 1.3, priceLineVisible: false });
-                pdi.setData(m.bars.map(b => b.pdi != null ? { time: b.t, value: b.pdi } : { time: b.t }));
+                pdi.setData(alignSeries(m.map, b => b.pdi != null ? { time: b.t, value: b.pdi } : null));
                 const mdi = sc.addLineSeries({ color: '#34d399', lineWidth: 1.3, priceLineVisible: false });
-                mdi.setData(m.bars.map(b => b.mdi != null ? { time: b.t, value: b.mdi } : { time: b.t }));
+                mdi.setData(alignSeries(m.map, b => b.mdi != null ? { time: b.t, value: b.mdi } : null));
               }
               if (mi === 0) {
                 adx.createPriceLine({ price: 40, color: 'rgba(249,115,22,0.65)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '40警戒' });
@@ -9379,18 +9461,19 @@
               }
             } else if (grp.indKey === 'TRIX') {
               const tx = sc.addLineSeries({ color: useMultiCol ? m.color : '#c084fc', lineWidth: 1.5, priceLineVisible: false });
-              tx.setData(m.bars.map(b => b.trix != null ? { time: b.t, value: b.trix } : { time: b.t }));
+              tx.setData(alignSeries(m.map, b => b.trix != null ? { time: b.t, value: b.trix } : null));
               if (!useMultiCol) {
                 const tm = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.3, priceLineVisible: false });
-                tm.setData(m.bars.map(b => b.trma != null ? { time: b.t, value: b.trma } : { time: b.t }));
+                tm.setData(alignSeries(m.map, b => b.trma != null ? { time: b.t, value: b.trma } : null));
               }
+              try { tx.setMarkers(buildCrossMarkers(m.bars, 'trix', 'trma', fromStr, toStr)); } catch (e) {}
               if (mi === 0) {
                 tx.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '0軸' });
                 primaryS = tx; vk = 'trix';
               }
             } else if (grp.indKey === 'CCI') {
               const cci = sc.addLineSeries({ color: useMultiCol ? m.color : '#fb923c', lineWidth: 1.5, priceLineVisible: false });
-              cci.setData(m.bars.map(b => b.cci != null ? { time: b.t, value: b.cci } : { time: b.t }));
+              cci.setData(alignSeries(m.map, b => b.cci != null ? { time: b.t, value: b.cci } : null));
               if (mi === 0) {
                 cci.createPriceLine({ price: 100, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '+100強' });
                 cci.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '0' });
@@ -9399,7 +9482,7 @@
               }
             } else if (grp.indKey === 'WR') {
               const wr = sc.addLineSeries({ color: useMultiCol ? m.color : '#38bdf8', lineWidth: 1.5, priceLineVisible: false });
-              wr.setData(m.bars.map(b => b.wr != null ? { time: b.t, value: b.wr } : { time: b.t }));
+              wr.setData(alignSeries(m.map, b => b.wr != null ? { time: b.t, value: b.wr } : null));
               if (mi === 0) {
                 wr.createPriceLine({ price: -20, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '-20超買' });
                 wr.createPriceLine({ price: -50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '-50' });
@@ -9408,10 +9491,7 @@
               }
             }
           });
-          try {
-            if (state.compareRange === 'ALL') sc.timeScale().fitContent();
-            else sc.timeScale().setVisibleRange({ from: fromStr, to: toStr });
-          } catch (e) { try { sc.timeScale().fitContent(); } catch (e2) {} }
+          applyCmpInitialRange(sc);
           panes.push({ chart: sc, el, series: primaryS, map: grp.members[0].map, valKey: vk });
         });
       } else {
@@ -9455,7 +9535,7 @@
           const candle = chart.addCandlestickSeries({
             upColor: '#ef4444', downColor: '#10b981', borderUpColor: '#ef4444', borderDownColor: '#10b981', wickUpColor: '#ef4444', wickDownColor: '#10b981'
           });
-          candle.setData(v.bars.map(b => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c })));
+          candle.setData(alignSeries(v.map, b => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c })));
           if (state.compareKeySwings) {
             try { candle.setMarkers(buildKeySwingMarkers(v.bars, fromStr, toStr, v.color, false, v.baseClose)); } catch (e) {}
           }
@@ -9478,12 +9558,7 @@
               if (inds[k]) drawOverlayIndOnChart(chart, v, k, `sp-${idx}`, null);
             });
           }
-          try {
-            if (state.compareRange === 'ALL') chart.timeScale().fitContent();
-            else chart.timeScale().setVisibleRange({ from: fromStr, to: toStr });
-          } catch (e) {
-            try { chart.timeScale().fitContent(); } catch (e2) {}
-          }
+          applyCmpInitialRange(chart);
           panes.push({ chart, el: chartDiv, series: candle, map: v.map, valKey: 'c' });
 
           // 若選擇「指標下方子圖」，在該標的 K 線圖下方直接掛載其勾選的子圖
@@ -9537,12 +9612,12 @@
       let syncingRange = false;
       let syncingCross = false;
       panes.forEach(src => {
-        src.chart.timeScale().subscribeVisibleTimeRangeChange(tr => {
-          if (syncingRange || !tr) return;
+        src.chart.timeScale().subscribeVisibleLogicalRangeChange(lr => {
+          if (syncingRange || !lr) return;
           syncingRange = true;
           panes.forEach(dst => {
             if (dst.chart !== src.chart) {
-              try { dst.chart.timeScale().setVisibleRange(tr); } catch (e) {}
+              try { dst.chart.timeScale().setVisibleLogicalRange(lr); } catch (e) {}
             }
           });
           syncingRange = false;
