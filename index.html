@@ -841,6 +841,11 @@
             <button type="button" data-cmp-scale="pct" class="cmp-scale-btn rounded px-2 py-1 font-bold bg-emerald-600 text-white transition" title="以區間起點歸零，直接比較各標的漲跌幅 %">% 漲跌幅歸零</button>
             <button type="button" data-cmp-scale="independent" class="cmp-scale-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition" title="各標的保留獨立價格座標軸直接疊加走勢">獨立座標直接疊加</button>
           </div>
+          <!-- 指標呈現方式：下方子圖 vs 疊加於主圖 -->
+          <div class="flex rounded-lg bg-slate-800/90 p-0.5 border border-slate-700 text-[10px]" title="切換所選技術指標要畫在下方獨立子圖，或是直接疊加在走勢圖上">
+            <button type="button" data-cmp-ind-layout="sub" class="cmp-ind-layout-btn rounded px-2 py-1 font-bold bg-sky-600 text-white transition">📊 指標下方子圖</button>
+            <button type="button" data-cmp-ind-layout="overlay" class="cmp-ind-layout-btn rounded px-2 py-1 font-semibold text-slate-300 hover:text-white transition">🔀 指標疊加圖上</button>
+          </div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
           <!-- 週期 -->
@@ -876,14 +881,20 @@
         </div>
       </div>
 
-      <!-- 標的圖例與即時數值列 + 臨時加選 -->
-      <div class="border-b border-slate-800 bg-slate-950/90 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-        <div id="compareLegendBar" class="flex flex-wrap items-center gap-2 text-[11px] tabular-nums"></div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <select id="cmpAddTickerSelect" class="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none">
-            <option value="">＋ 臨時加入其他標的...</option>
-          </select>
+      <!-- 標的圖例、各元素指標選取與即時數值列 + 臨時加選 -->
+      <div class="border-b border-slate-800 bg-slate-950/90 px-3 py-2 space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1 text-[10px]">
+            <span class="font-bold text-indigo-300 mr-0.5">⚡ 全部套用指標：</span>
+            <div id="cmpGlobalIndBar" class="flex flex-wrap items-center gap-1"></div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <select id="cmpAddTickerSelect" class="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none">
+              <option value="">＋ 臨時加入其他標的...</option>
+            </select>
+          </div>
         </div>
+        <div id="compareLegendBar" class="flex flex-wrap items-stretch gap-1.5 text-[11px] tabular-nums"></div>
       </div>
 
       <!-- 圖表主體 -->
@@ -8631,14 +8642,66 @@
     // 📊 戰場雷達：多標的任意勾選同框觀察引擎（支援重疊同圖 / 獨立分列上下連動）
     // =========================================================================
     const COMPARE_COLORS = ['#fb7185', '#38bdf8', '#fbbf24', '#34d399', '#c084fc', '#fb923c', '#22d3ee', '#f472b6'];
+    const CMP_IND_DEFS = [
+      { key: 'BB',   label: '布林' },
+      { key: 'VOL',  label: '量' },
+      { key: 'KD',   label: 'KD' },
+      { key: 'MACD', label: 'MACD' },
+      { key: 'RSI',  label: 'RSI' },
+      { key: 'DMI',  label: 'DMI' },
+      { key: 'TRIX', label: 'TRIX' },
+      { key: 'CCI',  label: 'CCI' },
+      { key: 'WR',   label: 'WR' }
+    ];
     state.compareTickers = [];
     state.compareTf = 'D';
     state.compareRange = '1Y';
     state.compareMode = 'overlay';        // 'overlay' | 'split'
     state.compareOverlayScale = 'pct';    // 'pct' | 'independent'
+    state.compareIndLayout = 'sub';       // 'sub' | 'overlay'
+    state.compareTickerInds = {};         // { [sym]: { BB: bool, VOL: bool, ... } }
     state.compareLocked = false;
     state.compareCharts = [];
     state._compareResizeFn = null;
+
+    function getCmpTickerInds(sym) {
+      if (!state.compareTickerInds[sym]) {
+        state.compareTickerInds[sym] = { BB: false, VOL: false, KD: false, MACD: false, RSI: false, DMI: false, TRIX: false, CCI: false, WR: false };
+      }
+      return state.compareTickerInds[sym];
+    }
+
+    function renderCmpGlobalIndBar() {
+      const bar = document.getElementById('cmpGlobalIndBar');
+      if (!bar) return;
+      const syms = state.compareTickers || [];
+      bar.innerHTML = CMP_IND_DEFS.map(def => {
+        const allOn = syms.length > 0 && syms.every(s => getCmpTickerInds(s)[def.key]);
+        const someOn = !allOn && syms.some(s => getCmpTickerInds(s)[def.key]);
+        const cls = allOn
+          ? 'bg-indigo-600/40 border-indigo-400 text-indigo-100 font-bold'
+          : (someOn ? 'bg-indigo-950/60 border-indigo-500/60 text-indigo-200 font-semibold' : 'bg-slate-900 border-slate-700 text-slate-400 hover:border-indigo-500/60 hover:text-slate-200');
+        return `<button type="button" data-cmp-global-ind="${def.key}" class="cmp-global-ind-btn rounded border px-1.5 py-0.5 text-[10px] transition ${cls}">${allOn ? '✓ ' : (someOn ? '◐ ' : '')}${def.label}</button>`;
+      }).join('') + `<button type="button" id="btnCmpClearAllInds" class="rounded border border-slate-700 bg-slate-900 hover:bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400 hover:text-rose-300 transition ml-1">清除指標</button>`;
+      bar.querySelectorAll('.cmp-global-ind-btn').forEach(btn => {
+        btn.onclick = () => {
+          const k = btn.dataset.cmpGlobalInd;
+          const allOn = syms.length > 0 && syms.every(s => getCmpTickerInds(s)[k]);
+          syms.forEach(s => { getCmpTickerInds(s)[k] = !allOn; });
+          renderCompareModalCharts();
+        };
+      });
+      const clr = document.getElementById('btnCmpClearAllInds');
+      if (clr) {
+        clr.onclick = () => {
+          syms.forEach(s => {
+            const m = getCmpTickerInds(s);
+            CMP_IND_DEFS.forEach(d => { m[d.key] = false; });
+          });
+          renderCompareModalCharts();
+        };
+      }
+    }
 
     function getTickerNameBySym(sym) {
       const item = ((state.data && state.data.watchlist) || []).find(x => x['代碼 (Yahoo)'] === sym);
@@ -8713,6 +8776,11 @@
         const on = b.dataset.cmpScale === state.compareOverlayScale;
         b.className = 'cmp-scale-btn rounded px-2 py-1 transition ' + (on ? 'font-bold bg-emerald-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
       });
+      document.querySelectorAll('.cmp-ind-layout-btn').forEach(b => {
+        const on = b.dataset.cmpIndLayout === state.compareIndLayout;
+        b.className = 'cmp-ind-layout-btn rounded px-2 py-1 transition ' + (on ? 'font-bold bg-sky-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
+      });
+      renderCmpGlobalIndBar();
       document.querySelectorAll('.cmp-tf-btn').forEach(b => {
         const on = b.dataset.cmpTf === state.compareTf;
         b.className = 'cmp-tf-btn rounded-md px-2 py-1 font-bold transition ' + (on ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white');
@@ -8803,6 +8871,7 @@
           const raw = (cd && cd.series && cd.series[state.compareTf]) || [];
           const seen = new Set();
           const bars = raw.filter(b => b && b.t && !seen.has(b.t) && seen.add(b.t)).sort((a, b) => a.t.localeCompare(b.t));
+          enrichExtraIndicators(bars);
           const map = new Map();
           bars.forEach(b => map.set(b.t, b));
           return { sym, name: getTickerNameBySym(sym), color: COMPARE_COLORS[idx % COMPARE_COLORS.length], bars, map };
@@ -8836,25 +8905,64 @@
       });
 
       const fmtNum = (val) => (val == null || !isFinite(val)) ? '—' : (Math.abs(val) >= 1000 ? Number(val).toFixed(1) : Number(val).toFixed(2));
+      const fmtIndReadout = (v, b) => {
+        if (!b) return '';
+        const inds = getCmpTickerInds(v.sym);
+        const parts = [];
+        if (inds.BB && b.bbUpper != null) parts.push(`<span class="text-indigo-300">布林:${fmtNum(b.bbUpper)}/${fmtNum(b.bbLower)}</span>`);
+        if (inds.VOL && b.v != null) parts.push(`<span class="text-slate-300">量:${fmtVolumeHuman(b.v)}</span>`);
+        if (inds.KD && b.k != null) parts.push(`<span class="text-amber-300">K:${fmtNum(b.k)}</span> <span class="text-cyan-300">D:${fmtNum(b.d)}</span>`);
+        if (inds.MACD && b.dif != null) parts.push(`<span class="text-indigo-300">DIF:${fmtNum(b.dif)}</span> <span class="${(b.osc||0)>=0?'text-rose-300':'text-emerald-300'}">OSC:${fmtNum(b.osc)}</span>`);
+        if (inds.RSI && b.rsi14 != null) parts.push(`<span class="text-cyan-300">RSI14:${fmtNum(b.rsi14)}</span>`);
+        if (inds.DMI && b.pdi != null) parts.push(`<span class="text-rose-300">+DI:${fmtNum(b.pdi)}</span> <span class="text-emerald-300">-DI:${fmtNum(b.mdi)}</span> <span class="text-amber-300">ADX:${fmtNum(b.adx)}</span>`);
+        if (inds.TRIX && b.trix != null) parts.push(`<span class="text-purple-300">TRIX:${Number(b.trix).toFixed(3)}</span>`);
+        if (inds.CCI && b.cci != null) parts.push(`<span class="text-orange-300">CCI:${fmtNum(b.cci)}</span>`);
+        if (inds.WR && b.wr != null) parts.push(`<span class="text-sky-300">WR:${fmtNum(b.wr)}</span>`);
+        return parts.length ? `<div class="text-[10px] text-slate-300 flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-0.5 border-t border-slate-800/80">${parts.join('<span class="text-slate-600">｜</span>')}</div>` : '';
+      };
+
       const renderCmpLegend = (hoverDate) => {
         const dateChip = hoverDate
-          ? `<span class="rounded bg-indigo-500/20 border border-indigo-400/40 px-1.5 py-0.5 text-[10px] font-bold text-indigo-200">📅 ${escapeHtml(hoverDate)}</span>`
-          : `<span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">區間 ${escapeHtml(fromStr)} ~ ${escapeHtml(toStr)}</span>`;
+          ? `<div class="w-full text-[10px] text-indigo-200 font-bold">📅 游標日期：${escapeHtml(hoverDate)}</div>`
+          : `<div class="w-full text-[10px] text-slate-400">區間：${escapeHtml(fromStr)} ~ ${escapeHtml(toStr)}（可針對每個標的單獨勾選指標）</div>`;
         const itemsHtml = valid.map(v => {
           const b = (hoverDate && v.map.get(hoverDate)) || v.bars[v.bars.length - 1];
           const c = b ? Number(b.c) : null;
           const pct = (c != null && v.baseClose > 0) ? ((c - v.baseClose) / v.baseClose) * 100 : null;
           const pctStr = pct != null ? `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%` : '';
           const pctCls = pct == null ? 'text-slate-400' : (pct >= 0 ? 'text-rose-400' : 'text-emerald-400');
-          return `<span class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 border border-slate-800 px-2 py-0.5">
-            <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background:${v.color}"></span>
-            <strong class="text-white">${escapeHtml(v.name)}</strong>
-            <span class="text-slate-300">${fmtNum(c)}</span>
-            <span class="font-bold ${pctCls}">${pctStr}</span>
-            <button type="button" data-cmp-modal-rm="${escapeHtml(v.sym)}" class="cmp-modal-rm text-slate-500 hover:text-rose-300 font-bold ml-0.5" title="移出同框觀察">×</button>
-          </span>`;
+          const inds = getCmpTickerInds(v.sym);
+          const indPills = CMP_IND_DEFS.map(d => {
+            const on = !!inds[d.key];
+            const cls = on
+              ? 'bg-indigo-600/40 border-indigo-400 text-indigo-100 font-bold'
+              : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200';
+            return `<button type="button" data-cmp-sym="${escapeHtml(v.sym)}" data-cmp-ind="${d.key}" class="cmp-ticker-ind-btn rounded border px-1.5 py-0 text-[9px] leading-4 transition ${cls}">${on ? '✓' : ''}${d.label}</button>`;
+          }).join('');
+          return `<div class="rounded-lg bg-slate-900 border border-slate-800 px-2 py-1 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background:${v.color}"></span>
+                <strong class="text-white">${escapeHtml(v.name)}</strong>
+                <span class="text-slate-300">${fmtNum(c)}</span>
+                <span class="font-bold ${pctCls}">${pctStr}</span>
+              </span>
+              <button type="button" data-cmp-modal-rm="${escapeHtml(v.sym)}" class="cmp-modal-rm text-slate-500 hover:text-rose-300 font-bold" title="移出同框觀察">×</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1">${indPills}</div>
+            ${fmtIndReadout(v, b)}
+          </div>`;
         }).join('');
         legendEl.innerHTML = dateChip + itemsHtml;
+        legendEl.querySelectorAll('.cmp-ticker-ind-btn').forEach(btn => {
+          btn.onclick = () => {
+            const sym = btn.dataset.cmpSym;
+            const k = btn.dataset.cmpInd;
+            const m = getCmpTickerInds(sym);
+            m[k] = !m[k];
+            renderCompareModalCharts();
+          };
+        });
         legendEl.querySelectorAll('.cmp-modal-rm').forEach(btn => {
           btn.onclick = async () => {
             toggleCompareTicker(btn.dataset.cmpModalRm, false);
@@ -8880,10 +8988,145 @@
       };
 
       const panes = [];
+      const SUB_IND_KEYS = ['VOL', 'KD', 'MACD', 'RSI', 'DMI', 'TRIX', 'CCI', 'WR'];
+
+      // Helper：在指定 chart 上以獨立座標軸疊加單一標的的指定指標
+      const drawOverlayIndOnChart = (chart, v, indKey, scalePrefix, colorOverride) => {
+        const sid = `${scalePrefix}-${indKey}`;
+        const addOvL = (field, col, width = 1.3, style = 0) => {
+          const s = chart.addLineSeries({ priceScaleId: sid, color: col, lineWidth: width, lineStyle: style, priceLineVisible: false, lastValueVisible: false });
+          s.setData(v.bars.map(b => b[field] != null ? { time: b.t, value: b[field] } : { time: b.t }));
+          try { chart.priceScale(sid).applyOptions({ scaleMargins: { top: 0.68, bottom: 0.02 } }); } catch (e) {}
+          return s;
+        };
+        if (indKey === 'VOL') {
+          const hs = chart.addHistogramSeries({ priceScaleId: sid, priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'volume' } });
+          hs.setData(v.bars.map(b => b.v != null ? { time: b.t, value: Number(b.v || 0), color: colorOverride ? (colorOverride + '55') : (b.c >= b.o ? 'rgba(239,68,68,0.32)' : 'rgba(16,185,129,0.32)') } : { time: b.t }));
+          try { chart.priceScale(sid).applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } }); } catch (e) {}
+        } else if (indKey === 'KD') {
+          addOvL('k', colorOverride || 'rgba(251,191,36,0.9)', 1.4, 0);
+          addOvL('d', colorOverride || 'rgba(34,211,238,0.9)', 1.2, colorOverride ? 2 : 0);
+        } else if (indKey === 'MACD') {
+          if (!colorOverride) {
+            const osc = chart.addHistogramSeries({ priceScaleId: sid, priceLineVisible: false, lastValueVisible: false });
+            osc.setData(v.bars.map(b => b.osc != null ? { time: b.t, value: b.osc, color: b.osc >= 0 ? 'rgba(239,68,68,0.35)' : 'rgba(16,185,129,0.35)' } : { time: b.t }));
+          }
+          addOvL('dif', colorOverride || 'rgba(129,140,248,0.92)', 1.4, 0);
+          addOvL('dea', colorOverride || 'rgba(251,191,36,0.9)', 1.2, colorOverride ? 2 : 0);
+        } else if (indKey === 'RSI') {
+          addOvL('rsi14', colorOverride || 'rgba(34,211,238,0.92)', 1.4, 0);
+        } else if (indKey === 'DMI') {
+          if (colorOverride) {
+            addOvL('adx', colorOverride, 1.5, 0);
+          } else {
+            addOvL('pdi', 'rgba(251,113,133,0.88)', 1.3);
+            addOvL('mdi', 'rgba(52,211,153,0.88)', 1.3);
+            addOvL('adx', 'rgba(251,191,36,0.92)', 1.5);
+          }
+        } else if (indKey === 'TRIX') {
+          addOvL('trix', colorOverride || 'rgba(192,132,252,0.9)', 1.4, 0);
+          if (!colorOverride) addOvL('trma', 'rgba(251,191,36,0.9)', 1.2);
+        } else if (indKey === 'CCI') {
+          addOvL('cci', colorOverride || 'rgba(251,146,60,0.92)', 1.4, 0);
+        } else if (indKey === 'WR') {
+          addOvL('wr', colorOverride || 'rgba(56,189,248,0.92)', 1.4, 0);
+        }
+      };
+
+      // Helper：建立單一標的的獨立指標子圖
+      const createSingleTickerSubChart = (parentEl, v, indKey, showTimeAxis) => {
+        const subWrap = document.createElement('div');
+        subWrap.className = 'border-t border-slate-800/80 pt-1';
+        const lblMap = { VOL: '成交量', KD: 'KD (K黃/D青)', MACD: 'MACD (DIF紫/DEA黃)', RSI: 'RSI (6粉/14青)', DMI: 'DMI (+DI紅/-DI綠/ADX黃)', TRIX: 'TRIX (紫/黃)', CCI: 'CCI (14)', WR: 'WR 威廉 (14)' };
+        subWrap.innerHTML = `<div class="text-[10px] text-slate-400 mb-0.5 flex items-center justify-between"><span>${escapeHtml(v.name)} · <strong class="text-slate-200">${lblMap[indKey] || indKey}</strong></span></div><div class="relative h-20 w-full"></div>`;
+        parentEl.appendChild(subWrap);
+        const el = subWrap.lastElementChild;
+        const sc = LightweightCharts.createChart(el, Object.assign({}, commonOpts, {
+          width: el.clientWidth,
+          height: el.clientHeight,
+          rightPriceScale: { borderColor: '#334155', minimumWidth: 74 },
+          timeScale: { borderColor: '#334155', timeVisible: false, visible: showTimeAxis }
+        }));
+        state.compareCharts.push(sc);
+        let pSeries = null;
+        let valKey = 'c';
+        if (indKey === 'VOL') {
+          const vs = sc.addHistogramSeries({ priceLineVisible: false, priceFormat: { type: 'volume' } });
+          vs.setData(v.bars.map(b => b.v != null ? { time: b.t, value: Number(b.v || 0), color: b.c >= b.o ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)' } : { time: b.t }));
+          pSeries = vs; valKey = 'v';
+        } else if (indKey === 'KD') {
+          const ks = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.4, priceLineVisible: false });
+          ks.setData(v.bars.map(b => b.k != null ? { time: b.t, value: b.k } : { time: b.t }));
+          ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          ks.createPriceLine({ price: 20, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          const ds = sc.addLineSeries({ color: '#22d3ee', lineWidth: 1.4, priceLineVisible: false });
+          ds.setData(v.bars.map(b => b.d != null ? { time: b.t, value: b.d } : { time: b.t }));
+          pSeries = ks; valKey = 'k';
+        } else if (indKey === 'MACD') {
+          const osc = sc.addHistogramSeries({ priceLineVisible: false });
+          osc.setData(v.bars.map(b => b.osc != null ? { time: b.t, value: b.osc, color: b.osc >= 0 ? 'rgba(239,68,68,0.7)' : 'rgba(16,185,129,0.7)' } : { time: b.t }));
+          const dif = sc.addLineSeries({ color: '#818cf8', lineWidth: 1.4, priceLineVisible: false });
+          dif.setData(v.bars.map(b => b.dif != null ? { time: b.t, value: b.dif } : { time: b.t }));
+          const dea = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.4, priceLineVisible: false });
+          dea.setData(v.bars.map(b => b.dea != null ? { time: b.t, value: b.dea } : { time: b.t }));
+          pSeries = dif; valKey = 'dif';
+        } else if (indKey === 'RSI') {
+          const r6 = sc.addLineSeries({ color: '#f472b6', lineWidth: 1.2, priceLineVisible: false });
+          r6.setData(v.bars.map(b => b.rsi6 != null ? { time: b.t, value: b.rsi6 } : { time: b.t }));
+          const r14 = sc.addLineSeries({ color: '#22d3ee', lineWidth: 1.5, priceLineVisible: false });
+          r14.setData(v.bars.map(b => b.rsi14 != null ? { time: b.t, value: b.rsi14 } : { time: b.t }));
+          r14.createPriceLine({ price: 70, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          r14.createPriceLine({ price: 30, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          pSeries = r14; valKey = 'rsi14';
+        } else if (indKey === 'DMI') {
+          const pdi = sc.addLineSeries({ color: '#fb7185', lineWidth: 1.3, priceLineVisible: false });
+          pdi.setData(v.bars.map(b => b.pdi != null ? { time: b.t, value: b.pdi } : { time: b.t }));
+          const mdi = sc.addLineSeries({ color: '#34d399', lineWidth: 1.3, priceLineVisible: false });
+          mdi.setData(v.bars.map(b => b.mdi != null ? { time: b.t, value: b.mdi } : { time: b.t }));
+          const adx = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
+          adx.setData(v.bars.map(b => b.adx != null ? { time: b.t, value: b.adx } : { time: b.t }));
+          adx.createPriceLine({ price: 40, color: 'rgba(249,115,22,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          pSeries = adx; valKey = 'adx';
+        } else if (indKey === 'TRIX') {
+          const tx = sc.addLineSeries({ color: '#c084fc', lineWidth: 1.4, priceLineVisible: false });
+          tx.setData(v.bars.map(b => b.trix != null ? { time: b.t, value: b.trix } : { time: b.t }));
+          const tm = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.3, priceLineVisible: false });
+          tm.setData(v.bars.map(b => b.trma != null ? { time: b.t, value: b.trma } : { time: b.t }));
+          pSeries = tx; valKey = 'trix';
+        } else if (indKey === 'CCI') {
+          const cci = sc.addLineSeries({ color: '#fb923c', lineWidth: 1.5, priceLineVisible: false });
+          cci.setData(v.bars.map(b => b.cci != null ? { time: b.t, value: b.cci } : { time: b.t }));
+          cci.createPriceLine({ price: 100, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          cci.createPriceLine({ price: -100, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          pSeries = cci; valKey = 'cci';
+        } else if (indKey === 'WR') {
+          const wr = sc.addLineSeries({ color: '#38bdf8', lineWidth: 1.5, priceLineVisible: false });
+          wr.setData(v.bars.map(b => b.wr != null ? { time: b.t, value: b.wr } : { time: b.t }));
+          wr.createPriceLine({ price: -20, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          wr.createPriceLine({ price: -80, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+          pSeries = wr; valKey = 'wr';
+        }
+        try {
+          if (state.compareRange === 'ALL') sc.timeScale().fitContent();
+          else sc.timeScale().setVisibleRange({ from: fromStr, to: toStr });
+        } catch (e) { try { sc.timeScale().fitContent(); } catch (e2) {} }
+        panes.push({ chart: sc, el, series: pSeries, map: v.map, valKey });
+      };
 
       if (state.compareMode === 'overlay') {
+        // 找出在「下方子圖」模式下需要建立哪些共用指標子圖
+        const subGroups = [];
+        if (state.compareIndLayout === 'sub') {
+          SUB_IND_KEYS.forEach(indKey => {
+            const members = valid.filter(v => getCmpTickerInds(v.sym)[indKey]);
+            if (members.length) subGroups.push({ indKey, members });
+          });
+        }
+        const hasOverlayInds = state.compareIndLayout === 'overlay' && valid.some(v => SUB_IND_KEYS.some(k => getCmpTickerInds(v.sym)[k]));
+        const mainHCls = subGroups.length === 0 ? 'h-[68vh] min-h-[380px]' : (subGroups.length === 1 ? 'h-[50vh] min-h-[300px]' : 'h-[42vh] min-h-[260px]');
+
         const chartDiv = document.createElement('div');
-        chartDiv.className = 'relative h-[74vh] min-h-[420px] w-full rounded-xl border border-slate-800 overflow-hidden';
+        chartDiv.className = `relative ${mainHCls} w-full rounded-xl border border-slate-800 overflow-hidden`;
         body.appendChild(chartDiv);
 
         const isPct = state.compareOverlayScale === 'pct';
@@ -8892,12 +9135,17 @@
           height: chartDiv.clientHeight,
           rightPriceScale: { borderColor: '#334155', minimumWidth: 74, visible: true },
           leftPriceScale: { borderColor: '#334155', visible: !isPct && valid.length >= 2 },
-          timeScale: { borderColor: '#334155', timeVisible: false, visible: true }
+          timeScale: { borderColor: '#334155', timeVisible: false, visible: subGroups.length === 0 }
         }));
         state.compareCharts.push(chart);
 
+        if (hasOverlayInds) {
+          try { chart.priceScale('right').applyOptions({ scaleMargins: { top: 0.05, bottom: 0.30 } }); } catch (e) {}
+        }
+
         let firstSeries = null;
         valid.forEach((v, idx) => {
+          const inds = getCmpTickerInds(v.sym);
           const scaleId = isPct ? 'right' : (idx === 0 ? 'right' : (idx === 1 ? 'left' : ('cmp-ov-' + idx)));
           const s = chart.addLineSeries({
             priceScaleId: scaleId,
@@ -8912,37 +9160,160 @@
           });
           if (isPct) {
             s.setData(v.bars.map(b => ({ time: b.t, value: ((Number(b.c) - v.baseClose) / v.baseClose) * 100 })));
+            if (inds.BB) {
+              const bbU = chart.addLineSeries({ priceScaleId: 'right', color: v.color, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+              bbU.setData(v.bars.map(b => b.bbUpper != null ? { time: b.t, value: ((Number(b.bbUpper) - v.baseClose) / v.baseClose) * 100 } : { time: b.t }));
+              const bbL = chart.addLineSeries({ priceScaleId: 'right', color: v.color, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+              bbL.setData(v.bars.map(b => b.bbLower != null ? { time: b.t, value: ((Number(b.bbLower) - v.baseClose) / v.baseClose) * 100 } : { time: b.t }));
+            }
           } else {
             s.setData(v.bars.map(b => ({ time: b.t, value: Number(b.c) })));
+            if (inds.BB) {
+              const bbU = chart.addLineSeries({ priceScaleId: scaleId, color: v.color, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+              bbU.setData(v.bars.map(b => b.bbUpper != null ? { time: b.t, value: b.bbUpper } : { time: b.t }));
+              const bbL = chart.addLineSeries({ priceScaleId: scaleId, color: v.color, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+              bbL.setData(v.bars.map(b => b.bbLower != null ? { time: b.t, value: b.bbLower } : { time: b.t }));
+            }
             if (idx >= 2) {
-              try { chart.priceScale(scaleId).applyOptions({ scaleMargins: { top: 0.08, bottom: 0.08 } }); } catch (e) {}
+              try { chart.priceScale(scaleId).applyOptions({ scaleMargins: { top: 0.06, bottom: hasOverlayInds ? 0.30 : 0.08 } }); } catch (e) {}
             }
           }
           if (idx === 0) firstSeries = s;
+
+          // 若選擇「指標疊加圖上」，將此標的勾選的指標直接畫在主圖底部
+          if (state.compareIndLayout === 'overlay') {
+            SUB_IND_KEYS.forEach(k => {
+              if (inds[k]) drawOverlayIndOnChart(chart, v, k, `ov-${idx}`, valid.length > 1 ? v.color : null);
+            });
+          }
         });
 
         if (isPct && firstSeries) {
           firstSeries.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
         }
 
-        panes.push({ chart, el: chartDiv, bars: valid[0].bars });
         try {
           if (state.compareRange === 'ALL') chart.timeScale().fitContent();
           else chart.timeScale().setVisibleRange({ from: fromStr, to: toStr });
         } catch (e) {
           try { chart.timeScale().fitContent(); } catch (e2) {}
         }
+        panes.push({ chart, el: chartDiv, series: firstSeries, map: valid[0].map, valKey: 'c' });
 
-        chart.subscribeCrosshairMove(param => {
-          if (!param || !param.time) { renderCmpLegend(null); return; }
-          const tKey = typeof param.time === 'string' ? param.time : '';
-          renderCmpLegend(tKey || null);
+        // 若選擇「指標下方子圖」，建立共用對齊指標子圖（同指標內用各標的代表色區分）
+        const lblMap = { VOL: '成交量 (VOL)', KD: 'KD (K實線 / D虛線)', MACD: 'MACD (DIF實線 / DEA虛線)', RSI: 'RSI (14)', DMI: 'DMI (ADX)', TRIX: 'TRIX', CCI: 'CCI (14)', WR: 'WR 威廉 (14)' };
+        subGroups.forEach((grp, gIdx) => {
+          const isLastSub = (gIdx === subGroups.length - 1);
+          const wrap = document.createElement('div');
+          wrap.className = 'rounded-xl border border-slate-800 bg-slate-950 p-2 space-y-1';
+          const memberChips = grp.members.map(m => `<span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full" style="background:${m.color}"></span>${escapeHtml(m.name)}</span>`).join(' ');
+          wrap.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-300"><span class="font-bold text-indigo-200">📊 ${lblMap[grp.indKey] || grp.indKey}</span><span class="flex flex-wrap items-center gap-2 text-slate-400">${memberChips}</span></div><div class="relative h-24 w-full"></div>`;
+          body.appendChild(wrap);
+          const el = wrap.lastElementChild;
+          const sc = LightweightCharts.createChart(el, Object.assign({}, commonOpts, {
+            width: el.clientWidth,
+            height: el.clientHeight,
+            rightPriceScale: { borderColor: '#334155', minimumWidth: 74 },
+            timeScale: { borderColor: '#334155', timeVisible: false, visible: isLastSub }
+          }));
+          state.compareCharts.push(sc);
+
+          let primaryS = null;
+          let vk = 'c';
+          grp.members.forEach((m, mi) => {
+            const useMultiCol = grp.members.length > 1;
+            const scaleId = (grp.indKey === 'VOL' || grp.indKey === 'MACD') && mi > 0 ? (`sub-${mi}`) : 'right';
+            if (grp.indKey === 'VOL') {
+              const vs = sc.addHistogramSeries({ priceScaleId: scaleId, priceLineVisible: false, priceFormat: { type: 'volume' } });
+              vs.setData(m.bars.map(b => b.v != null ? { time: b.t, value: Number(b.v || 0), color: useMultiCol ? (m.color + '88') : (b.c >= b.o ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)') } : { time: b.t }));
+              if (mi === 0) { primaryS = vs; vk = 'v'; }
+            } else if (grp.indKey === 'KD') {
+              const ks = sc.addLineSeries({ color: useMultiCol ? m.color : '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
+              ks.setData(m.bars.map(b => b.k != null ? { time: b.t, value: b.k } : { time: b.t }));
+              const ds = sc.addLineSeries({ color: useMultiCol ? m.color : '#22d3ee', lineWidth: 1.2, lineStyle: useMultiCol ? 2 : 0, priceLineVisible: false });
+              ds.setData(m.bars.map(b => b.d != null ? { time: b.t, value: b.d } : { time: b.t }));
+              if (mi === 0) {
+                ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+                ks.createPriceLine({ price: 20, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+                primaryS = ks; vk = 'k';
+              }
+            } else if (grp.indKey === 'MACD') {
+              if (!useMultiCol) {
+                const osc = sc.addHistogramSeries({ priceLineVisible: false });
+                osc.setData(m.bars.map(b => b.osc != null ? { time: b.t, value: b.osc, color: b.osc >= 0 ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)' } : { time: b.t }));
+              }
+              const dif = sc.addLineSeries({ priceScaleId: scaleId, color: useMultiCol ? m.color : '#818cf8', lineWidth: 1.5, priceLineVisible: false });
+              dif.setData(m.bars.map(b => b.dif != null ? { time: b.t, value: b.dif } : { time: b.t }));
+              const dea = sc.addLineSeries({ priceScaleId: scaleId, color: useMultiCol ? m.color : '#fbbf24', lineWidth: 1.2, lineStyle: useMultiCol ? 2 : 0, priceLineVisible: false });
+              dea.setData(m.bars.map(b => b.dea != null ? { time: b.t, value: b.dea } : { time: b.t }));
+              if (mi === 0) { primaryS = dif; vk = 'dif'; }
+            } else if (grp.indKey === 'RSI') {
+              const r14 = sc.addLineSeries({ color: useMultiCol ? m.color : '#22d3ee', lineWidth: 1.5, priceLineVisible: false });
+              r14.setData(m.bars.map(b => b.rsi14 != null ? { time: b.t, value: b.rsi14 } : { time: b.t }));
+              if (!useMultiCol) {
+                const r6 = sc.addLineSeries({ color: '#f472b6', lineWidth: 1.2, priceLineVisible: false });
+                r6.setData(m.bars.map(b => b.rsi6 != null ? { time: b.t, value: b.rsi6 } : { time: b.t }));
+              }
+              if (mi === 0) {
+                r14.createPriceLine({ price: 70, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+                r14.createPriceLine({ price: 30, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+                primaryS = r14; vk = 'rsi14';
+              }
+            } else if (grp.indKey === 'DMI') {
+              const adx = sc.addLineSeries({ color: useMultiCol ? m.color : '#fbbf24', lineWidth: 1.6, priceLineVisible: false });
+              adx.setData(m.bars.map(b => b.adx != null ? { time: b.t, value: b.adx } : { time: b.t }));
+              if (!useMultiCol) {
+                const pdi = sc.addLineSeries({ color: '#fb7185', lineWidth: 1.3, priceLineVisible: false });
+                pdi.setData(m.bars.map(b => b.pdi != null ? { time: b.t, value: b.pdi } : { time: b.t }));
+                const mdi = sc.addLineSeries({ color: '#34d399', lineWidth: 1.3, priceLineVisible: false });
+                mdi.setData(m.bars.map(b => b.mdi != null ? { time: b.t, value: b.mdi } : { time: b.t }));
+              }
+              if (mi === 0) {
+                adx.createPriceLine({ price: 40, color: 'rgba(249,115,22,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+                primaryS = adx; vk = 'adx';
+              }
+            } else if (grp.indKey === 'TRIX') {
+              const tx = sc.addLineSeries({ color: useMultiCol ? m.color : '#c084fc', lineWidth: 1.5, priceLineVisible: false });
+              tx.setData(m.bars.map(b => b.trix != null ? { time: b.t, value: b.trix } : { time: b.t }));
+              if (!useMultiCol) {
+                const tm = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.3, priceLineVisible: false });
+                tm.setData(m.bars.map(b => b.trma != null ? { time: b.t, value: b.trma } : { time: b.t }));
+              }
+              if (mi === 0) { primaryS = tx; vk = 'trix'; }
+            } else if (grp.indKey === 'CCI') {
+              const cci = sc.addLineSeries({ color: useMultiCol ? m.color : '#fb923c', lineWidth: 1.5, priceLineVisible: false });
+              cci.setData(m.bars.map(b => b.cci != null ? { time: b.t, value: b.cci } : { time: b.t }));
+              if (mi === 0) {
+                cci.createPriceLine({ price: 100, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+                cci.createPriceLine({ price: -100, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+                primaryS = cci; vk = 'cci';
+              }
+            } else if (grp.indKey === 'WR') {
+              const wr = sc.addLineSeries({ color: useMultiCol ? m.color : '#38bdf8', lineWidth: 1.5, priceLineVisible: false });
+              wr.setData(m.bars.map(b => b.wr != null ? { time: b.t, value: b.wr } : { time: b.t }));
+              if (mi === 0) {
+                wr.createPriceLine({ price: -20, color: 'rgba(244,63,94,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+                wr.createPriceLine({ price: -80, color: 'rgba(16,185,129,0.4)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+                primaryS = wr; vk = 'wr';
+              }
+            }
+          });
+          try {
+            if (state.compareRange === 'ALL') sc.timeScale().fitContent();
+            else sc.timeScale().setVisibleRange({ from: fromStr, to: toStr });
+          } catch (e) { try { sc.timeScale().fitContent(); } catch (e2) {} }
+          panes.push({ chart: sc, el, series: primaryS, map: grp.members[0].map, valKey: vk });
         });
       } else {
-        // 獨立分列模式（上下對齊連動）
-        const paneHeightCls = valid.length <= 2 ? 'h-[36vh] min-h-[220px]' : (valid.length === 3 ? 'h-[26vh] min-h-[180px]' : 'h-[22vh] min-h-[160px]');
+        // 獨立分列模式（每個標的各自 K 線 ＋ 專屬勾選指標，上下時間軸完全對齊連動）
+        const paneHeightCls = valid.length <= 2 ? 'h-[34vh] min-h-[210px]' : (valid.length === 3 ? 'h-[26vh] min-h-[180px]' : 'h-[22vh] min-h-[160px]');
         valid.forEach((v, idx) => {
-          const isLast = (idx === valid.length - 1);
+          const inds = getCmpTickerInds(v.sym);
+          const enabledSubKeys = state.compareIndLayout === 'sub' ? SUB_IND_KEYS.filter(k => inds[k]) : [];
+          const hasOvInd = state.compareIndLayout === 'overlay' && SUB_IND_KEYS.some(k => inds[k]);
+          const isLastTicker = (idx === valid.length - 1);
+          const showMainTime = isLastTicker && enabledSubKeys.length === 0;
+
           const wrap = document.createElement('div');
           wrap.className = 'rounded-xl border border-slate-800 bg-slate-950 p-2 space-y-1';
           const lastB = v.bars[v.bars.length - 1];
@@ -8963,9 +9334,13 @@
             width: chartDiv.clientWidth,
             height: chartDiv.clientHeight,
             rightPriceScale: { borderColor: '#334155', minimumWidth: 74 },
-            timeScale: { borderColor: '#334155', timeVisible: false, visible: isLast }
+            timeScale: { borderColor: '#334155', timeVisible: false, visible: showMainTime }
           }));
           state.compareCharts.push(chart);
+
+          if (hasOvInd) {
+            try { chart.priceScale('right').applyOptions({ scaleMargins: { top: 0.05, bottom: 0.28 } }); } catch (e) {}
+          }
 
           const candle = chart.addCandlestickSeries({
             upColor: '#ef4444', downColor: '#10b981', borderUpColor: '#ef4444', borderDownColor: '#10b981', wickUpColor: '#ef4444', wickDownColor: '#10b981'
@@ -8979,57 +9354,75 @@
             const m60 = chart.addLineSeries({ color: '#38bdf8', lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false });
             m60.setData(v.bars.map(b => b.ma60 != null ? { time: b.t, value: b.ma60 } : { time: b.t }));
           }
+          if (inds.BB) {
+            const bbU = chart.addLineSeries({ color: 'rgba(129,140,248,0.8)', lineWidth: 1.1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+            bbU.setData(v.bars.map(b => b.bbUpper != null ? { time: b.t, value: b.bbUpper } : { time: b.t }));
+            const bbL = chart.addLineSeries({ color: 'rgba(129,140,248,0.8)', lineWidth: 1.1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+            bbL.setData(v.bars.map(b => b.bbLower != null ? { time: b.t, value: b.bbLower } : { time: b.t }));
+          }
+          if (state.compareIndLayout === 'overlay') {
+            SUB_IND_KEYS.forEach(k => {
+              if (inds[k]) drawOverlayIndOnChart(chart, v, k, `sp-${idx}`, null);
+            });
+          }
           try {
             if (state.compareRange === 'ALL') chart.timeScale().fitContent();
             else chart.timeScale().setVisibleRange({ from: fromStr, to: toStr });
           } catch (e) {
             try { chart.timeScale().fitContent(); } catch (e2) {}
           }
-          panes.push({ chart, el: chartDiv, series: candle, map: v.map });
-        });
+          panes.push({ chart, el: chartDiv, series: candle, map: v.map, valKey: 'c' });
 
-        // 獨立分列模式：時間軸 & 十字游標同步連動
-        let syncingRange = false;
-        let syncingCross = false;
-        panes.forEach(src => {
-          src.chart.timeScale().subscribeVisibleTimeRangeChange(tr => {
-            if (syncingRange || !tr) return;
-            syncingRange = true;
-            panes.forEach(dst => {
-              if (dst.chart !== src.chart) {
-                try { dst.chart.timeScale().setVisibleRange(tr); } catch (e) {}
-              }
-            });
-            syncingRange = false;
-          });
-          src.chart.subscribeCrosshairMove(param => {
-            if (!param || !param.time) {
-              renderCmpLegend(null);
-              if (!syncingCross) {
-                syncingCross = true;
-                panes.forEach(dst => { if (dst.chart !== src.chart) { try { dst.chart.clearCrosshairPosition(); } catch (e) {} } });
-                syncingCross = false;
-              }
-              return;
-            }
-            const tKey = typeof param.time === 'string' ? param.time : '';
-            renderCmpLegend(tKey || null);
-            if (!syncingCross && tKey) {
-              syncingCross = true;
-              panes.forEach(dst => {
-                if (dst.chart !== src.chart && dst.series) {
-                  const b = dst.map && dst.map.get(tKey);
-                  try {
-                    if (b && b.c != null) dst.chart.setCrosshairPosition(b.c, tKey, dst.series);
-                    else dst.chart.clearCrosshairPosition();
-                  } catch (e) {}
-                }
-              });
-              syncingCross = false;
-            }
+          // 若選擇「指標下方子圖」，在該標的 K 線圖下方直接掛載其勾選的子圖
+          enabledSubKeys.forEach((ik, subIdx) => {
+            const showSubTime = isLastTicker && (subIdx === enabledSubKeys.length - 1);
+            createSingleTickerSubChart(wrap, v, ik, showSubTime);
           });
         });
       }
+
+      // 所有同框窗格（主圖 + 指標子圖）時間軸 & 十字游標完全同步連動
+      let syncingRange = false;
+      let syncingCross = false;
+      panes.forEach(src => {
+        src.chart.timeScale().subscribeVisibleTimeRangeChange(tr => {
+          if (syncingRange || !tr) return;
+          syncingRange = true;
+          panes.forEach(dst => {
+            if (dst.chart !== src.chart) {
+              try { dst.chart.timeScale().setVisibleRange(tr); } catch (e) {}
+            }
+          });
+          syncingRange = false;
+        });
+        src.chart.subscribeCrosshairMove(param => {
+          if (!param || !param.time) {
+            renderCmpLegend(null);
+            if (!syncingCross) {
+              syncingCross = true;
+              panes.forEach(dst => { if (dst.chart !== src.chart) { try { dst.chart.clearCrosshairPosition(); } catch (e) {} } });
+              syncingCross = false;
+            }
+            return;
+          }
+          const tKey = typeof param.time === 'string' ? param.time : '';
+          renderCmpLegend(tKey || null);
+          if (!syncingCross && tKey) {
+            syncingCross = true;
+            panes.forEach(dst => {
+              if (dst.chart !== src.chart && dst.series) {
+                const b = dst.map && dst.map.get(tKey);
+                const val = b && dst.valKey ? b[dst.valKey] : (b && b.c);
+                try {
+                  if (val != null) dst.chart.setCrosshairPosition(val, tKey, dst.series);
+                  else dst.chart.clearCrosshairPosition();
+                } catch (e) {}
+              }
+            });
+            syncingCross = false;
+          }
+        });
+      });
 
       const onCmpResize = () => {
         panes.forEach(p => {
@@ -9068,6 +9461,12 @@
     document.querySelectorAll('.cmp-scale-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         state.compareOverlayScale = btn.dataset.cmpScale;
+        renderCompareModalCharts();
+      });
+    });
+    document.querySelectorAll('.cmp-ind-layout-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.compareIndLayout = btn.dataset.cmpIndLayout;
         renderCompareModalCharts();
       });
     });
