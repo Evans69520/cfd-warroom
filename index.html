@@ -6234,7 +6234,7 @@
           const allT = bars.map(b => b.t);
           addZoneBand(subChart, allT, 80, 100, true, 'rgba(244,63,94,0.14)');
           addZoneBand(subChart, allT, 20, 0, false, 'rgba(16,185,129,0.14)');
-          const ks = subChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
+          const ks = subChart.addLineSeries({ color: '#fbbf24', lineWidth: 1.5, priceLineVisible: false, autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) });
           ks.setData(bars.map(b => b.k != null ? { time: b.t, value: b.k } : { time: b.t }));
           ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '80超買' });
           ks.createPriceLine({ price: 50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '50' });
@@ -8709,9 +8709,11 @@
       } catch (e) {}
     }
 
-    // 偵測指標黃金交叉 / 死亡交叉標記（精簡小標示，避免擋圖）
+    // 偵測指標黃金交叉 / 死亡交叉標記（純淨微圓點貼合交叉處，無雜亂文字，且過濾盤整雜訊）
     function buildCrossMarkers(bars, fastKey, slowKey, fromStr, toStr) {
       if (!Array.isArray(bars) || bars.length < 3) return [];
+      const isKd = (fastKey === 'k' && slowKey === 'd');
+      const minGap = isKd ? 6 : 8;
       const markers = [];
       let lastIdx = -99;
       for (let i = 1; i < bars.length; i++) {
@@ -8721,12 +8723,14 @@
         const f0 = bars[i - 1][fastKey], s0 = bars[i - 1][slowKey];
         const f1 = bars[i][fastKey], s1 = bars[i][slowKey];
         if (f0 == null || s0 == null || f1 == null || s1 == null) continue;
-        if (i - lastIdx < 2) continue;
+        if (i - lastIdx < minGap) continue;
         if (f0 <= s0 && f1 > s1) {
-          markers.push({ time: t, position: 'belowBar', color: '#fb7185', shape: 'arrowUp', size: 0.25, text: '金' });
+          if (isKd && f1 > 40 && s1 > 40) continue;
+          markers.push({ time: t, position: 'inBar', color: '#fb7185', shape: 'circle', size: 0.4 });
           lastIdx = i;
         } else if (f0 >= s0 && f1 < s1) {
-          markers.push({ time: t, position: 'aboveBar', color: '#34d399', shape: 'arrowDown', size: 0.25, text: '死' });
+          if (isKd && f1 < 60 && s1 < 60) continue;
+          markers.push({ time: t, position: 'inBar', color: '#34d399', shape: 'circle', size: 0.4 });
           lastIdx = i;
         }
       }
@@ -9218,7 +9222,7 @@
         } else if (indKey === 'KD') {
           addZoneBand(sc, allDates, 80, 100, true, 'rgba(244,63,94,0.14)');
           addZoneBand(sc, allDates, 20, 0, false, 'rgba(16,185,129,0.14)');
-          const ks = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.4, priceLineVisible: false });
+          const ks = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.4, priceLineVisible: false, autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) });
           ks.setData(alignSeries(v.map, b => b.k != null ? { time: b.t, value: b.k } : null));
           ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '80超買' });
           ks.createPriceLine({ price: 50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '50' });
@@ -9407,7 +9411,7 @@
               vs.setData(alignSeries(m.map, b => b.v != null ? { time: b.t, value: Number(b.v || 0), color: useMultiCol ? (m.color + '88') : (b.c >= b.o ? 'rgba(239,68,68,0.72)' : 'rgba(16,185,129,0.72)') } : null));
               if (mi === 0) { primaryS = vs; vk = 'v'; }
             } else if (grp.indKey === 'KD') {
-              const ks = sc.addLineSeries({ color: useMultiCol ? m.color : '#fbbf24', lineWidth: 1.5, priceLineVisible: false });
+              const ks = sc.addLineSeries({ color: useMultiCol ? m.color : '#fbbf24', lineWidth: 1.5, priceLineVisible: false, autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) });
               ks.setData(alignSeries(m.map, b => b.k != null ? { time: b.t, value: b.k } : null));
               const ds = sc.addLineSeries({ color: useMultiCol ? m.color : '#22d3ee', lineWidth: 1.2, lineStyle: useMultiCol ? 2 : 0, priceLineVisible: false });
               ds.setData(alignSeries(m.map, b => b.d != null ? { time: b.t, value: b.d } : null));
