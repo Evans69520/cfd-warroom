@@ -8754,8 +8754,8 @@
         if (Math.abs(v) >= 10) return Number(v).toFixed(1);
         return Number(v).toFixed(2);
       };
-      const win = Math.max(2, Math.min(9, Math.floor(n / 16)));
-      const minSpacing = Math.max(3, Math.floor(n / 15));
+      const win = Math.max(2, Math.min(5, Math.floor(n / 30)));
+      const minSpacing = Math.max(2, Math.floor(n / 28));
       const cands = [];
       let maxIdx = 0, minIdx = 0;
       for (let i = 0; i < n; i++) {
@@ -8789,13 +8789,13 @@
           if ((c.type === 'H' && c.val > prev.val) || (c.type === 'L' && c.val < prev.val)) {
             pruned[pruned.length - 1] = c;
           }
-        } else if (isGlobalExtreme || (c.idx - prev.idx >= minSpacing && Math.abs(c.val - prev.val) >= totalSpan * 0.06)) {
+        } else if (isGlobalExtreme || (c.idx - prev.idx >= minSpacing && Math.abs(c.val - prev.val) >= totalSpan * 0.035)) {
           pruned.push(c);
         }
       }
 
       // 分區段平均挑選（最多 11 個），讓左中右整段趨勢都有關鍵數值
-      const segs = 5;
+      const segs = 9;
       const segLen = Math.max(1, n / segs);
       const picked = [];
       const pickedIdxSet = new Set();
@@ -8825,8 +8825,8 @@
         const inSeg = pruned.filter(c => c.idx >= sStart && c.idx < sEnd);
         const highs = inSeg.filter(c => c.type === 'H').sort((a, b) => b.val - a.val);
         const lows = inSeg.filter(c => c.type === 'L').sort((a, b) => a.val - b.val);
-        if (highs[0] && picked.length < 11) tryPick(highs[0]);
-        if (lows[0] && picked.length < 11) tryPick(lows[0]);
+        if (highs[0] && picked.length < 20) tryPick(highs[0]);
+        if (lows[0] && picked.length < 20) tryPick(lows[0]);
       }
       picked.sort((a, b) => a.idx - b.idx);
 
@@ -8872,8 +8872,8 @@
           const raw = mode === 'H' ? (b.h != null ? Number(b.h) : Number(b.c)) : (b.l != null ? Number(b.l) : Number(b.c));
           return ent.isPct && ent.baseClose > 0 ? ((raw - ent.baseClose) / ent.baseClose) * 100 : raw;
         };
-        const win = Math.max(2, Math.min(9, Math.floor(n / 16)));
-        const minSpacing = Math.max(3, Math.floor(n / 14));
+        const win = Math.max(2, Math.min(5, Math.floor(n / 30)));
+        const minSpacing = Math.max(2, Math.floor(n / 28));
         let maxIdx = 0, minIdx = 0;
         for (let i = 0; i < n; i++) {
           if (plotValOf(arr[i]) > plotValOf(arr[maxIdx])) maxIdx = i;
@@ -8904,11 +8904,11 @@
           const isG = (c.idx === maxIdx || c.idx === minIdx);
           if (prev.type === c.type) {
             if ((c.type === 'H' && c.plotVal > prev.plotVal) || (c.type === 'L' && c.plotVal < prev.plotVal)) pruned[pruned.length - 1] = c;
-          } else if (isG || (c.idx - prev.idx >= minSpacing && Math.abs(c.plotVal - prev.plotVal) >= totalSpan * 0.06)) {
+          } else if (isG || (c.idx - prev.idx >= minSpacing && Math.abs(c.plotVal - prev.plotVal) >= totalSpan * 0.035)) {
             pruned.push(c);
           }
         }
-        const segs = 5;
+        const segs = 10;
         const segLen = Math.max(1, n / segs);
         const picked = [];
         const used = new Set();
@@ -8925,8 +8925,8 @@
           const inSeg = pruned.filter(c => c.idx >= s0 && c.idx < s1);
           const hs = inSeg.filter(c => c.type === 'H').sort((a, b) => b.plotVal - a.plotVal);
           const ls = inSeg.filter(c => c.type === 'L').sort((a, b) => a.plotVal - b.plotVal);
-          if (hs[0] && picked.length < 10) addPt(hs[0], 1);
-          if (ls[0] && picked.length < 10) addPt(ls[0], 1);
+          if (hs[0] && picked.length < 20) addPt(hs[0], 1);
+          if (ls[0] && picked.length < 20) addPt(ls[0], 1);
         }
         return { ent, pts: picked };
       });
@@ -8973,7 +8973,7 @@
         });
 
         const hitsAnyLine = (x1, y1, x2, y2) => {
-          const pad = 3.5;
+          const pad = 2.2;
           const rx1 = x1 - pad, ry1 = y1 - pad, rx2 = x2 + pad, ry2 = y2 + pad;
           for (let p = 0; p < polylines.length; p++) {
             const line = polylines[p];
@@ -8998,7 +8998,7 @@
 
         const placed = [];
         const hitsPlaced = (x1, y1, x2, y2) => {
-          const gap = 3;
+          const gap = 2;
           return placed.some(r => !(x2 + gap < r.x1 || x1 - gap > r.x2 || y2 + gap < r.y1 || y1 - gap > r.y2));
         };
 
@@ -9015,8 +9015,8 @@
           const prefUp = pt.type === 'H';
           // 優先緊貼轉折點（12~20px），避免離線太遠
           const dirs = prefUp
-            ? [[0, -12], [0, -18], [-14, -13], [14, -13], [0, -24], [-22, -18], [22, -18], [0, 12], [0, 18], [-14, 13], [14, 13]]
-            : [[0, 12], [0, 18], [-14, 13], [14, 13], [0, 24], [-22, 18], [22, 18], [0, -12], [0, -18], [-14, -13], [14, -13]];
+            ? [[0, -11], [0, -16], [-13, -12], [13, -12], [0, -22], [-20, -16], [20, -16], [0, -28], [-26, -22], [26, -22], [0, 11], [0, 16], [-13, 12], [13, 12]]
+            : [[0, 11], [0, 16], [-13, 12], [13, 12], [0, 22], [-20, 16], [20, 16], [0, 28], [-26, 22], [26, 22], [0, -11], [0, -16], [-13, -12], [13, -12]];
 
           let chosen = null;
           for (const [dx, dy] of dirs) {
