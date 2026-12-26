@@ -904,7 +904,7 @@
 
       <!-- 圖表主體（含跟隨滑鼠／點擊懸浮數值小卡） -->
       <div id="compareSyncWrap" class="relative flex-1 bg-slate-950">
-        <div id="compareFloatTooltip" class="pointer-events-none hidden absolute z-30 min-w-[155px] max-w-[215px] rounded-lg bg-slate-900/82 border border-indigo-500/45 px-2 py-1.5 text-[10px] leading-tight shadow-xl backdrop-blur-sm space-y-1 tabular-nums"></div>
+        <div id="compareFloatTooltip" class="pointer-events-none hidden absolute z-30 min-w-[130px] max-w-[180px] rounded-lg bg-slate-900/78 border border-indigo-500/40 px-1.5 py-1 text-[9px] leading-tight shadow-lg backdrop-blur-sm space-y-0.5 tabular-nums"></div>
         <div id="compareChartsBody" class="p-2 sm:p-3 space-y-2"></div>
       </div>
     </div>
@@ -8709,11 +8709,13 @@
       } catch (e) {}
     }
 
-    // 偵測指標黃金交叉 / 死亡交叉標記（純淨微圓點貼合交叉處，無雜亂文字，且過濾盤整雜訊）
-    function buildCrossMarkers(bars, fastKey, slowKey, fromStr, toStr) {
+    // 偵測指標黃金交叉 / 死亡交叉標記（▲金叉 / ▼死叉；多標的同框時依各自代表色區分）
+    function buildCrossMarkers(bars, fastKey, slowKey, fromStr, toStr, tickerColor) {
       if (!Array.isArray(bars) || bars.length < 3) return [];
       const isKd = (fastKey === 'k' && slowKey === 'd');
       const minGap = isKd ? 6 : 8;
+      const bullColor = tickerColor || '#fb7185';
+      const bearColor = tickerColor || '#34d399';
       const markers = [];
       let lastIdx = -99;
       for (let i = 1; i < bars.length; i++) {
@@ -8726,19 +8728,19 @@
         if (i - lastIdx < minGap) continue;
         if (f0 <= s0 && f1 > s1) {
           if (isKd && f1 > 40 && s1 > 40) continue;
-          markers.push({ time: t, position: 'inBar', color: '#fb7185', shape: 'circle', size: 0.4 });
+          markers.push({ time: t, position: 'belowBar', color: bullColor, shape: 'arrowUp', size: 0.3 });
           lastIdx = i;
         } else if (f0 >= s0 && f1 < s1) {
           if (isKd && f1 < 60 && s1 < 60) continue;
-          markers.push({ time: t, position: 'inBar', color: '#34d399', shape: 'circle', size: 0.4 });
+          markers.push({ time: t, position: 'aboveBar', color: bearColor, shape: 'arrowDown', size: 0.3 });
           lastIdx = i;
         }
       }
       return markers;
     }
 
-    // 偵測可視區間內「關鍵」波段轉折高低點（約 7～8 個，標記精簡不擋圖）
-    function buildKeySwingMarkers(bars, fromStr, toStr, color, isPct, baseClose) {
+    // 偵測可視區間內「均勻分布的關鍵」波段轉折點（約 10～12 個，跨標的防重疊且字精簡不擋線）
+    function buildKeySwingMarkers(bars, fromStr, toStr, color, isPct, baseClose, occupiedSlots) {
       if (!Array.isArray(bars) || bars.length < 5) return [];
       const vis = bars.filter(b => (!fromStr || b.t >= fromStr) && (!toStr || b.t <= toStr));
       const arr = vis.length >= 5 ? vis : bars;
@@ -8749,10 +8751,13 @@
         return isPct && baseClose > 0 ? ((raw - baseClose) / baseClose) * 100 : raw;
       };
       const fmtM = (v) => {
-        if (isPct) return (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
-        return Math.abs(v) >= 1000 ? Math.round(v).toString() : (Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(2));
+        if (isPct) return (v >= 0 ? '+' : '') + Math.round(v) + '%';
+        if (Math.abs(v) >= 100) return Math.round(v).toString();
+        if (Math.abs(v) >= 10) return Number(v).toFixed(1);
+        return Number(v).toFixed(2);
       };
-      const win = Math.max(2, Math.min(12, Math.floor(n / 11)));
+      const win = Math.max(2, Math.min(9, Math.floor(n / 16)));
+      const minSpacing = Math.max(3, Math.floor(n / 15));
       const cands = [];
       let maxIdx = 0, minIdx = 0;
       for (let i = 0; i < n; i++) {
@@ -8776,34 +8781,63 @@
       if (!cands.some(c => c.idx === minIdx)) cands.push({ idx: minIdx, type: 'L', val: valOf(arr[minIdx], 'L'), t: arr[minIdx].t });
       cands.sort((a, b) => a.idx - b.idx);
 
+      // 交替去重 + 同標的水平最小間距（避免自己打架）
       const pruned = [];
       for (const c of cands) {
         if (!pruned.length) { pruned.push(c); continue; }
         const prev = pruned[pruned.length - 1];
+        const isGlobalExtreme = (c.idx === maxIdx || c.idx === minIdx);
         if (prev.type === c.type) {
           if ((c.type === 'H' && c.val > prev.val) || (c.type === 'L' && c.val < prev.val)) {
             pruned[pruned.length - 1] = c;
           }
-        } else {
-          const isGlobalExtreme = (c.idx === maxIdx || c.idx === minIdx);
-          if (isGlobalExtreme || Math.abs(c.val - prev.val) >= totalSpan * 0.11) {
-            pruned.push(c);
-          }
+        } else if (isGlobalExtreme || (c.idx - prev.idx >= minSpacing && Math.abs(c.val - prev.val) >= totalSpan * 0.06)) {
+          pruned.push(c);
         }
       }
-      let kept = pruned;
-      if (kept.length > 8) {
-        kept = pruned.slice().sort((a, b) => {
-          const score = (x) => (x.idx === maxIdx || x.idx === minIdx ? 1e9 : Math.abs(x.val - valOf(arr[0], 'C')));
-          return score(b) - score(a);
-        }).slice(0, 8).sort((a, b) => a.idx - b.idx);
+
+      // 分區段平均挑選（最多 11 個），讓左中右整段趨勢都有關鍵數值
+      const segs = 5;
+      const segLen = Math.max(1, n / segs);
+      const picked = [];
+      const pickedIdxSet = new Set();
+      const tryPick = (c) => {
+        if (!c || pickedIdxSet.has(c.idx)) return false;
+        const pos = c.type === 'H' ? 'aboveBar' : 'belowBar';
+        // 檢查跨標的防重疊（相鄰時間 + 同方向避免文字相撞）
+        if (Array.isArray(occupiedSlots)) {
+          const hit = occupiedSlots.some(sl => sl.pos === pos && Math.abs(sl.idx - c.idx) < Math.max(4, Math.floor(n / 18)));
+          if (hit && c.idx !== maxIdx && c.idx !== minIdx) return false;
+        }
+        // 檢查同標的相鄰間距
+        if (picked.some(p => p.type === c.type && Math.abs(p.idx - c.idx) < minSpacing)) return false;
+        picked.push(c);
+        pickedIdxSet.add(c.idx);
+        if (Array.isArray(occupiedSlots)) occupiedSlots.push({ idx: c.idx, pos });
+        return true;
+      };
+      // 先保住全段最高與最低
+      const gMax = pruned.find(c => c.idx === maxIdx);
+      const gMin = pruned.find(c => c.idx === minIdx);
+      tryPick(gMax);
+      tryPick(gMin);
+      // 每個區段挑 1 個最高 + 1 個最低
+      for (let s = 0; s < segs; s++) {
+        const sStart = s * segLen, sEnd = (s + 1) * segLen;
+        const inSeg = pruned.filter(c => c.idx >= sStart && c.idx < sEnd);
+        const highs = inSeg.filter(c => c.type === 'H').sort((a, b) => b.val - a.val);
+        const lows = inSeg.filter(c => c.type === 'L').sort((a, b) => a.val - b.val);
+        if (highs[0] && picked.length < 11) tryPick(highs[0]);
+        if (lows[0] && picked.length < 11) tryPick(lows[0]);
       }
-      return kept.map(k => ({
+      picked.sort((a, b) => a.idx - b.idx);
+
+      return picked.map(k => ({
         time: k.t,
         position: k.type === 'H' ? 'aboveBar' : 'belowBar',
         color,
         shape: 'circle',
-        size: 0.25,
+        size: 0.18,
         text: fmtM(k.val)
       }));
     }
@@ -9127,7 +9161,7 @@
       body.innerHTML = '';
       const needLeftAxis = (state.compareMode === 'overlay' && state.compareOverlayScale === 'independent' && valid.length >= 2);
       const commonOpts = {
-        layout: { background: { color: '#020617' }, textColor: '#94a3b8', fontSize: 10 },
+        layout: { background: { color: '#020617' }, textColor: '#94a3b8', fontSize: 9 },
         grid: { vertLines: { color: '#1e293b' }, horzLines: { color: '#1e293b' } },
         crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
         handleScroll: !state.compareLocked,
@@ -9318,6 +9352,7 @@
         state.compareCharts.push(chart);
 
         let firstSeries = null;
+        const overlayOccupiedSlots = [];
         valid.forEach((v, idx) => {
           const inds = getCmpTickerInds(v.sym);
           const scaleId = isPct ? 'right' : (idx === 0 ? 'right' : (idx === 1 ? 'left' : ('cmp-ov-' + idx)));
@@ -9353,7 +9388,7 @@
             }
           }
           if (state.compareKeySwings) {
-            try { s.setMarkers(buildKeySwingMarkers(v.bars, fromStr, toStr, v.color, isPct, v.baseClose)); } catch (e) {}
+            try { s.setMarkers(buildKeySwingMarkers(v.bars, fromStr, toStr, v.color, isPct, v.baseClose, overlayOccupiedSlots)); } catch (e) {}
           }
           if (idx === 0) firstSeries = s;
         });
@@ -9372,7 +9407,8 @@
           const wrap = document.createElement('div');
           wrap.className = 'rounded-xl border border-slate-800 bg-slate-950 p-2 space-y-1';
           const memberChips = grp.members.map(m => `<span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full" style="background:${m.color}"></span>${escapeHtml(m.name)}</span>`).join(' ');
-          wrap.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-300"><span class="font-bold text-indigo-200">📊 ${lblMap[grp.indKey] || grp.indKey}</span><span class="flex flex-wrap items-center gap-2 text-slate-400">${memberChips}</span></div><div class="relative h-24 w-full"></div>`;
+          const crossHint = ['KD', 'MACD', 'TRIX'].includes(grp.indKey) ? `<span class="text-[9px] text-slate-400 font-normal ml-1.5">▲金叉 / ▼死叉${grp.members.length > 1 ? '（依各標的色區分）' : ''}</span>` : '';
+          wrap.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-300"><span class="font-bold text-indigo-200">📊 ${lblMap[grp.indKey] || grp.indKey}${crossHint}</span><span class="flex flex-wrap items-center gap-2 text-slate-400">${memberChips}</span></div><div class="relative h-24 w-full"></div>`;
           body.appendChild(wrap);
           const el = wrap.lastElementChild;
           const sc = LightweightCharts.createChart(el, Object.assign({}, commonOpts, {
@@ -9415,7 +9451,7 @@
               ks.setData(alignSeries(m.map, b => b.k != null ? { time: b.t, value: b.k } : null));
               const ds = sc.addLineSeries({ color: useMultiCol ? m.color : '#22d3ee', lineWidth: 1.2, lineStyle: useMultiCol ? 2 : 0, priceLineVisible: false });
               ds.setData(alignSeries(m.map, b => b.d != null ? { time: b.t, value: b.d } : null));
-              try { ks.setMarkers(buildCrossMarkers(m.bars, 'k', 'd', fromStr, toStr)); } catch (e) {}
+              try { ks.setMarkers(buildCrossMarkers(m.bars, 'k', 'd', fromStr, toStr, useMultiCol ? m.color : null)); } catch (e) {}
               if (mi === 0) {
                 ks.createPriceLine({ price: 80, color: 'rgba(244,63,94,0.55)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '80超買' });
                 ks.createPriceLine({ price: 50, color: 'rgba(148,163,184,0.35)', lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: '50' });
@@ -9431,7 +9467,7 @@
               dif.setData(alignSeries(m.map, b => b.dif != null ? { time: b.t, value: b.dif } : null));
               const dea = sc.addLineSeries({ priceScaleId: scaleId, color: useMultiCol ? m.color : '#fbbf24', lineWidth: 1.2, lineStyle: useMultiCol ? 2 : 0, priceLineVisible: false });
               dea.setData(alignSeries(m.map, b => b.dea != null ? { time: b.t, value: b.dea } : null));
-              try { dif.setMarkers(buildCrossMarkers(m.bars, 'dif', 'dea', fromStr, toStr)); } catch (e) {}
+              try { dif.setMarkers(buildCrossMarkers(m.bars, 'dif', 'dea', fromStr, toStr, useMultiCol ? m.color : null)); } catch (e) {}
               if (mi === 0) {
                 dif.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '0軸' });
                 primaryS = dif; vk = 'dif';
@@ -9470,7 +9506,7 @@
                 const tm = sc.addLineSeries({ color: '#fbbf24', lineWidth: 1.3, priceLineVisible: false });
                 tm.setData(alignSeries(m.map, b => b.trma != null ? { time: b.t, value: b.trma } : null));
               }
-              try { tx.setMarkers(buildCrossMarkers(m.bars, 'trix', 'trma', fromStr, toStr)); } catch (e) {}
+              try { tx.setMarkers(buildCrossMarkers(m.bars, 'trix', 'trma', fromStr, toStr, useMultiCol ? m.color : null)); } catch (e) {}
               if (mi === 0) {
                 tx.createPriceLine({ price: 0, color: 'rgba(148,163,184,0.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '0軸' });
                 primaryS = tx; vk = 'trix';
