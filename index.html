@@ -671,6 +671,9 @@
           <button id="btnLockChartRange" type="button" class="inline-flex items-center gap-0.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-200 transition" title="鎖定目前時間區間，防止誤滑縮放">
             <span id="lockChartIcon">🔓</span><span id="lockChartText">鎖定</span>
           </button>
+          <button id="btnCopySingleAiBrief" type="button" class="inline-flex items-center gap-0.5 rounded-md bg-violet-600 hover:bg-violet-500 px-1.5 py-0.5 text-[10px] font-bold text-white transition" title="一鍵複製目前可視區間的完整數據、波段、指標與背離摘要，可直接貼給其他 AI 對話框深入研究">
+            🤖 AI包
+          </button>
           <button id="btnModalExportPng" class="inline-flex items-center gap-0.5 rounded-md bg-emerald-600 hover:bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold text-white transition" title="匯出三圖 PNG">
             <i data-lucide="download" class="h-3 w-3"></i>PNG
           </button>
@@ -874,6 +877,9 @@
           </label>
           <button id="btnLockCompareRange" type="button" class="inline-flex items-center gap-0.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-200 transition" title="鎖定目前時間區間，防止誤滑縮放">
             <span id="lockCmpIcon">🔓</span><span id="lockCmpText">鎖定</span>
+          </button>
+          <button id="btnCopyCompareAiBrief" type="button" class="inline-flex items-center gap-0.5 rounded-md bg-violet-600 hover:bg-violet-500 px-1.5 py-0.5 text-[10px] font-bold text-white transition" title="一鍵複製目前多標的同框可視區間的同步數據與波段摘要，可直接貼給其他 AI 對話框分析">
+            🤖 AI包
           </button>
           <button id="btnCloseCompareModal" type="button" class="rounded-md bg-slate-800 hover:bg-slate-700 p-1 text-slate-300 hover:text-white transition" aria-label="關閉">
             <i data-lucide="x" class="h-3.5 w-3.5"></i>
@@ -9537,6 +9543,7 @@
       for (let i = allDates.length - 1; i >= 0; i--) {
         if (allDates[i] <= toStr) { toDateIdx = i; break; }
       }
+      state.lastCompareSnapshot = { valid, allDates, tf: state.compareTf, mode: state.compareMode, scale: state.compareOverlayScale };
       const applyCmpInitialRange = (ch) => {
         try {
           if (state.compareRange === 'ALL') ch.timeScale().fitContent();
@@ -10206,6 +10213,358 @@
       btnLockCompareRange.addEventListener('click', () => {
         state.compareLocked = !state.compareLocked;
         applyCompareLockState();
+      });
+    }
+
+    // ==================== 🤖 一鍵複製「區間研究包（給 AI 對話框）」 ====================
+    async function copyTextToClipboardWithFeedback(text, btnEl, defaultLabel) {
+      let ok = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        }
+      } catch (e) {}
+      if (!ok) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          ok = document.execCommand('copy');
+          ta.remove();
+        } catch (e) {}
+      }
+      if (ok) {
+        if (btnEl) {
+          btnEl.textContent = '✅ 已複製！';
+          btnEl.classList.remove('bg-violet-600', 'hover:bg-violet-500');
+          btnEl.classList.add('bg-emerald-600');
+          setTimeout(() => {
+            btnEl.textContent = defaultLabel;
+            btnEl.classList.remove('bg-emerald-600');
+            btnEl.classList.add('bg-violet-600', 'hover:bg-violet-500');
+          }, 2200);
+        }
+        if (typeof showToast === 'function') showToast('已複製區間研究包，直接貼到任何 AI 對話框即可分析！', 'ok');
+      } else {
+        if (typeof showToast === 'function') showToast('剪貼簿複製失敗，請確認瀏覽器權限', 'warn');
+      }
+    }
+
+    function fmtAiNum(v, d = 2) {
+      if (v == null || !Number.isFinite(Number(v))) return '-';
+      const n = Number(v);
+      if (Math.abs(n) >= 1000) return n.toFixed(1);
+      return n.toFixed(d);
+    }
+
+    function buildSingleTickerAiBrief() {
+      const curBars = state.modalChartBars || [];
+      if (!curBars.length) return '';
+      const sym = state.modalSymbol || '';
+      const item = (state.data && state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === sym) || {};
+      const name = item['名稱'] || sym;
+      const tfMap = { M: '月線', W: '週線', D: '日線' };
+      const tfLabel = tfMap[state.modalTf] || state.modalTf;
+
+      // 取得目前畫面拉到的精確起訖日期
+      let sIdx = 0, eIdx = curBars.length - 1;
+      try {
+        const vr = state.tvCharts && state.tvCharts.main ? state.tvCharts.main.timeScale().getVisibleLogicalRange() : null;
+        if (vr && Number.isFinite(vr.from) && Number.isFinite(vr.to)) {
+          sIdx = Math.max(0, Math.floor(vr.from));
+          eIdx = Math.min(curBars.length - 1, Math.ceil(vr.to));
+        }
+      } catch (e) {}
+      if (eIdx <= sIdx) { sIdx = 0; eIdx = curBars.length - 1; }
+      const fromStr = curBars[sIdx].t;
+      const toStr = curBars[eIdx].t;
+
+      // 從快取同時準備 月線(M) × 週線(W) × 日線(D) 三層完整指標資料
+      const cached = (state.chartCache && state.chartCache[sym] && state.chartCache[sym].series) || {};
+      const prepTfBars = (tfKey) => {
+        const raw = cached[tfKey] || (tfKey === state.modalTf ? curBars : []);
+        if (!Array.isArray(raw) || !raw.length) return [];
+        const seen = new Set();
+        const arr = raw.filter(b => {
+          if (!b || !b.t || seen.has(b.t)) return false;
+          seen.add(b.t);
+          return true;
+        }).sort((a, b) => a.t.localeCompare(b.t));
+        try { enrichExtraIndicators(arr); } catch (e) {}
+        return arr;
+      };
+
+      const mAll = prepTfBars('M');
+      const wAll = prepTfBars('W');
+      const dAll = prepTfBars('D');
+
+      const sliceByDate = (arr, fStr, tStr, padBefore = 0) => {
+        if (!arr.length) return { slice: [], s: 0, e: -1 };
+        let s = arr.findIndex(b => b.t >= fStr);
+        if (s < 0) s = Math.max(0, arr.length - 1);
+        let e = arr.length - 1;
+        for (let i = arr.length - 1; i >= 0; i--) {
+          if (arr[i].t <= tStr) { e = i; break; }
+        }
+        s = Math.max(0, s - padBefore);
+        if (e < s) e = s;
+        return { slice: arr.slice(s, e + 1), s, e };
+      };
+
+      const sampleUniform = (slice, maxN, extraBars = []) => {
+        if (slice.length <= maxN) return slice;
+        const must = new Set([0, slice.length - 1]);
+        extraBars.forEach(eb => {
+          const idx = slice.indexOf(eb);
+          if (idx >= 0) must.add(idx);
+        });
+        const step = (slice.length - 1) / (maxN - 1);
+        for (let k = 0; k < maxN; k++) must.add(Math.round(k * step));
+        return Array.from(must).sort((a, b) => a - b).map(i => slice[i]);
+      };
+
+      // 掃描某週期區間內的重要技術訊號（KD超賣/超買/金叉死叉、ADX>=40下彎、站上20MA、20MA翻揚、MACD柱收斂翻紅）
+      const scanSignals = (arr, s, e) => {
+        const sigs = [];
+        let kdLowDates = [], kdHighDates = [], kdGold = [], kdDead = [], adxRolls = [], ma20Up = [], macdFlip = [];
+        for (let i = Math.max(1, s); i <= e; i++) {
+          const b = arr[i], p = arr[i - 1], p2 = i >= 2 ? arr[i - 2] : null;
+          if (b.k != null && b.k < 20) kdLowDates.push(`${b.t.slice(0,7)}(K${fmtAiNum(b.k,0)})`);
+          if (b.k != null && b.k > 80) kdHighDates.push(`${b.t.slice(0,7)}(K${fmtAiNum(b.k,0)})`);
+          if (b.k != null && b.d != null && p.k != null && p.d != null) {
+            if (b.k > b.d && p.k <= p.d && b.k <= 45) kdGold.push(`${b.t}(K${fmtAiNum(b.k,1)})`);
+            if (b.k < b.d && p.k >= p.d && b.k >= 55) kdDead.push(`${b.t}(K${fmtAiNum(b.k,1)})`);
+          }
+          if (p2 && p2.adx != null && p.adx != null && b.adx != null) {
+            if ((p.adx >= 40 && p.adx >= p2.adx && b.adx < p.adx) || (p.adx >= 40 && b.adx < 40)) {
+              adxRolls.push(`${b.t}(ADX ${fmtAiNum(p.adx,1)}→${fmtAiNum(b.adx,1)})`);
+            }
+          }
+          if (b.ma20 != null && p.ma20 != null && b.c > b.ma20 && p.c <= p.ma20) ma20Up.push(b.t);
+          if (b.osc != null && p.osc != null && b.osc > 0 && p.osc <= 0) macdFlip.push(b.t);
+        }
+        if (kdLowDates.length) sigs.push(`KD<20超賣區：${Array.from(new Set(kdLowDates)).slice(0, 8).join('、')}`);
+        if (kdHighDates.length) sigs.push(`KD>80超買區：${Array.from(new Set(kdHighDates)).slice(0, 8).join('、')}`);
+        if (kdGold.length) sigs.push(`低檔KD金叉：${kdGold.slice(-5).join('、')}`);
+        if (kdDead.length) sigs.push(`高檔KD死叉：${kdDead.slice(-5).join('、')}`);
+        if (ma20Up.length) sigs.push(`站上20MA：${ma20Up.slice(-5).join('、')}`);
+        if (macdFlip.length) sigs.push(`MACD柱翻紅：${macdFlip.slice(-5).join('、')}`);
+        if (adxRolls.length) sigs.push(`ADX≥40下彎反轉：${adxRolls.slice(-5).join('、')}`);
+        return sigs;
+      };
+
+      const curSlice = curBars.slice(sIdx, eIdx + 1);
+      const first = curSlice[0], last = curSlice[curSlice.length - 1];
+      let hiBar = curSlice[0], loBar = curSlice[0];
+      curSlice.forEach(b => {
+        if (Number(b.h) > Number(hiBar.h)) hiBar = b;
+        if (Number(b.l) < Number(loBar.l)) loBar = b;
+      });
+      const pct = Number(first.c) > 0 ? (((Number(last.c) - Number(first.c)) / Number(first.c)) * 100) : 0;
+      const amp = Number(loBar.l) > 0 ? (((Number(hiBar.h) - Number(loBar.l)) / Number(loBar.l)) * 100) : 0;
+
+      const lines = [
+        `# CFD 啟富達戰情室｜三層週期（月×週×日）區間深度研究包`,
+        `- **研究商品**：${name} (${sym})`,
+        `- **鎖定研究區間**：**${fromStr} ～ ${toStr}**（目前畫面週期：${tfLabel}）`,
+        `- **區間表現**：期初 ${fmtAiNum(first.c)} → 期末 ${fmtAiNum(last.c)}（**${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%**）｜區間高 ${fmtAiNum(hiBar.h)} (${hiBar.t})｜區間低 ${fmtAiNum(loBar.l)} (${loBar.t})｜振幅 ${amp.toFixed(1)}%`
+      ];
+      if (item['Top-Down 總評']) lines.push(`- **目前戰情室總評**：${item['Top-Down 總評']}`);
+      if (item['底部 8 步曲']) lines.push(`- **目前底部 8 步曲**：${item['底部 8 步曲']}`);
+      if (item['頭部 8 步曲']) lines.push(`- **目前頭部 8 步曲**：${item['頭部 8 步曲']}`);
+
+      // === 一、月線（長線戰略位階：往前多帶 3 個月當背景）===
+      const mWin = sliceByDate(mAll, fromStr, toStr, 3);
+      if (mWin.slice.length) {
+        const mSigs = scanSignals(mAll, mWin.s, mWin.e);
+        let mDivs = [];
+        try {
+          const dv = detectIndicatorDivergences(mAll, mWin.s, mWin.e, 'M');
+          (dv.kd || []).forEach(x => mDivs.push(`月KD${x.type === 'bear' ? '頂' : '底'}背離(${x.p1.date.slice(0,7)}→${x.p2.date.slice(0,7)})`));
+          (dv.macd || []).forEach(x => mDivs.push(`月MACD${x.type === 'bear' ? '頂' : '底'}背離(${x.p1.date.slice(0,7)}→${x.p2.date.slice(0,7)})`));
+        } catch (e) {}
+        lines.push(``, `## 一、月線大格局（長線位階｜含區間前 3 個月背景）`);
+        if (mSigs.length) lines.push(`- **月線關鍵訊號**：${mSigs.join('｜')}`);
+        if (mDivs.length) lines.push(`- **月線背離**：${mDivs.join('、')}`);
+        lines.push(`| 月份 | 收盤 | 月20MA | 月60MA | 月K/D | 月DIF/OSC | 月ADX | 月RSI14 | 備註 |`);
+        lines.push(`| --- | ---: | ---: | ---: | --- | --- | ---: | ---: | --- |`);
+        const mSample = sampleUniform(mWin.slice, 18);
+        mSample.forEach((b, idx) => {
+          const p = idx > 0 ? mSample[idx - 1] : null;
+          const tags = [];
+          if (b.k != null && b.k < 20) tags.push('月KD<20超賣');
+          if (b.k != null && b.k > 80) tags.push('月KD>80超買');
+          if (p && b.k != null && b.d != null && p.k != null && p.d != null) {
+            if (b.k > b.d && p.k <= p.d) tags.push('月KD金叉');
+            if (b.k < b.d && p.k >= p.d) tags.push('月KD死叉');
+          }
+          if (b.adx != null && b.adx >= 40) tags.push('ADX≥40');
+          lines.push(`| ${b.t.slice(0, 7)} | ${fmtAiNum(b.c)} | ${fmtAiNum(b.ma20)} | ${fmtAiNum(b.ma60)} | ${fmtAiNum(b.k,1)}/${fmtAiNum(b.d,1)} | ${fmtAiNum(b.dif)}/${fmtAiNum(b.osc)} | ${fmtAiNum(b.adx,1)} | ${fmtAiNum(b.rsi14,1)} | ${tags.join(' / ') || '-'} |`);
+        });
+      }
+
+      // === 二、週線（中線結構與底部／頭部領先訊號）===
+      const wWin = sliceByDate(wAll, fromStr, toStr, 2);
+      if (wWin.slice.length) {
+        const wSigs = scanSignals(wAll, wWin.s, wWin.e);
+        let wDivs = [];
+        try {
+          const dv = detectIndicatorDivergences(wAll, wWin.s, wWin.e, 'W');
+          (dv.kd || []).forEach(x => wDivs.push(`週KD${x.type === 'bear' ? '頂' : '底'}背離(${x.p1.date}→${x.p2.date})`));
+          (dv.macd || []).forEach(x => wDivs.push(`週MACD${x.type === 'bear' ? '頂' : '底'}背離(${x.p1.date}→${x.p2.date})`));
+        } catch (e) {}
+        lines.push(``, `## 二、週線中波段（領先結構與轉折訊號）`);
+        if (wSigs.length) lines.push(`- **週線關鍵訊號**：${wSigs.join('｜')}`);
+        if (wDivs.length) lines.push(`- **週線背離**：${wDivs.join('、')}`);
+        lines.push(`| 週別 | 收盤 | 週20MA | 週60MA | 週K/D | 週DIF/OSC | 週+DI/-DI/ADX |`);
+        lines.push(`| --- | ---: | ---: | ---: | --- | --- | --- |`);
+        const wSample = sampleUniform(wWin.slice, 16);
+        wSample.forEach(b => {
+          lines.push(`| ${b.t} | ${fmtAiNum(b.c)} | ${fmtAiNum(b.ma20)} | ${fmtAiNum(b.ma60)} | ${fmtAiNum(b.k,1)}/${fmtAiNum(b.d,1)} | ${fmtAiNum(b.dif)}/${fmtAiNum(b.osc)} | ${fmtAiNum(b.pdi,1)}/${fmtAiNum(b.mdi,1)}/${fmtAiNum(b.adx,1)} |`);
+        });
+      }
+
+      // === 三、日線（短線精準觸發、型態、波段與背離）===
+      const dWin = sliceByDate(dAll, fromStr, toStr, 0);
+      if (dWin.slice.length) {
+        const dSigs = scanSignals(dAll, dWin.s, dWin.e);
+        let dDivs = [], dPat = '', dSwings = '';
+        try {
+          const dv = detectIndicatorDivergences(dAll, dWin.s, dWin.e, 'D');
+          (dv.kd || []).forEach(x => dDivs.push(`日KD${x.type === 'bear' ? '頂' : '底'}背離(${x.status === 'forming' ? '形成中' : '已確認'}:${x.p1.date}→${x.p2.date})`));
+          (dv.macd || []).forEach(x => dDivs.push(`日MACD${x.type === 'bear' ? '頂' : '底'}背離(${x.status === 'forming' ? '形成中' : '已確認'}:${x.p1.date}→${x.p2.date})`));
+        } catch (e) {}
+        try {
+          const pat = analyzeChartPatternAndForecast(dWin.slice, 'D');
+          if (pat && pat.geometry) {
+            const g = pat.geometry;
+            dPat = `${pat.patternName}` + (g.neckPrice != null ? `｜頸線 ${fmtAiNum(g.neckPrice)}` : '') + (g.bullTarget != null ? `｜多方目標 ${fmtAiNum(g.bullTarget)}` : '') + (g.bearTarget != null ? `｜空方目標 ${fmtAiNum(g.bearTarget)}` : '');
+          }
+        } catch (e) {}
+        try {
+          const sw = calcChartSwingPivots(dWin.slice, 'D');
+          if (sw && sw.length) dSwings = sw.slice(-12).map(sv => `${sv.date} ${sv.type === 'H' ? '高' : '低'}${fmtAiNum(sv.price)}`).join(' → ');
+        } catch (e) {}
+
+        let dHi = dWin.slice[0], dLo = dWin.slice[0];
+        dWin.slice.forEach(b => {
+          if (Number(b.h) > Number(dHi.h)) dHi = b;
+          if (Number(b.l) < Number(dLo.l)) dLo = b;
+        });
+
+        lines.push(``, `## 三、日線短線結構（8 步曲、均線、波段與背離）`);
+        if (dSigs.length) lines.push(`- **日線關鍵訊號**：${dSigs.join('｜')}`);
+        if (dPat) lines.push(`- **日線型態判讀**：${dPat}`);
+        if (dDivs.length) lines.push(`- **日線背離**：${dDivs.join('、')}`);
+        if (dSwings) lines.push(`- **日線關鍵波段**：${dSwings}`);
+        lines.push(`| 日期 | 收盤 | 20MA | 60MA | 260MA | K/D | DIF/OSC | +DI/-DI/ADX | RSI14 |`);
+        lines.push(`| --- | ---: | ---: | ---: | ---: | --- | --- | --- | ---: |`);
+        const dSample = sampleUniform(dWin.slice, 20, [dHi, dLo]);
+        dSample.forEach(b => {
+          lines.push(`| ${b.t} | ${fmtAiNum(b.c)} | ${fmtAiNum(b.ma20)} | ${fmtAiNum(b.ma60)} | ${fmtAiNum(b.ma260)} | ${fmtAiNum(b.k,1)}/${fmtAiNum(b.d,1)} | ${fmtAiNum(b.dif)}/${fmtAiNum(b.osc)} | ${fmtAiNum(b.pdi,1)}/${fmtAiNum(b.mdi,1)}/${fmtAiNum(b.adx,1)} | ${fmtAiNum(b.rsi14,1)} |`);
+        });
+      }
+
+      lines.push(
+        ``,
+        `## 我想研究的問題（請結合啟富達工具書與當時總經事件協助復盤）`,
+        `請根據以上 **${name} (${sym})** 在 **${fromStr} ～ ${toStr}** 的「月線 × 週線 × 日線」三層完整數據，幫我深入拆解：`,
+        `1. **月線大格局位階**：這段期間月線（如月 KD < 20、月 MACD 收斂、長均線支撐或月 ADX）釋出了什麼提前布局的訊號？`,
+        `2. **週線 × 日線領先訊號（不只老師提到的，還要挖出工具書上其他可學習的細節）**：請對照底部／頭部 8 步曲、均線扣抵與糾結、KD／MACD／RSI 背離、DMI（ADX≥40 下彎）、量價與型態頸線，指出這段期間依序出現了哪些**領先共振訊號**？`,
+        `3. **當時總經與消息面驗證**：請搜尋並對照 ${fromStr} ～ ${toStr} 期間影響 ${name} 的關鍵總經／政策／供需新聞，說明基本面與技術面如何呼應。`,
+        `4. **未來實戰選商品檢查清單**：請幫我整理成一份 5～7 條具體的「提早捕捉起漲／轉折訊號 Checklist」，讓我未來篩選其他商品時可以直接照著檢查。`
+      );
+      return lines.join('\n');
+    }
+
+    function buildCompareAiBrief() {
+      const snap = state.lastCompareSnapshot;
+      if (!snap || !snap.valid || !snap.valid.length) return '';
+      const allDates = snap.allDates || [];
+      let sIdx = 0, eIdx = allDates.length - 1;
+      try {
+        const vr = state.compareCharts && state.compareCharts[0] ? state.compareCharts[0].timeScale().getVisibleLogicalRange() : null;
+        if (vr && Number.isFinite(vr.from) && Number.isFinite(vr.to)) {
+          sIdx = Math.max(0, Math.floor(vr.from));
+          eIdx = Math.min(allDates.length - 1, Math.ceil(vr.to));
+        }
+      } catch (e) {}
+      if (eIdx <= sIdx) { sIdx = 0; eIdx = allDates.length - 1; }
+      const fromStr = allDates[sIdx] || '';
+      const toStr = allDates[eIdx] || '';
+      const tfMap = { M: '月線', W: '週線', D: '日線' };
+      const tfLabel = tfMap[snap.tf] || snap.tf;
+
+      const lines = [
+        `# CFD 戰情室｜多標的同框區間研究包`,
+        `- **比較標的**：${snap.valid.map(v => `${v.name} (${v.sym})`).join(' vs ')}`,
+        `- **週期與可視區間**：${tfLabel}｜${fromStr} ～ ${toStr}`,
+        ``,
+        `## 各標的區間表現總表`,
+        `| 標的 | 期初收盤 | 期末收盤 | 區間漲跌幅 | 區間最高 (日期) | 區間最低 (日期) | 期末 KD | 期末 ADX |`,
+        `| --- | ---: | ---: | ---: | --- | --- | --- | ---: |`
+      ];
+
+      const perTickerVis = snap.valid.map(v => {
+        const vis = (v.bars || []).filter(b => (!fromStr || b.t >= fromStr) && (!toStr || b.t <= toStr));
+        const arr = vis.length ? vis : (v.bars || []);
+        const f = arr[0], l = arr[arr.length - 1];
+        let hi = f, lo = f;
+        arr.forEach(b => {
+          if (Number(b.c) > Number(hi.c)) hi = b;
+          if (Number(b.c) < Number(lo.c)) lo = b;
+        });
+        const pct = f && Number(f.c) > 0 ? ((Number(l.c) - Number(f.c)) / Number(f.c)) * 100 : 0;
+        lines.push(`| ${v.name} | ${fmtAiNum(f && f.c)} | ${fmtAiNum(l && l.c)} | ${pct >= 0 ? '+' : ''}${pct.toFixed(2)}% | ${fmtAiNum(hi && hi.c)} (${hi && hi.t}) | ${fmtAiNum(lo && lo.c)} (${lo && lo.t}) | ${fmtAiNum(l && l.k,1)}/${fmtAiNum(l && l.d,1)} | ${fmtAiNum(l && l.adx,1)} |`);
+        return { v, arr, base: f ? Number(f.c) : 1 };
+      });
+
+      // 共同日期取樣對照表（約 22 個時間點）
+      const visDates = allDates.slice(sIdx, eIdx + 1);
+      const targetN = Math.min(22, visDates.length);
+      const step = visDates.length > targetN ? (visDates.length - 1) / (targetN - 1) : 1;
+      const sampleDates = [];
+      const seenD = new Set();
+      for (let k = 0; k < targetN; k++) {
+        const d = visDates[Math.round(k * step)];
+        if (d && !seenD.has(d)) { seenD.add(d); sampleDates.push(d); }
+      }
+      lines.push(``, `## 多標的同步走勢對照表（收盤價 / 區間累積%）`);
+      lines.push(`| 日期 | ` + snap.valid.map(v => `${v.name}`).join(' | ') + ` |`);
+      lines.push(`| --- | ` + snap.valid.map(() => '---').join(' | ') + ` |`);
+      sampleDates.forEach(d => {
+        const cols = perTickerVis.map(({ v, base }) => {
+          const b = v.map && v.map.get(d);
+          if (!b) return '-';
+          const pct = base > 0 ? ((Number(b.c) - base) / base) * 100 : 0;
+          return `${fmtAiNum(b.c)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
+        });
+        lines.push(`| ${d} | ${cols.join(' | ')} |`);
+      });
+
+      lines.push(``, `請根據以上 **${fromStr} ～ ${toStr}**（${tfLabel}）的多標的同步數據，結合當時總經事件與產業連動，幫我分析：`, `1. 這些標的在這段區間呈現正相關、負相關，還是領先／落後關係？`, `2. 轉折點背後的共同宏觀催化劑或分歧原因是什麼？`, `3. 目前相對強弱與後續可觀察的連動訊號為何？`);
+      return lines.join('\n');
+    }
+
+    const btnCopySingleAiBrief = document.getElementById('btnCopySingleAiBrief');
+    if (btnCopySingleAiBrief) {
+      btnCopySingleAiBrief.addEventListener('click', () => {
+        const text = buildSingleTickerAiBrief();
+        if (!text) return;
+        copyTextToClipboardWithFeedback(text, btnCopySingleAiBrief, '🤖 AI包');
+      });
+    }
+    const btnCopyCompareAiBrief = document.getElementById('btnCopyCompareAiBrief');
+    if (btnCopyCompareAiBrief) {
+      btnCopyCompareAiBrief.addEventListener('click', () => {
+        const text = buildCompareAiBrief();
+        if (!text) return;
+        copyTextToClipboardWithFeedback(text, btnCopyCompareAiBrief, '🤖 AI包');
       });
     }
     const cmpAddTickerSelect = document.getElementById('cmpAddTickerSelect');
