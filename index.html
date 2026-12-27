@@ -2779,12 +2779,9 @@
       } catch (e) {
         state.activeIndicators = Object.assign({}, DEFAULT_INDICATORS);
       }
-      try {
-        const savedOv = JSON.parse(localStorage.getItem('cfd_main_overlays_v1') || 'null');
-        state.mainOverlays = Object.assign({}, DEFAULT_MAIN_OVERLAYS, savedOv || {});
-      } catch (e) {
-        state.mainOverlays = Object.assign({}, DEFAULT_MAIN_OVERLAYS);
-      }
+      // 主圖疊加指標預設全部空白，不自動帶入舊紀錄
+      state.mainOverlays = Object.assign({}, DEFAULT_MAIN_OVERLAYS);
+      try { localStorage.removeItem('cfd_main_overlays_v1'); } catch (e) {}
     })();
 
     function renderMainOverlayToggleBar() {
@@ -2801,7 +2798,7 @@
         btn.onclick = () => {
           const k = btn.dataset.mainOvKey;
           state.mainOverlays[k] = !state.mainOverlays[k];
-          try { localStorage.setItem('cfd_main_overlays_v1', JSON.stringify(state.mainOverlays)); } catch (e) {}
+          // 單次觀察不記憶主圖疊加，下次點開維持空白
           renderMainOverlayToggleBar();
           renderModalCharts();
         };
@@ -4850,6 +4847,12 @@
       state.modalSymbol = symbol;
       state.modalTf = 'D';
       state.modalRange = '1Y';
+      // 每次點進元素時，主圖疊加指標預設清空為空白（不預選 KD 或其他疊加）
+      state.mainOverlays = Object.assign({}, DEFAULT_MAIN_OVERLAYS);
+      const ovRow = document.getElementById('mainOverlayRowWrap');
+      if (ovRow) ovRow.classList.add('hidden');
+      const ovLeg = document.getElementById('mainOverlayLegend');
+      if (ovLeg) { ovLeg.classList.add('hidden'); ovLeg.innerHTML = ''; }
       document.querySelectorAll('.chart-range-btn').forEach(b => {
         const active = b.dataset.range === state.modalRange;
         b.className = 'chart-range-btn rounded px-1 py-0.5 transition ' + (active ? 'font-bold bg-sky-600 text-white' : 'font-semibold text-slate-300 hover:text-white');
@@ -6326,7 +6329,7 @@
         KD:   `<span class="font-bold text-slate-300">KD (9,3,3) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('KD')}</span></span><span class="text-slate-400"><span class="text-amber-400">K線</span> / <span class="text-cyan-400">D線</span> (20/80)</span>`,
         MACD: `<span class="font-bold text-slate-300">MACD (12,26,9) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('MACD')}</span></span><span class="text-slate-400"><span class="text-indigo-400">DIF</span> / <span class="text-amber-400">DEA</span> / 柱狀體</span>`,
         RSI:  `<span class="font-bold text-slate-300">RSI (6,14) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('RSI')}</span></span><span class="text-slate-400"><span class="text-pink-400">RSI6</span> / <span class="text-cyan-400">RSI14</span> (30/70)</span>`,
-        DMI:  `<span class="font-bold text-slate-300">DMI (14) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('DMI')}</span></span><span class="text-slate-400"><span class="text-rose-400">+DI</span> / <span class="text-emerald-400">-DI</span> / <span class="text-amber-400">ADX</span> (25趨勢 / 40反轉)</span>`,
+        DMI:  `<span class="font-bold text-slate-300">DMI (14) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('DMI')}</span></span><span class="text-slate-400"><span class="text-rose-400">+DI</span> / <span class="text-emerald-400">-DI</span> / <span class="text-amber-400">ADX</span> (25趨勢 / <span class="text-orange-400">▼40↓下彎</span>)</span>`,
         TRIX: `<span class="font-bold text-slate-300">TRIX (12,9) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('TRIX')}</span></span><span class="text-slate-400"><span class="text-purple-400">TRIX</span> / <span class="text-amber-400">TRMA</span> (0軸線)</span>`,
         CCI:  `<span class="font-bold text-slate-300">CCI (14) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('CCI')}</span></span><span class="text-slate-400"><span class="text-orange-400">CCI</span> (+100 / -100)</span>`,
         WR:   `<span class="font-bold text-slate-300">WR 威廉指標 (14) <span class="font-normal text-[10px] ml-1.5">${getIndicatorMeaning('WR')}</span></span><span class="text-slate-400"><span class="text-sky-400">WR</span> (-20 / -80)</span>`
@@ -6412,14 +6415,17 @@
           let lastRollIdx = -99;
           for (let i = 2; i < bars.length; i++) {
             const a0 = bars[i - 2].adx, a1 = bars[i - 1].adx, a2 = bars[i].adx;
-            if (a0 != null && a1 != null && a2 != null && a1 >= 40 && a1 >= a0 && a2 < a1 && (i - lastRollIdx) >= 8) {
+            if (a0 == null || a1 == null || a2 == null) continue;
+            const peakRoll = (a1 >= 40 && a1 >= a0 && a2 < a1);
+            const crossDown40 = (a1 >= 40 && a2 < 40);
+            if ((peakRoll || crossDown40) && (i - lastRollIdx) >= 6) {
               adxMarkers.push({
                 time: bars[i].t,
                 position: 'aboveBar',
                 color: '#f97316',
                 shape: 'arrowDown',
-                size: 0.35,
-                text: ''
+                size: 0.65,
+                text: '40↓'
               });
               lastRollIdx = i;
             }
@@ -6732,8 +6738,14 @@
               <div class="border-t border-slate-800 pt-1 text-[10px] text-slate-300 space-y-0.5">
                 <div><span class="text-amber-300">20MA</span> ${fmt(b.ma20)} ｜ <span class="text-sky-300">60MA</span> ${fmt(b.ma60)}</div>
                 ${b.ma260 != null || b.ema850 != null ? '<div>' + (b.ma260 != null ? '<span class="text-purple-300">260MA</span> ' + fmt(b.ma260) : '') + (b.ema850 != null ? ' ｜ <span class="text-rose-300">850EMA</span> ' + fmt(b.ema850) : '') + '</div>' : ''}
-                <div><span class="text-amber-300">K</span> ${fmt(b.k)} ｜ <span class="text-cyan-300">D</span> ${fmt(b.d)}</div>
-                <div><span class="text-indigo-300">DIF</span> ${fmt(b.dif)} ｜ <span class="text-amber-300">DEA</span> ${fmt(b.dea)} ｜ <span class="${(b.osc || 0) >= 0 ? 'text-rose-300' : 'text-emerald-300'}">OSC</span> ${fmt(b.osc)}</div>
+                ${(state.activeIndicators.VOL || ov.VOL) && b.v != null ? '<div><span class="text-slate-400">量</span> ' + fmtVolumeHuman(b.v) + '</div>' : ''}
+                ${(state.activeIndicators.KD || ov.KD) ? '<div><span class="text-amber-300">K</span> ' + fmt(b.k) + ' ｜ <span class="text-cyan-300">D</span> ' + fmt(b.d) + '</div>' : ''}
+                ${(state.activeIndicators.MACD || ov.MACD) ? '<div><span class="text-indigo-300">DIF</span> ' + fmt(b.dif) + ' ｜ <span class="text-amber-300">DEA</span> ' + fmt(b.dea) + ' ｜ <span class="' + ((b.osc || 0) >= 0 ? 'text-rose-300' : 'text-emerald-300') + '">OSC</span> ' + fmt(b.osc) + '</div>' : ''}
+                ${(state.activeIndicators.RSI || ov.RSI) && b.rsi14 != null ? '<div><span class="text-pink-300">RSI6</span> ' + fmt(b.rsi6) + ' ｜ <span class="text-cyan-300">RSI14</span> ' + fmt(b.rsi14) + '</div>' : ''}
+                ${(state.activeIndicators.DMI || ov.DMI) && b.pdi != null ? '<div><span class="text-rose-300">+DI</span> ' + fmt(b.pdi) + ' ｜ <span class="text-emerald-300">-DI</span> ' + fmt(b.mdi) + ' ｜ <span class="' + (b.adx >= 40 ? 'text-orange-400 font-bold' : 'text-amber-300') + '">ADX</span> ' + fmt(b.adx) + (b.adx >= 40 ? ' <span class="text-orange-400">≥40</span>' : '') + '</div>' : ''}
+                ${(state.activeIndicators.TRIX || ov.TRIX) && b.trix != null ? '<div><span class="text-purple-300">TRIX</span> ' + Number(b.trix).toFixed(3) + ' ｜ <span class="text-amber-300">TRMA</span> ' + (b.trma != null ? Number(b.trma).toFixed(3) : '—') + '</div>' : ''}
+                ${(state.activeIndicators.CCI || ov.CCI) && b.cci != null ? '<div><span class="text-orange-300">CCI</span> ' + fmt(b.cci) + '</div>' : ''}
+                ${(state.activeIndicators.WR || ov.WR) && b.wr != null ? '<div><span class="text-sky-300">WR</span> ' + fmt(b.wr) + '</div>' : ''}
               </div>
             `;
             const wrapRect = wrapEl.getBoundingClientRect();
