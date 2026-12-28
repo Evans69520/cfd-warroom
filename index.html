@@ -2728,6 +2728,393 @@
       });
     }
 
+    // =========================================================================
+    // 🛡️ v2 核心資料修復模組（根治期貨漏月、禁止月線降級週線、杜絕末月重複）
+    // =========================================================================
+    /**
+     * 1. 日 K 清洗：排序、依日期去重（同日保留最後一筆）、過濾 Yahoo 空值 K 棒
+     * bar 格式: { date: 'YYYY-MM-DD', open, high, low, close, volume }
+     */
+    function normalizeDailyBars(rawBars) {
+      const byDate = new Map();
+      for (const b of rawBars || []) {
+        if (!b || !b.date) continue;
+        const dateStr = String(b.date).slice(0, 10);
+        const o = Number(b.open), h = Number(b.high), l = Number(b.low), c = Number(b.close);
+        if (!Number.isFinite(o) || !Number.isFinite(h) || !Number.isFinite(l) || !Number.isFinite(c)) continue;
+        if (o <= 0 || h <= 0 || l <= 0 || c <= 0) continue;
+        byDate.set(dateStr, {
+          date: dateStr,
+          open: o,
+          high: h,
+          low: l,
+          close: c,
+          volume: Number.isFinite(Number(b.volume)) ? Number(b.volume) : 0,
+        });
+      }
+      return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    /**
+     * 2. 取得週期唯一 Key（全程用 UTC 運算避免時區位移）
+     * - weekly: 該週週一 YYYY-MM-DD
+     * - monthly: YYYY-MM
+     */
+    function getPeriodKey(dateStr, mode) {
+      const clean = String(dateStr).slice(0, 10);
+      if (mode === 'monthly') return clean.slice(0, 7); // 'YYYY-MM'
+      const [y, m, d] = clean.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      const day = dt.getUTCDay(); // 0=Sun, 1=Mon...
+      const diffToMon = day === 0 ? -6 : 1 - day;
+      dt.setUTCDate(dt.getUTCDate() + diffToMon);
+      return dt.toISOString().slice(0, 10);
+    }
+
+    /**
+     * 3. 由完整日 K 重採樣產出標準週 K / 月 K（徹底解決漏月、末月重複與誤抓週線）
+     */
+    function resampleDailyBars(rawDailyBars, mode /* 'weekly' | 'monthly' */) {
+      const daily = normalizeDailyBars(rawDailyBars);
+      const bucketMap = new Map();
+
+      for (const bar of daily) {
+        const key = getPeriodKey(bar.date, mode);
+        if (!bucketMap.has(key)) {
+          bucketMap.set(key, {
+            periodKey: key,        // 月線為 'YYYY-MM'，週線為週一 'YYYY-MM-DD'
+            date: bar.date,        // 該週期內最後一個交易日
+            open: bar.open,
+            high: bar.high,
+            low: bar.low,
+            close: bar.close,
+            volume: bar.volume,
+            barCount: 1,
+          });
+        } else {
+          const cur = bucketMap.get(key);
+          cur.date = bar.date;
+          cur.high = Math.max(cur.high, bar.high);
+          cur.low = Math.min(cur.low, bar.low);
+          cur.close = bar.close;
+          cur.volume += bar.volume;
+          cur.barCount += 1;
+        }
+      }
+
+      return Array.from(bucketMap.values()).sort((a, b) => a.periodKey.localeCompare(b.periodKey));
+    }
+
+    /**
+     * 4. 安全合併最新即時/盤中報價（同月/同週覆寫，絕不重複 append）
+     */
+    function upsertLatestBar(periodBars, latestDailyBar, mode) {
+      if (!latestDailyBar || !Number.isFinite(Number(latestDailyBar.close))) return periodBars;
+      const key = getPeriodKey(latestDailyBar.date, mode);
+      const list = periodBars.map(b => ({ ...b }));
+      const last = list[list.length - 1];
+
+      if (last && last.periodKey === key) {
+        last.date = latestDailyBar.date.slice(0, 10);
+        last.high = Math.max(last.high, Number(latestDailyBar.high ?? latestDailyBar.close));
+        last.low = Math.min(last.low, Number(latestDailyBar.low ?? latestDailyBar.close));
+        last.close = Number(latestDailyBar.close);
+        return list;
+      }
+      list.push({
+        periodKey: key,
+        date: latestDailyBar.date.slice(0, 10),
+        open: Number(latestDailyBar.open ?? latestDailyBar.close),
+        high: Number(latestDailyBar.high ?? latestDailyBar.close),
+        low: Number(latestDailyBar.low ?? latestDailyBar.close),
+        close: Number(latestDailyBar.close),
+        volume: Number(latestDailyBar.volume ?? 0),
+        barCount: 1,
+      });
+      return list;
+    }
+
+    /**
+     * 5. 安全計算均線：樣本數不足回傳 null，嚴禁降級成短週期
+     */
+    function calcSMA(values, period) {
+      return values.map((_, idx) => {
+        if (idx < period - 1) return null;
+        let sum = 0;
+        for (let j = idx - period + 1; j <= idx; j++) {
+          if (values[j] == null || !Number.isFinite(values[j])) return null;
+          sum += values[j];
+        }
+        return +(sum / period).toFixed(2);
+      });
+    }
+
+    /**
+     * 6. 月線資料完整性健檢（匯出研究包與計算總評前必跑）
+     */
+    function validateMonthlySeries(monthlyBars) {
+      const seen = new Set();
+      const warnings = [];
+      for (const b of monthlyBars || []) {
+        const pk = b.periodKey || String(b.t || b.date || '').slice(0, 7);
+        if (seen.has(pk)) {
+          warnings.push(`偵測到重複月份 ${pk}`);
+        }
+        seen.add(pk);
+      }
+      if ((monthlyBars || []).length < 60) {
+        warnings.push(`月 K 僅 ${(monthlyBars || []).length} 根（不足 60 根），月 60MA 顯示 N/A，未降級週線`);
+      }
+      return { ok: warnings.length === 0, totalMonths: (monthlyBars || []).length, warnings };
+    }
+
+    /** 由乾淨 OHLCV 陣列重算基礎 MA / KD / MACD，確保重採樣後所有指標 100% 一致 */
+    function rebuildCoreIndicatorsForSeries(ohlcvBars, withMa260, origMap) {
+      const closes = ohlcvBars.map(b => b.close);
+      const ma20 = calcSMA(closes, 20);
+      const ma60 = calcSMA(closes, 60);
+      const ma260 = withMa260 ? calcSMA(closes, 260) : null;
+
+      // KD(9,3,3)
+      const n = ohlcvBars.length;
+      const kArr = new Array(n).fill(null);
+      const dArr = new Array(n).fill(null);
+      let prevK = 50, prevD = 50;
+      for (let i = 0; i < n; i++) {
+        if (i < 8) continue;
+        let hi = -Infinity, lo = Infinity;
+        for (let j = i - 8; j <= i; j++) {
+          if (ohlcvBars[j].high > hi) hi = ohlcvBars[j].high;
+          if (ohlcvBars[j].low < lo) lo = ohlcvBars[j].low;
+        }
+        const rsv = hi === lo ? 50 : ((ohlcvBars[i].close - lo) / (hi - lo)) * 100;
+        const k = (2 / 3) * prevK + (1 / 3) * rsv;
+        const d = (2 / 3) * prevD + (1 / 3) * k;
+        kArr[i] = +k.toFixed(1);
+        dArr[i] = +d.toFixed(1);
+        prevK = k; prevD = d;
+      }
+
+      // MACD(12,26,9)
+      const calcEmaArr = (vals, p) => {
+        const out = new Array(vals.length).fill(null);
+        if (vals.length < p) return out;
+        let sum = 0;
+        for (let i = 0; i < p; i++) sum += vals[i];
+        let ema = sum / p;
+        out[p - 1] = ema;
+        const mult = 2 / (p + 1);
+        for (let i = p; i < vals.length; i++) {
+          ema = (vals[i] - ema) * mult + ema;
+          out[i] = ema;
+        }
+        return out;
+      };
+      const e12 = calcEmaArr(closes, 12);
+      const e26 = calcEmaArr(closes, 26);
+      const difArr = new Array(n).fill(null);
+      const deaArr = new Array(n).fill(null);
+      const oscArr = new Array(n).fill(null);
+      const validDifs = [];
+      for (let i = 0; i < n; i++) {
+        if (e12[i] !== null && e26[i] !== null) {
+          difArr[i] = e12[i] - e26[i];
+          validDifs.push({ i, v: difArr[i] });
+        }
+      }
+      if (validDifs.length >= 9) {
+        let sum = 0;
+        for (let j = 0; j < 9; j++) sum += validDifs[j].v;
+        let dea = sum / 9;
+        deaArr[validDifs[8].i] = dea;
+        oscArr[validDifs[8].i] = difArr[validDifs[8].i] - dea;
+        const mult = 2 / 10;
+        for (let j = 9; j < validDifs.length; j++) {
+          dea = (validDifs[j].v - dea) * mult + dea;
+          const idx = validDifs[j].i;
+          deaArr[idx] = dea;
+          oscArr[idx] = difArr[idx] - dea;
+        }
+      }
+
+      return ohlcvBars.map((b, i) => {
+        const prev = origMap && origMap.get(b.date);
+        const row = {
+          t: b.date,
+          periodKey: b.periodKey || b.date,
+          o: +b.open.toFixed(2),
+          h: +b.high.toFixed(2),
+          l: +b.low.toFixed(2),
+          c: +b.close.toFixed(2),
+          v: Math.round(b.volume || 0),
+          ma20: ma20[i],
+          ma60: ma60[i],
+          ma260: ma260 ? ma260[i] : null,
+          k: kArr[i],
+          d: dArr[i],
+          dif: difArr[i] !== null ? +difArr[i].toFixed(3) : null,
+          dea: deaArr[i] !== null ? +deaArr[i].toFixed(3) : null,
+          osc: oscArr[i] !== null ? +oscArr[i].toFixed(3) : null
+        };
+        if (prev && prev.ema850 != null) row.ema850 = prev.ema850;
+        return row;
+      });
+    }
+
+    /** 前端自癒清洗管線：由日 K 重採樣覆寫週/月 K，即使舊快取含漏月或重複末月也能立即修復 */
+    function sanitizeChartSeriesData(series) {
+      if (!series || typeof series !== 'object') return series;
+      const rawD = Array.isArray(series.D) ? series.D : [];
+      if (!rawD.length) return series;
+
+      const origDMap = new Map();
+      rawD.forEach(b => { if (b && b.t) origDMap.set(String(b.t).slice(0, 10), b); });
+
+      const cleanD = normalizeDailyBars(rawD.map(b => ({
+        date: b.t || b.date,
+        open: b.o ?? b.open,
+        high: b.h ?? b.high,
+        low: b.l ?? b.low,
+        close: b.c ?? b.close,
+        volume: b.v ?? b.volume ?? 0
+      })));
+      if (!cleanD.length) return series;
+
+      const resampledW = resampleDailyBars(cleanD, 'weekly');
+      let resampledM = resampleDailyBars(cleanD, 'monthly');
+
+      // 若後端已有更早於日K起始月的歷史月線（如 20 年長週期），僅在確認為真實月線（非週線）時安全銜接於前段
+      const firstDMonth = cleanD[0].date.slice(0, 7);
+      const rawM = Array.isArray(series.M) ? series.M : [];
+      if (rawM.length > 0) {
+        const preMap = new Map();
+        rawM.forEach(b => {
+          const dt = String(b.t || b.date || '').slice(0, 10);
+          const pk = dt.slice(0, 7);
+          const o = Number(b.o ?? b.open), h = Number(b.h ?? b.high), l = Number(b.l ?? b.low), c = Number(b.c ?? b.close);
+          if (!pk || pk >= firstDMonth || !Number.isFinite(c) || c <= 0) return;
+          preMap.set(pk, {
+            periodKey: pk,
+            date: dt,
+            open: Number.isFinite(o) && o > 0 ? o : c,
+            high: Number.isFinite(h) && h > 0 ? h : c,
+            low: Number.isFinite(l) && l > 0 ? l : c,
+            close: c,
+            volume: Number.isFinite(Number(b.v ?? b.volume)) ? Number(b.v ?? b.volume) : 0,
+            barCount: 1
+          });
+        });
+        const preMonths = Array.from(preMap.values()).sort((a, b) => a.periodKey.localeCompare(b.periodKey));
+        if (preMonths.length > 0) {
+          const mergedMMap = new Map();
+          preMonths.forEach(b => mergedMMap.set(b.periodKey, b));
+          resampledM.forEach(b => mergedMMap.set(b.periodKey, b)); // 日K重採樣月K一律覆寫同月
+          resampledM = Array.from(mergedMMap.values()).sort((a, b) => a.periodKey.localeCompare(b.periodKey));
+        }
+      }
+
+      // 安全 upsert 最新日 K，確保末月/末週絕不重複 append
+      const latestD = cleanD[cleanD.length - 1];
+      const finalW = upsertLatestBar(resampledW, latestD, 'weekly');
+      const finalM = upsertLatestBar(resampledM, latestD, 'monthly');
+
+      const outM = rebuildCoreIndicatorsForSeries(finalM, false, null);
+      const outW = rebuildCoreIndicatorsForSeries(finalW, false, null);
+      const outD = rebuildCoreIndicatorsForSeries(cleanD, true, origDMap);
+
+      return Object.assign({}, series, {
+        M: outM,
+        W: outW,
+        D: outD,
+        monthlyValidation: validateMonthlySeries(outM),
+        monthlySource: '日K重採樣月K'
+      });
+    }
+
+    /** v2 四大戰情室防雷規則即時評估器（同步用於總評顯示與 AI 研究包匯出） */
+    function evaluateV2Guards(symbol, name, mBars, wBars, dBars, item) {
+      const sym = String(symbol || '');
+      const nm = String(name || '');
+      const warnings = [];
+      let overrideVerdict = null;
+
+      // 1. 槓桿正 2 ETF 專屬識別與警語
+      const isLeveraged2x = /L\.TW$/i.test(sym) || /正\s*2|2X/i.test(nm);
+      if (isLeveraged2x) {
+        warnings.push('⚠️ 槓桿正2商品提醒：長線方向務必核對本尊期貨真實月線（防波動耗損與轉倉成本），下單前先查即時折溢價，溢價 > 1.5% 絕不追價。');
+      }
+
+      // 2. DMI 空方加速防線（週線或月線 -DI > +DI 且 ADX 連升 >= 2 期且 > 25）
+      const checkBearAccel = (bars) => {
+        if (!Array.isArray(bars) || bars.length < 3) return false;
+        const n = bars.length;
+        const b0 = bars[n - 1], b1 = bars[n - 2], b2 = bars[n - 3];
+        return b0.adx != null && b1.adx != null && b2.adx != null &&
+          b0.mdi != null && b0.pdi != null &&
+          b0.mdi > b0.pdi && b0.adx > b1.adx && b1.adx > b2.adx && b0.adx > 25;
+      };
+      const wBearAccel = checkBearAccel(wBars);
+      const mBearAccel = checkBearAccel(mBars);
+      if (wBearAccel || mBearAccel) {
+        const tfStr = [wBearAccel ? '週線' : null, mBearAccel ? '月線' : null].filter(Boolean).join('/');
+        warnings.push(`⚠️ DMI 空方加速防線（${tfStr} -DI > +DI 且 ADX 連升 > 25）：空方趨勢強化中、忌接刀（即使 KD 低檔金叉亦不可視為偏多）。`);
+      }
+
+      // 3. B 波「偽中多」濾網（週收 > 週20MA 且 週MACD翻紅，但 週DIF < 0 且 週ADX走弱）
+      let isWaveBTrap = false;
+      if (Array.isArray(wBars) && wBars.length >= 2) {
+        const w0 = wBars[wBars.length - 1], w1 = wBars[wBars.length - 2];
+        if (w0.ma20 != null && w0.c > w0.ma20 && w0.osc != null && w0.osc > 0 &&
+            w0.dif != null && w0.dif < 0 && w0.adx != null && w1.adx != null && w0.adx < w1.adx) {
+          isWaveBTrap = true;
+          warnings.push('⚠️ 週 DIF 仍在零軸下且 ADX 走弱，暫定調為空頭 B 波反彈');
+        }
+      }
+
+      // 4. 頭部 8 步曲壓制（頭部8步曲數 > 底部8步曲數、日收低於下彎日60MA逾3日、且週線非中多）
+      const parseStepCount = (txt) => {
+        const m = String(txt || '').match(/(\d+)\s*\/\s*8/);
+        return m ? Number(m[1]) : 0;
+      };
+      const bottomCnt = parseStepCount(item && item['底部 8 步曲']);
+      const topCnt = parseStepCount(item && item['頭部 8 步曲']);
+      const wLight = String((item && item['週線中週期']) || '');
+      let belowDownMa60Days = 0;
+      let ma60Down = false;
+      if (Array.isArray(dBars) && dBars.length >= 6) {
+        const dn = dBars.length;
+        const m0 = dBars[dn - 1].ma60, m5 = dBars[dn - 6].ma60;
+        if (m0 != null && m5 != null && m0 < m5) ma60Down = true;
+        for (let i = dn - 1; i >= 0; i--) {
+          if (dBars[i].ma60 != null && dBars[i].c < dBars[i].ma60) belowDownMa60Days++;
+          else break;
+        }
+      }
+      const isTop8Suppression = (topCnt > bottomCnt && belowDownMa60Days >= 3 && ma60Down && !wLight.includes('中多'));
+      if (isTop8Suppression) {
+        overrideVerdict = '⚠️ 大格局偏空：空頭反彈只減不加（嚴禁攤平）';
+        warnings.push(`⚠️ 頭部 8 步曲壓制（頭${topCnt} > 底${bottomCnt}、日線跌破下彎60MA達${belowDownMa60Days}日且週線非中多）：空頭反彈只減不加（嚴禁攤平）。`);
+      }
+
+      const rawVerdict = String((item && item['Top-Down 總評']) || '');
+      let finalVerdict = overrideVerdict || rawVerdict;
+      if ((wBearAccel || mBearAccel) && (finalVerdict.startsWith('🔴') || finalVerdict.includes('順勢持有'))) {
+        finalVerdict = '⚠️ DMI 空方趨勢強化中、忌接刀（原偏多訊號已壓制）';
+      } else if (isWaveBTrap && finalVerdict.startsWith('🔴')) {
+        finalVerdict = '⚠️ 週 DIF 仍在零軸下且 ADX 走弱，暫定調為空頭 B 波反彈';
+      }
+
+      return {
+        isLeveraged2x,
+        wBearAccel,
+        mBearAccel,
+        isWaveBTrap,
+        isTop8Suppression,
+        finalVerdict,
+        warnings
+      };
+    }
+
     async function fetchOrGetChartData(symbol) {
       if (state.chartCache[symbol]) return state.chartCache[symbol];
       const item = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === symbol) || { '名稱': symbol, '代碼 (Yahoo)': symbol, '最新收盤': 100 };
@@ -2735,7 +3122,8 @@
         try {
           const res = await gasGet('chart', { symbol: symbol });
           if (res && res.data && res.data.series) {
-            const packed = { isIllustrative: false, series: res.data.series };
+            const cleanSeries = sanitizeChartSeriesData(res.data.series);
+            const packed = { isIllustrative: false, series: cleanSeries };
             state.chartCache[symbol] = packed;
             return packed;
           }
@@ -2745,11 +3133,11 @@
       }
       const demo = {
         isIllustrative: true,
-        series: {
+        series: sanitizeChartSeriesData({
           M: generateIllustrativeSeries(item, 'M'),
           W: generateIllustrativeSeries(item, 'W'),
           D: generateIllustrativeSeries(item, 'D')
-        }
+        })
       };
       state.chartCache[symbol] = demo;
       return demo;
@@ -6032,8 +6420,23 @@
       destroyTvCharts();
       const chartData = await fetchOrGetChartData(state.modalSymbol);
       const notice = document.getElementById('chartModeNotice');
+      const curWatchForGuard = (state.data.watchlist || []).find(x => x['代碼 (Yahoo)'] === state.modalSymbol) || {};
+      const _mG = (chartData.series && chartData.series.M) ? chartData.series.M.slice() : [];
+      const _wG = (chartData.series && chartData.series.W) ? chartData.series.W.slice() : [];
+      const _dG = (chartData.series && chartData.series.D) ? chartData.series.D.slice() : [];
+      try { if (_mG.length) enrichExtraIndicators(_mG); if (_wG.length) enrichExtraIndicators(_wG); if (_dG.length) enrichExtraIndicators(_dG); } catch (e) {}
+      const v2Guard = evaluateV2Guards(state.modalSymbol, curWatchForGuard['名稱'] || state.modalSymbol, _mG, _wG, _dG, curWatchForGuard);
+      const verdictEl = document.getElementById('modalVerdictLine');
+      if (verdictEl && v2Guard.finalVerdict) verdictEl.textContent = v2Guard.finalVerdict;
+      const noticeParts = [];
       if (chartData.isIllustrative) {
-        notice.textContent = '⚠️ 目前為範例快照示意走勢（依據 2026-12-11 收盤價錨定）；請至「連線設定」貼上你的 GAS /exec 網址，即可載入真實 10 年月線／5 年週線／5 年日線歷史 K 線！';
+        noticeParts.push('⚠️ 目前為範例快照示意走勢（依據 2026-12-11 收盤價錨定）；請至「連線設定」貼上你的 GAS /exec 網址，即可載入真實歷史 K 線！');
+      }
+      if (v2Guard.warnings && v2Guard.warnings.length) {
+        noticeParts.push(v2Guard.warnings.join(' ｜ '));
+      }
+      if (noticeParts.length) {
+        notice.textContent = noticeParts.join(' ｜ ');
         notice.classList.remove('hidden');
       } else {
         notice.classList.add('hidden');
@@ -10368,15 +10771,25 @@
       const pct = Number(first.c) > 0 ? (((Number(last.c) - Number(first.c)) / Number(first.c)) * 100) : 0;
       const amp = Number(loBar.l) > 0 ? (((Number(hiBar.h) - Number(loBar.l)) / Number(loBar.l)) * 100) : 0;
 
+      const v2Guard = evaluateV2Guards(sym, name, mAll, wAll, dAll, item);
+      const mValidation = validateMonthlySeries(mAll);
+      const mHealthLine = mValidation.ok
+        ? `資料來源：日K重採樣月K｜共 ${mValidation.totalMonths} 根｜重複月檢查：正常`
+        : `資料來源：日K重採樣月K｜共 ${mValidation.totalMonths} 根｜⚠️ ${mValidation.warnings.join('；')}`;
+
       const lines = [
         `# CFD 啟富達戰情室｜三層週期（月×週×日）區間深度研究包`,
         `- **研究商品**：${name} (${sym})`,
         `- **鎖定研究區間**：**${fromStr} ～ ${toStr}**（目前畫面週期：${tfLabel}）`,
         `- **區間表現**：期初 ${fmtAiNum(first.c)} → 期末 ${fmtAiNum(last.c)}（**${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%**）｜區間高 ${fmtAiNum(hiBar.h)} (${hiBar.t})｜區間低 ${fmtAiNum(loBar.l)} (${loBar.t})｜振幅 ${amp.toFixed(1)}%`
       ];
-      if (item['Top-Down 總評']) lines.push(`- **目前戰情室總評**：${item['Top-Down 總評']}`);
+      if (v2Guard.finalVerdict) lines.push(`- **目前戰情室總評（v2）**：${v2Guard.finalVerdict}`);
       if (item['底部 8 步曲']) lines.push(`- **目前底部 8 步曲**：${item['底部 8 步曲']}`);
       if (item['頭部 8 步曲']) lines.push(`- **目前頭部 8 步曲**：${item['頭部 8 步曲']}`);
+      if (v2Guard.warnings && v2Guard.warnings.length) {
+        lines.push(``, `### 🛡️ v2 戰情室防雷警示`);
+        v2Guard.warnings.forEach(w => lines.push(`> ${w}`));
+      }
 
       // === 一、月線（長線戰略位階：往前多帶 3 個月當背景）===
       const mWin = sliceByDate(mAll, fromStr, toStr, 3);
@@ -10388,7 +10801,7 @@
           (dv.kd || []).forEach(x => mDivs.push(`月KD${x.type === 'bear' ? '頂' : '底'}背離(${x.p1.date.slice(0,7)}→${x.p2.date.slice(0,7)})`));
           (dv.macd || []).forEach(x => mDivs.push(`月MACD${x.type === 'bear' ? '頂' : '底'}背離(${x.p1.date.slice(0,7)}→${x.p2.date.slice(0,7)})`));
         } catch (e) {}
-        lines.push(``, `## 一、月線大格局（長線位階｜含區間前 3 個月背景）`);
+        lines.push(``, `## 一、月線大格局（長線位階｜含區間前 3 個月背景｜${mHealthLine}）`);
         if (mSigs.length) lines.push(`- **月線關鍵訊號**：${mSigs.join('｜')}`);
         if (mDivs.length) lines.push(`- **月線背離**：${mDivs.join('、')}`);
         lines.push(`| 月份 | 收盤 | 月20MA | 月60MA | 月K/D | 月DIF/OSC | 月ADX | 月RSI14 | 備註 |`);
@@ -10500,15 +10913,21 @@
       const tfMap = { M: '月線', W: '週線', D: '日線' };
       const tfLabel = tfMap[snap.tf] || snap.tf;
 
+      const levTargets = snap.valid.filter(v => /L\.TW$/i.test(String(v.sym || '')) || /正\s*2|2X/i.test(String(v.name || '')));
       const lines = [
         `# CFD 戰情室｜多標的同框區間研究包`,
         `- **比較標的**：${snap.valid.map(v => `${v.name} (${v.sym})`).join(' vs ')}`,
-        `- **週期與可視區間**：${tfLabel}｜${fromStr} ～ ${toStr}`,
+        `- **週期與可視區間**：${tfLabel}｜${fromStr} ～ ${toStr}`
+      ];
+      if (levTargets.length) {
+        lines.push(`> ⚠️ 槓桿正2商品提醒（${levTargets.map(v => v.name).join('、')}）：長線方向務必核對本尊期貨真實月線（防波動耗損與轉倉成本），下單前先查即時折溢價，溢價 > 1.5% 絕不追價。`);
+      }
+      lines.push(
         ``,
         `## 各標的區間表現總表`,
         `| 標的 | 期初收盤 | 期末收盤 | 區間漲跌幅 | 區間最高 (日期) | 區間最低 (日期) | 期末 KD | 期末 ADX |`,
         `| --- | ---: | ---: | ---: | --- | --- | --- | ---: |`
-      ];
+      );
 
       const perTickerVis = snap.valid.map(v => {
         const vis = (v.bars || []).filter(b => (!fromStr || b.t >= fromStr) && (!toStr || b.t <= toStr));
