@@ -738,6 +738,7 @@
                   <input id="chkOverlayDiv" type="checkbox" class="h-2.5 w-2.5 accent-amber-400 rounded cursor-pointer">
                   <span>背離</span>
                 </label>
+                <button type="button" id="btnToggleFibTimeTool" class="rounded bg-slate-900 hover:bg-slate-800 border border-teal-500/45 px-1.5 py-0.5 text-[10px] font-semibold text-teal-200 transition" title="滑鼠算天數（兩點量尺）＋ 費波南西時間轉折正算／反推">📐 時間尺</button>
                 <button type="button" onclick="const el=document.getElementById('mainOverlayRowWrap');const h=el.classList.toggle('hidden');this.textContent=h?'📈 疊加 ▾':'📈 收合 ▴';" class="rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-200 transition">📈 疊加 ▾</button>
               </div>
             </div>
@@ -748,6 +749,26 @@
             <div id="mainOverlayLegend" class="hidden mb-1 rounded bg-indigo-950/35 border border-indigo-500/30 px-2 py-0.5 text-[10px] text-slate-200 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 tabular-nums"></div>
             <div id="chartPatternLegend" class="hidden mb-1 rounded bg-fuchsia-950/35 border border-fuchsia-500/35 px-2 py-0.5 text-[10px] text-fuchsia-100 flex flex-wrap items-center justify-between gap-1.5 tabular-nums"></div>
             <div id="chartDivLegend" class="hidden mb-1 rounded bg-amber-950/30 border border-amber-500/35 px-2 py-0.5 text-[10px] text-amber-100 flex flex-wrap items-center justify-between gap-1.5 tabular-nums"></div>
+            <!-- 🤖 自動偵測潛在時間轉折提示列（多錨點共振／當期命中／費波南西撞財經大事） -->
+            <div id="fibAutoTurnBar" class="hidden mb-1 rounded bg-teal-950/35 border border-teal-500/35 px-2 py-1 text-[10px] text-teal-100 flex flex-wrap items-center justify-between gap-1.5"></div>
+            <!-- 📐 費波南西時間尺互動工具列（兩點量尺／往後正算／往前反推／依大事反推） -->
+            <div id="fibTimeToolBar" class="hidden mb-1 rounded-lg bg-slate-900/95 border border-teal-500/45 px-2 py-1.5 text-[10px] space-y-1">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex flex-wrap items-center gap-1">
+                  <span class="font-bold text-teal-300">📐 時間轉折工具：</span>
+                  <button type="button" data-fib-mode="ruler" class="fib-mode-btn rounded px-1.5 py-0.5 font-bold bg-teal-600 text-white transition">📏 兩點量尺</button>
+                  <button type="button" data-fib-mode="forward" class="fib-mode-btn rounded px-1.5 py-0.5 font-semibold bg-slate-800 text-slate-300 hover:text-white transition">→ 往後正算</button>
+                  <button type="button" data-fib-mode="backward" class="fib-mode-btn rounded px-1.5 py-0.5 font-semibold bg-slate-800 text-slate-300 hover:text-white transition">← 往前反推</button>
+                  <select id="fibEventAnchorSelect" class="rounded bg-slate-950 border border-slate-700 px-1.5 py-0.5 text-[10px] text-amber-200 focus:border-teal-400 focus:outline-none" title="選擇財經行事曆重大事件日，往回反推費波南西起點">
+                    <option value="">📅 依財經大事反推...</option>
+                  </select>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" id="btnClearFibTime" class="rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 px-1.5 py-0.5 text-[10px] text-slate-300 hover:text-white transition">清除畫線</button>
+                </div>
+              </div>
+              <div id="fibTimeReadout" class="text-[10px] text-slate-300 leading-relaxed tabular-nums"></div>
+            </div>
             <div id="tvMainChart" class="relative h-[50vh] min-h-[280px] w-full"></div>
           </div>
 
@@ -4558,6 +4579,490 @@
       refreshChartOverlays(item, bars, tf);
     }
 
+    // =========================================================================
+    // 📐 費波南西時間尺（滑鼠兩點量尺）＋ 雙向正算/反推 ＋ 自動潛在時間轉折雷達
+    // =========================================================================
+    const FIB_NUMS = [5, 8, 13, 21, 34, 55, 89, 144];
+    state.fibTime = {
+      enabled: false,
+      mode: 'ruler', // 'ruler' | 'forward' | 'backward'
+      rulerStart: null,
+      rulerEnd: null,
+      rulerHover: null,
+      anchors: [],      // up to 2: { idx, date, price, dir, label, color }
+      autoDismissed: false
+    };
+
+    function getUpcomingMacroEventsForFib() {
+      const list = [];
+      const seen = new Set();
+      const push = (dateStr, title) => {
+        const ds = String(dateStr || '').trim().slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ds) || !title) return;
+        const key = ds + '|' + title.slice(0, 12);
+        if (seen.has(key)) return;
+        seen.add(key);
+        list.push({ date: ds, title: String(title).trim().slice(0, 22) });
+      };
+      const cal = (state.data && state.data.economicCalendar) || {};
+      const calItems = Array.isArray(cal) ? cal : (Array.isArray(cal.events) ? cal.events : (Array.isArray(cal.items) ? cal.items : []));
+      calItems.forEach(ev => {
+        const imp = Number(ev.importance || ev.stars || 0);
+        const title = ev.title || ev.event || ev.name || '';
+        if (imp >= 2 || /FOMC|聯準會|CPI|非農|PCE|利率決議|央行|OPEC|GDP/i.test(title)) {
+          push(ev.date || ev.day, title);
+        }
+      });
+      try {
+        (loadCustomEvents() || []).forEach(ev => push(ev.date, ev.title));
+      } catch (e) {}
+      return list.sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function matchFibNumber(n) {
+      const absN = Math.abs(Math.round(n));
+      for (const f of FIB_NUMS) {
+        if (Math.abs(absN - f) <= 1) return { fib: f, exact: absN === f, diff: absN - f };
+      }
+      return null;
+    }
+
+    function projectDateByBarOffset(baseDateStr, barOffset, tf) {
+      const ds = String(baseDateStr || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ds)) return '';
+      const [y, m, d] = ds.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      if (tf === 'M') {
+        dt.setUTCMonth(dt.getUTCMonth() + barOffset);
+        return dt.toISOString().slice(0, 7);
+      }
+      if (tf === 'W') {
+        dt.setUTCDate(dt.getUTCDate() + barOffset * 7);
+        return dt.toISOString().slice(0, 10);
+      }
+      const step = barOffset >= 0 ? 1 : -1;
+      let rem = Math.abs(barOffset);
+      while (rem > 0) {
+        dt.setUTCDate(dt.getUTCDate() + step);
+        const wd = dt.getUTCDay();
+        if (wd !== 0 && wd !== 6) rem--;
+      }
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function findNearCalendarEvent(targetDateStr, events, toleranceDays = 2) {
+      if (!targetDateStr || !events || !events.length) return null;
+      const clean = targetDateStr.length === 7 ? (targetDateStr + '-15') : targetDateStr.slice(0, 10);
+      const tMs = Date.parse(clean + 'T00:00:00Z');
+      if (!Number.isFinite(tMs)) return null;
+      const tolMs = (targetDateStr.length === 7 ? 15 : toleranceDays) * 86400000;
+      for (const ev of events) {
+        const eMs = Date.parse(ev.date + 'T00:00:00Z');
+        if (Number.isFinite(eMs) && Math.abs(eMs - tMs) <= tolMs) return ev;
+      }
+      return null;
+    }
+
+    /** 自動偵測使用者可能沒注意到的潛在費波南西時間轉折（當期命中／多錨點共振／撞財經大事） */
+    function detectPotentialFibTimeTurns(bars, tf) {
+      if (!Array.isArray(bars) || bars.length < 15) return [];
+      const n = bars.length;
+      const lastIdx = n - 1;
+      const lastBar = bars[lastIdx];
+      const unit = tf === 'M' ? '月' : (tf === 'W' ? '週' : '交易日');
+      const events = getUpcomingMacroEventsForFib();
+
+      let pivots = [];
+      try {
+        pivots = (calcChartSwingPivots(bars, tf) || []).slice(-6);
+      } catch (e) {}
+      if (!pivots.length) return [];
+
+      const dateToIdx = new Map(bars.map((b, i) => [b.t, i]));
+      const validPivots = pivots
+        .map(p => ({ idx: dateToIdx.get(p.date), date: p.date, type: p.type, price: p.price }))
+        .filter(p => p.idx != null && p.idx < lastIdx - 3);
+      if (!validPivots.length) return [];
+
+      const alerts = [];
+      // 1. 當期正好命中（最新 K 棒距離過去某重要高低點剛好在 8/13/21/34/55/89/144 ±1 內）
+      validPivots.forEach(p => {
+        const dist = lastIdx - p.idx;
+        const hit = matchFibNumber(dist);
+        if (hit && hit.fib >= 8) {
+          const nearEv = findNearCalendarEvent(lastBar.t, events, 3);
+          alerts.push({
+            prio: nearEv ? 1 : 2,
+            badge: '🎯 當期命中',
+            text: `${p.date.slice(5)} ${p.type === 'H' ? '高點' : '低點'}起算第 ${dist} ${unit}（費波南西 ${hit.fib}）${nearEv ? ' 🔥撞' + nearEv.title : ''}`,
+            anchors: [{ idx: p.idx, date: p.date, price: p.price, dir: 'forward', label: (p.type === 'H' ? '高' : '低') + p.date.slice(5), color: '#f59e0b' }]
+          });
+        }
+      });
+
+      // 2. 收集所有未來 1~15 根 K 棒內的費波南西落點，偵測「多錨點時間共振」與「費波南西撞大事」
+      const projList = [];
+      validPivots.forEach(p => {
+        FIB_NUMS.forEach(f => {
+          if (f < 8) return;
+          const targetIdx = p.idx + f;
+          const barsAhead = targetIdx - lastIdx;
+          if (barsAhead >= 1 && barsAhead <= 15) {
+            const projDate = projectDateByBarOffset(lastBar.t, barsAhead, tf);
+            projList.push({ p, fib: f, targetIdx, barsAhead, projDate });
+          }
+        });
+      });
+
+      // 多錨點共振（兩個不同高低點的落點相差 <= 1 根 K 棒）
+      const usedCluster = new Set();
+      for (let i = 0; i < projList.length; i++) {
+        for (let j = i + 1; j < projList.length; j++) {
+          const a = projList[i], b = projList[j];
+          if (a.p.idx === b.p.idx) continue;
+          if (Math.abs(a.targetIdx - b.targetIdx) <= 1) {
+            const cKey = Math.min(a.targetIdx, b.targetIdx);
+            if (usedCluster.has(cKey)) continue;
+            usedCluster.add(cKey);
+            const nearEv = findNearCalendarEvent(a.projDate, events, 3);
+            alerts.push({
+              prio: 0,
+              badge: '🔥 多點共振',
+              text: `${a.projDate}（約 ${a.barsAhead}${unit}後｜${a.p.type === 'H' ? '高' : '低'}+${a.fib} ∩ ${b.p.type === 'H' ? '高' : '低'}+${b.fib}）${nearEv ? ' ⚡撞' + nearEv.title : ''}`,
+              anchors: [
+                { idx: a.p.idx, date: a.p.date, price: a.p.price, dir: 'forward', label: (a.p.type === 'H' ? '高' : '低') + a.p.date.slice(5), color: '#f59e0b' },
+                { idx: b.p.idx, date: b.p.date, price: b.p.price, dir: 'forward', label: (b.p.type === 'H' ? '高' : '低') + b.p.date.slice(5), color: '#38bdf8' }
+              ]
+            });
+          }
+        }
+      }
+
+      // 單一錨點未來 1~12 根內剛好撞上財經大事
+      projList.forEach(pr => {
+        if (pr.barsAhead > 12) return;
+        const nearEv = findNearCalendarEvent(pr.projDate, events, 2);
+        if (nearEv) {
+          alerts.push({
+            prio: 1,
+            badge: '⚡ 撞財經大事',
+            text: `${pr.projDate}（${pr.p.type === 'H' ? '高' : '低'}${pr.p.date.slice(5)}+${pr.fib}）撞「${nearEv.title}」`,
+            anchors: [{ idx: pr.p.idx, date: pr.p.date, price: pr.p.price, dir: 'forward', label: (pr.p.type === 'H' ? '高' : '低') + pr.p.date.slice(5), color: '#f59e0b' }]
+          });
+        }
+      });
+
+      alerts.sort((a, b) => a.prio - b.prio);
+      return alerts.slice(0, 3);
+    }
+
+    function attachFibTimeTools(mainChart, bars, tf) {
+      const mainEl = document.getElementById('tvMainChart');
+      const autoBar = document.getElementById('fibAutoTurnBar');
+      const toolBar = document.getElementById('fibTimeToolBar');
+      const readoutEl = document.getElementById('fibTimeReadout');
+      const toggleBtn = document.getElementById('btnToggleFibTimeTool');
+      const evSelect = document.getElementById('fibEventAnchorSelect');
+      if (!mainEl || !mainChart || !Array.isArray(bars) || !bars.length) return;
+
+      const oldSvg = mainEl.querySelector('.fib-time-svg');
+      if (oldSvg) oldSvg.remove();
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('class', 'fib-time-svg pointer-events-none absolute inset-0 z-20 w-full h-full');
+      mainEl.appendChild(svg);
+
+      const unit = tf === 'M' ? '個月' : (tf === 'W' ? '週' : '交易日');
+      const dateToIdx = new Map(bars.map((b, i) => [b.t, i]));
+      const events = getUpcomingMacroEventsForFib();
+
+      if (evSelect) {
+        const lastDate = bars[bars.length - 1].t;
+        const recentAndFutureEvs = events.filter(e => e.date >= bars[Math.max(0, bars.length - 40)].t).slice(0, 15);
+        evSelect.innerHTML = '<option value="">📅 依財經大事反推...</option>' +
+          recentAndFutureEvs.map(e => `<option value="${escapeHtml(e.date)}">${escapeHtml(e.date)} ${escapeHtml(e.title)}${e.date > lastDate ? ' (未來)' : ''}</option>`).join('');
+      }
+
+      const updateToolBarUI = () => {
+        if (toggleBtn) {
+          toggleBtn.className = state.fibTime.enabled
+            ? 'rounded bg-teal-600 border border-teal-400 px-1.5 py-0.5 text-[10px] font-bold text-white shadow transition'
+            : 'rounded bg-slate-900 hover:bg-slate-800 border border-teal-500/45 px-1.5 py-0.5 text-[10px] font-semibold text-teal-200 transition';
+        }
+        if (toolBar) toolBar.classList.toggle('hidden', !state.fibTime.enabled);
+        document.querySelectorAll('.fib-mode-btn').forEach(btn => {
+          const active = btn.dataset.fibMode === state.fibTime.mode;
+          btn.className = 'fib-mode-btn rounded px-1.5 py-0.5 transition ' + (active ? 'font-bold bg-teal-600 text-white' : 'font-semibold bg-slate-800 text-slate-300 hover:text-white');
+        });
+      };
+
+      const renderReadoutText = () => {
+        if (!readoutEl) return;
+        const ft = state.fibTime;
+        const parts = [];
+        if (ft.mode === 'ruler') {
+          const s = ft.rulerStart, e = ft.rulerEnd != null ? ft.rulerEnd : ft.rulerHover;
+          if (s == null) {
+            parts.push('💡 請在主圖上<strong>點一下起點 K 棒</strong>，再移動滑鼠到終點（再點一下鎖定），即可直接算出經過幾根 K 棒與是否命中費波南西數字。');
+          } else if (e != null && bars[s] && bars[e]) {
+            const i1 = Math.min(s, e), i2 = Math.max(s, e);
+            const b1 = bars[i1], b2 = bars[i2];
+            const barDiff = i2 - i1;
+            const calDays = Math.round(Math.abs(Date.parse(b2.t + 'T00:00:00Z') - Date.parse(b1.t + 'T00:00:00Z')) / 86400000);
+            const pct = b1.c > 0 ? (((b2.c - b1.c) / b1.c) * 100) : 0;
+            const hit = matchFibNumber(barDiff);
+            const fibTag = hit ? ` <span class="rounded bg-amber-500/25 border border-amber-400 px-1 py-0 text-amber-200 font-bold">✨ 費波南西 ${hit.fib}${hit.exact ? '' : (hit.diff > 0 ? '+1' : '-1')}</span>` : '';
+            parts.push(`📏 <strong>${b1.t} → ${b2.t}</strong>：共 <strong class="text-teal-300">${barDiff} 根（${unit}）</strong>｜${calDays} 日曆天｜漲跌 <strong class="${pct >= 0 ? 'text-rose-300' : 'text-emerald-300'}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</strong>${fibTag}`);
+          }
+        } else {
+          if (!ft.anchors.length) {
+            parts.push(ft.mode === 'forward'
+              ? '💡 請在主圖上<strong>點擊任一重要高低點</strong>，立即往後畫出費波南西時間轉折線（5/8/13/21/34/55/89）並自動推算未來變盤日（最多可同時比較 2 組錨點找共振）。'
+              : '💡 請在主圖上<strong>點擊任一轉折點</strong>（或從上方選一個財經大事），往回反推 5/8/13/21/34/55/89 根，驗證過去的高低點起算位階！');
+          } else {
+            const lastIdx = bars.length - 1;
+            ft.anchors.forEach((anc, aIdx) => {
+              const dirTxt = anc.dir === 'forward' ? '→正算' : '←反推';
+              const futureNotes = [];
+              if (anc.dir === 'forward') {
+                FIB_NUMS.forEach(f => {
+                  const tIdx = anc.idx + f;
+                  if (tIdx > lastIdx && tIdx <= lastIdx + 45 && futureNotes.length < 4) {
+                    const pDate = projectDateByBarOffset(bars[lastIdx].t, tIdx - lastIdx, tf);
+                    const ev = findNearCalendarEvent(pDate, events, 2);
+                    futureNotes.push(`+${f}→<strong class="text-white">${pDate}</strong>${ev ? '<span class="text-amber-300">🔥' + escapeHtml(ev.title.slice(0, 10)) + '</span>' : ''}`);
+                  }
+                });
+              } else {
+                let pivots = [];
+                try { pivots = calcChartSwingPivots(bars, tf) || []; } catch (e) {}
+                const hits = [];
+                FIB_NUMS.forEach(f => {
+                  const tIdx = anc.idx - f;
+                  if (tIdx >= 0 && tIdx < bars.length) {
+                    const matchP = pivots.find(p => {
+                      const pi = dateToIdx.get(p.date);
+                      return pi != null && Math.abs(pi - tIdx) <= 1;
+                    });
+                    if (matchP) hits.push(`-${f}踩中<strong class="text-amber-200">${matchP.date.slice(5)}${matchP.type === 'H' ? '高' : '低'}</strong>`);
+                  }
+                });
+                if (hits.length) futureNotes.push('歷史驗證：' + hits.slice(0, 4).join('、'));
+                else futureNotes.push('已繪製往前 5/8/13/21/34/55/89 反推虛線');
+              }
+              parts.push(`<span style="color:${anc.color}">● 錨點${aIdx + 1} (${anc.date} ${dirTxt})</span>：${futureNotes.join(' ｜ ') || '已繪製費波南西時間線'}`);
+            });
+          }
+        }
+        readoutEl.innerHTML = parts.join('<br>');
+      };
+
+      const renderFibSvg = () => {
+        const W = mainEl.clientWidth || 0;
+        const H = mainEl.clientHeight || 0;
+        if (!W || !H) return;
+        const ts = mainChart.timeScale();
+        const pieces = [];
+        const ft = state.fibTime;
+
+        if (ft.enabled && ft.mode === 'ruler' && ft.rulerStart != null) {
+          const endIdx = ft.rulerEnd != null ? ft.rulerEnd : ft.rulerHover;
+          if (endIdx != null && bars[ft.rulerStart] && bars[endIdx]) {
+            const i1 = Math.min(ft.rulerStart, endIdx), i2 = Math.max(ft.rulerStart, endIdx);
+            const x1 = ts.logicalToCoordinate(i1);
+            const x2 = ts.logicalToCoordinate(i2);
+            if (x1 != null && x2 != null) {
+              const rx = Math.min(x1, x2), rw = Math.max(2, Math.abs(x2 - x1));
+              const barDiff = i2 - i1;
+              const hit = matchFibNumber(barDiff);
+              const strokeCol = hit ? '#f59e0b' : '#2dd4bf';
+              const fillCol = hit ? 'rgba(245,158,11,0.13)' : 'rgba(45,212,191,0.12)';
+              pieces.push(`<rect x="${rx.toFixed(1)}" y="0" width="${rw.toFixed(1)}" height="${H}" fill="${fillCol}" />`);
+              pieces.push(`<line x1="${x1.toFixed(1)}" y1="0" x2="${x1.toFixed(1)}" y2="${H}" stroke="${strokeCol}" stroke-width="1.2" stroke-dasharray="3,2" />`);
+              pieces.push(`<line x1="${x2.toFixed(1)}" y1="0" x2="${x2.toFixed(1)}" y2="${H}" stroke="${strokeCol}" stroke-width="1.2" stroke-dasharray="3,2" />`);
+              const pct = bars[i1].c > 0 ? (((bars[i2].c - bars[i1].c) / bars[i1].c) * 100) : 0;
+              const label = `${barDiff}根 (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)${hit ? ' ✨Fib' + hit.fib : ''}`;
+              const bw = Math.max(96, label.length * 6.5 + 14);
+              const bx = Math.max(6, Math.min(W - bw - 62, rx + rw / 2 - bw / 2));
+              pieces.push(`<rect x="${bx.toFixed(1)}" y="6" width="${bw.toFixed(1)}" height="18" rx="4" fill="rgba(15,23,42,0.92)" stroke="${strokeCol}" stroke-width="1" />`);
+              pieces.push(`<text x="${(bx + bw / 2).toFixed(1)}" y="18" text-anchor="middle" fill="${hit ? '#fde68a' : '#99f6e4'}" font-size="10" font-weight="700">${label}</text>`);
+            }
+          }
+        }
+
+        if (ft.anchors && ft.anchors.length) {
+          ft.anchors.forEach((anc, aIdx) => {
+            const col = anc.color || (aIdx === 0 ? '#f59e0b' : '#38bdf8');
+            const yPill = aIdx === 0 ? 6 : 26;
+            const ax = ts.logicalToCoordinate(anc.idx);
+            if (ax != null && ax >= 0 && ax <= W - 54) {
+              pieces.push(`<line x1="${ax.toFixed(1)}" y1="0" x2="${ax.toFixed(1)}" y2="${H}" stroke="${col}" stroke-width="1.6" />`);
+              pieces.push(`<rect x="${(ax - 18).toFixed(1)}" y="${yPill}" width="36" height="15" rx="3" fill="${col}" />`);
+              pieces.push(`<text x="${ax.toFixed(1)}" y="${yPill + 11}" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="800">起點${aIdx + 1}</text>`);
+            }
+            const sign = anc.dir === 'forward' ? 1 : -1;
+            FIB_NUMS.forEach(f => {
+              const tIdx = anc.idx + sign * f;
+              if (tIdx < 0 || tIdx >= bars.length) return;
+              const tx = ts.logicalToCoordinate(tIdx);
+              if (tx == null || tx < 4 || tx > W - 54) return;
+              pieces.push(`<line x1="${tx.toFixed(1)}" y1="0" x2="${tx.toFixed(1)}" y2="${H}" stroke="${col}" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="3,3" />`);
+              const tag = (sign > 0 ? '+' : '-') + f;
+              pieces.push(`<rect x="${(tx - 14).toFixed(1)}" y="${yPill}" width="28" height="14" rx="3" fill="rgba(15,23,42,0.88)" stroke="${col}" stroke-width="0.8" />`);
+              pieces.push(`<text x="${tx.toFixed(1)}" y="${yPill + 10}" text-anchor="middle" fill="${col}" font-size="9" font-weight="700">${tag}</text>`);
+            });
+          });
+        }
+
+        svg.innerHTML = pieces.join('');
+      };
+
+      if (autoBar) {
+        const autoAlerts = detectPotentialFibTimeTurns(bars, tf);
+        if (autoAlerts.length && !state.fibTime.autoDismissed) {
+          autoBar.innerHTML = `
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-bold text-teal-300">⏳ 系統偵測潛在轉折窗：</span>
+              ${autoAlerts.map((al, i) => `<button type="button" data-auto-fib-idx="${i}" class="auto-fib-pill inline-flex items-center gap-1 rounded bg-slate-900/90 hover:bg-teal-900/60 border border-teal-500/45 px-1.5 py-0.5 text-[10px] text-teal-100 transition"><span class="font-bold text-amber-300">${escapeHtml(al.badge)}</span><span>${escapeHtml(al.text)}</span></button>`).join('')}
+            </div>
+            <button type="button" id="btnDismissFibAutoBar" class="text-slate-400 hover:text-white px-1" title="暫時隱藏">✕</button>
+          `;
+          autoBar.classList.remove('hidden');
+          autoBar.querySelectorAll('.auto-fib-pill').forEach(btn => {
+            btn.onclick = () => {
+              const al = autoAlerts[parseInt(btn.dataset.autoFibIdx, 10)];
+              if (!al) return;
+              state.fibTime.enabled = true;
+              state.fibTime.mode = 'forward';
+              state.fibTime.anchors = al.anchors.map(a => ({ ...a }));
+              updateToolBarUI();
+              renderReadoutText();
+              renderFibSvg();
+            };
+          });
+          const disBtn = document.getElementById('btnDismissFibAutoBar');
+          if (disBtn) disBtn.onclick = () => { state.fibTime.autoDismissed = true; autoBar.classList.add('hidden'); };
+        } else {
+          autoBar.classList.add('hidden');
+        }
+      }
+
+      if (toggleBtn) {
+        toggleBtn.onclick = () => {
+          state.fibTime.enabled = !state.fibTime.enabled;
+          if (!state.fibTime.enabled) {
+            state.fibTime.rulerStart = null;
+            state.fibTime.rulerEnd = null;
+            state.fibTime.rulerHover = null;
+          }
+          updateToolBarUI();
+          renderReadoutText();
+          renderFibSvg();
+        };
+      }
+      document.querySelectorAll('.fib-mode-btn').forEach(btn => {
+        btn.onclick = () => {
+          state.fibTime.mode = btn.dataset.fibMode || 'ruler';
+          state.fibTime.rulerStart = null;
+          state.fibTime.rulerEnd = null;
+          state.fibTime.rulerHover = null;
+          updateToolBarUI();
+          renderReadoutText();
+          renderFibSvg();
+        };
+      });
+      const clearBtn = document.getElementById('btnClearFibTime');
+      if (clearBtn) {
+        clearBtn.onclick = () => {
+          state.fibTime.rulerStart = null;
+          state.fibTime.rulerEnd = null;
+          state.fibTime.rulerHover = null;
+          state.fibTime.anchors = [];
+          if (evSelect) evSelect.value = '';
+          renderReadoutText();
+          renderFibSvg();
+        };
+      }
+      if (evSelect) {
+        evSelect.onchange = () => {
+          const evDate = evSelect.value;
+          if (!evDate) return;
+          state.fibTime.mode = 'backward';
+          let anchorIdx = dateToIdx.get(evDate);
+          if (anchorIdx == null) {
+            const lastDate = bars[bars.length - 1].t;
+            if (evDate > lastDate) {
+              const diffDays = Math.round((Date.parse(evDate + 'T00:00:00Z') - Date.parse(lastDate + 'T00:00:00Z')) / 86400000);
+              const barAhead = tf === 'M' ? Math.max(1, Math.round(diffDays / 30)) : (tf === 'W' ? Math.max(1, Math.round(diffDays / 7)) : Math.max(1, Math.round(diffDays * 5 / 7)));
+              anchorIdx = bars.length - 1 + barAhead;
+            } else {
+              anchorIdx = bars.findIndex(b => b.t >= evDate);
+              if (anchorIdx < 0) anchorIdx = bars.length - 1;
+            }
+          }
+          state.fibTime.anchors = [{ idx: anchorIdx, date: evDate, price: null, dir: 'backward', label: '大事' + evDate.slice(5), color: '#f59e0b' }];
+          updateToolBarUI();
+          renderReadoutText();
+          renderFibSvg();
+        };
+      }
+
+      mainChart.subscribeClick(param => {
+        if (!state.fibTime.enabled || !param) return;
+        let idx = param.time ? dateToIdx.get(String(param.time)) : null;
+        if (idx == null && param.logical != null) idx = Math.max(0, Math.min(bars.length - 1, Math.round(param.logical)));
+        if (idx == null || !bars[idx]) return;
+
+        const ft = state.fibTime;
+        if (ft.mode === 'ruler') {
+          if (ft.rulerStart == null || ft.rulerEnd != null) {
+            ft.rulerStart = idx;
+            ft.rulerEnd = null;
+            ft.rulerHover = idx;
+          } else {
+            ft.rulerEnd = idx;
+          }
+        } else {
+          const b = bars[idx];
+          const newAnc = {
+            idx,
+            date: b.t,
+            price: b.c,
+            dir: ft.mode,
+            label: b.t.slice(5),
+            color: ft.anchors.length === 1 ? '#38bdf8' : '#f59e0b'
+          };
+          if (ft.anchors.length >= 2) {
+            ft.anchors = [ft.anchors[1], Object.assign({}, newAnc, { color: '#38bdf8' })];
+            ft.anchors[0].color = '#f59e0b';
+          } else {
+            ft.anchors.push(newAnc);
+          }
+        }
+        renderReadoutText();
+        renderFibSvg();
+      });
+
+      mainChart.subscribeCrosshairMove(param => {
+        if (!state.fibTime.enabled || state.fibTime.mode !== 'ruler' || state.fibTime.rulerStart == null || state.fibTime.rulerEnd != null) return;
+        let idx = param && param.time ? dateToIdx.get(String(param.time)) : null;
+        if (idx == null && param && param.logical != null) idx = Math.max(0, Math.min(bars.length - 1, Math.round(param.logical)));
+        if (idx != null && idx !== state.fibTime.rulerHover) {
+          state.fibTime.rulerHover = idx;
+          renderReadoutText();
+          renderFibSvg();
+        }
+      });
+
+      mainChart.timeScale().subscribeVisibleLogicalRangeChange(() => {
+        requestAnimationFrame(renderFibSvg);
+      });
+
+      updateToolBarUI();
+      renderReadoutText();
+      setTimeout(renderFibSvg, 60);
+    }
+
     // 📐 形態學全景辨識引擎（不只楔形：涵蓋頭肩頂底、M頭W底、三大三角、箱型、通道、旗形、楔形、V轉）＋ 未來演變推演
     function analyzeChartPatternAndForecast(bars, tf) {
       const tfLabel = tf === 'M' ? '月線' : (tf === 'W' ? '週線' : '日線');
@@ -5257,6 +5762,13 @@
       state.modalRange = '1Y';
       // 每次點進元素時，主圖疊加指標預設清空為空白（不預選 KD 或其他疊加）
       state.mainOverlays = Object.assign({}, DEFAULT_MAIN_OVERLAYS);
+      if (state.fibTime) {
+        state.fibTime.rulerStart = null;
+        state.fibTime.rulerEnd = null;
+        state.fibTime.rulerHover = null;
+        state.fibTime.anchors = [];
+        state.fibTime.autoDismissed = false;
+      }
       const ovRow = document.getElementById('mainOverlayRowWrap');
       if (ovRow) ovRow.classList.add('hidden');
       const ovLeg = document.getElementById('mainOverlayLegend');
@@ -7019,6 +7531,9 @@
 
       if (state.showBottom8OnChart || state.showTop8OnChart || state.showPatternOnChart || state.showSwingsOnChart || state.showDivOnChart) {
         refreshChartOverlays(curItemForOverlay, bars, state.modalTf);
+      }
+      if (typeof attachFibTimeTools === 'function') {
+        attachFibTimeTools(mainChart, bars, state.modalTf);
       }
 
       let divRangeTimer = null;
