@@ -268,10 +268,21 @@
                 <input id="chkIncludeTimeline" type="checkbox" checked class="rounded border-slate-600 bg-slate-800 text-indigo-500" />
                 <span>包含「近 10 堂課程結構化索引 (02A_Class_Timeline)」</span>
               </label>
-              <label class="flex items-center gap-2 cursor-pointer">
-                <input id="chkIncludeNews" type="checkbox" checked class="rounded border-slate-600 bg-slate-800 text-indigo-500" />
-                <span>包含「近期財經新聞與 FOMC 評分 (04_Daily_News)」</span>
-              </label>
+              <div class="space-y-1.5">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input id="chkIncludeNews" type="checkbox" checked class="rounded border-slate-600 bg-slate-800 text-indigo-500" />
+                  <span>包含「歸檔財經新聞與工具書傳導鏈對照 (04_Daily_News)」</span>
+                </label>
+                <div class="pl-6 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span class="text-slate-400">納入範圍：</span>
+                  <select id="neonNewsScopeSelect" class="rounded-md bg-slate-950 border border-slate-700 px-2 py-0.5 text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none">
+                    <option value="30" selected>最新 30 則（推薦・五大分類均衡）</option>
+                    <option value="60">最新 60 則（近 1~2 週）</option>
+                    <option value="all">全部歷史歸檔新聞（自動載入試算表全量）</option>
+                  </select>
+                  <span id="neonNewsCountHint" class="text-[10px] text-slate-400"></span>
+                </div>
+              </div>
             </div>
             <div class="pt-2 border-t border-slate-800">
               <div class="text-[11px] font-semibold text-slate-400 mb-1.5">Google Drive 工具書與年度課程全文（下載 .md 時自動合併原文）</div>
@@ -7429,11 +7440,36 @@
         lines.push('');
       }
 
-      if (document.getElementById('chkIncludeNews').checked && (d.dailyNews || []).length > 0) {
-        lines.push('## 五、 近期重要財經新聞與 FOMC 四維度（新聞為輔）');
-        lines.push('> 🧭 **啟富達鐵律：邏輯為先、技術為主、新聞為輔** — 以下新聞僅供輔助思考與催化驗證，不推翻總經邏輯與月週日技術結構。');
-        d.dailyNews.slice(0, 10).forEach(n => {
-          lines.push(`- **${n['日期']}** [${n['WMA 傳導分類']}] ${n['新聞標題與摘要']}（降息門檻：${n['降息門檻判定'] || '-'}｜事件窗：${n['事件時間窗'] || '無'}）`);
+      const allMergedNews = (typeof getMergedDailyNews === 'function') ? getMergedDailyNews() : (d.dailyNews || []);
+      const scopeSel = document.getElementById('neonNewsScopeSelect');
+      const scopeVal = scopeSel ? scopeSel.value : '30';
+      const newsCap = scopeVal === 'all' ? allMergedNews.length : Math.min(allMergedNews.length, parseInt(scopeVal, 10) || 30);
+      const hintEl = document.getElementById('neonNewsCountHint');
+      if (hintEl) {
+        const totalAll = Math.max(allMergedNews.length, Number((d && d.dailyNewsTotalCount) || 0));
+        hintEl.textContent = `(將納入 ${newsCap} 則 / 試算表共 ${totalAll} 則)`;
+      }
+      if (document.getElementById('chkIncludeNews').checked && newsCap > 0) {
+        const pickedNews = allMergedNews.slice(0, newsCap);
+        lines.push(`## 五、 歸檔財經新聞與工具書傳導鏈對照（共納入 ${pickedNews.length} 則｜04_Daily_News）`);
+        lines.push('> 🧭 **啟富達鐵律：工具書邏輯為先、月週日技術為主、新聞催化為輔** — 請在《CFD 啟富達》三冊工具書（美林時鐘、WMA 傳導鏈、FOMC 降息四維度）的基礎上，交叉檢核以下新聞是「強化既有趨勢」還是「出現預期差／轉折催化」，絕不可被單一消息牽著鼻子走。');
+        // 依老師五大分類分組呈現，方便 AI 直接對應傳導鏈
+        const grouped = {};
+        pickedNews.forEach(n => {
+          const cat = (typeof mapNewsToTeacherCat === 'function') ? mapNewsToTeacherCat(n['WMA 傳導分類']) : (n['WMA 傳導分類'] || '其他');
+          if (!grouped[cat]) grouped[cat] = [];
+          grouped[cat].push(n);
+        });
+        Object.keys(grouped).forEach(cat => {
+          lines.push(`### ${cat}（${grouped[cat].length} 則）`);
+          grouped[cat].forEach(n => {
+            const rawSum = String(n['新聞標題與摘要'] || '').replace(/\s+/g, ' ').trim();
+            const shortSum = rawSum.length > 180 ? (rawSum.slice(0, 180) + '…') : rawSum;
+            const extra = [];
+            if (n['降息門檻判定'] && n['降息門檻判定'] !== '-' && n['降息門檻判定'] !== '尚未達標') extra.push(`降息門檻:${n['降息門檻判定']}`);
+            if (n['事件時間窗'] && n['事件時間窗'] !== '無' && n['事件時間窗'] !== '-') extra.push(`事件窗:${n['事件時間窗']}`);
+            lines.push(`- **${String(n['日期'] || '').slice(0, 10)}**｜${shortSum}${extra.length ? '（' + extra.join('｜') + '）' : ''}`);
+          });
         });
         lines.push('');
       }
@@ -8366,6 +8402,15 @@
           if (e.target.checked) state.selectedDriveFiles.add(id); else state.selectedDriveFiles.delete(id);
         }
       });
+      const neonNewsScopeSel = document.getElementById('neonNewsScopeSelect');
+      if (neonNewsScopeSel) {
+        neonNewsScopeSel.addEventListener('change', async () => {
+          if (neonNewsScopeSel.value === 'all' && !state.fullNewsLoaded && state.gasUrl) {
+            await loadAllNewsArchive(false);
+          }
+          updateNeonMarkdownPreview();
+        });
+      }
       ['chkIncludeMacro', 'chkIncludeThesis', 'chkIncludeTimeline', 'chkIncludeNews'].forEach(id => {
         document.getElementById(id).addEventListener('change', updateNeonMarkdownPreview);
       });
@@ -8878,6 +8923,7 @@
         } finally {
           state.loadingAllNews = false;
           renderNewsList();
+          if (typeof updateNeonMarkdownPreview === 'function') updateNeonMarkdownPreview();
         }
       }
 
@@ -10730,6 +10776,57 @@
       return n.toFixed(d);
     }
 
+    /** 篩選與研究區間＆標的相關的歸檔新聞（來自 04_Daily_News），供單一標的與多標的 AI 研究包共用 */
+    function collectRelevantArchivedNews(fromStr, toStr, symbols, names, maxCount = 25) {
+      const all = (typeof getMergedDailyNews === 'function') ? getMergedDailyNews() : ((state.data && state.data.dailyNews) || []);
+      if (!all.length) return [];
+
+      // 往前多寬容 3 天以捕捉區間起點前夕的催化新聞
+      let padFrom = fromStr || '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(padFrom)) {
+        const dt = new Date(padFrom + 'T00:00:00Z');
+        dt.setUTCDate(dt.getUTCDate() - 3);
+        padFrom = dt.toISOString().slice(0, 10);
+      }
+
+      const inRange = all.filter(n => {
+        const ds = String(n['日期'] || '').trim().slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ds)) return false;
+        if (padFrom && ds < padFrom) return false;
+        if (toStr && ds > toStr) return false;
+        return true;
+      });
+      // 若鎖定的歷史區間早於目前試算表歸檔新聞的最早日期，則退回提供最新 12 則總經基準新聞並標記
+      const pool = inRange.length ? inRange : all.slice(0, Math.min(12, maxCount));
+
+      // 依標的推斷關聯分類與關鍵字，優先排在前面
+      const symText = (symbols || []).join(' ').toUpperCase();
+      const nameText = (names || []).join(' ');
+      const preferredCats = new Set(['1. 殖利率和美元']); // 啟富達核心：利率與美元牽動所有資產
+      if (/(BZ=F|CL=F|GC=F|SI=F|HG=F|00708L|00715L|原油|黃金|銅|白銀|大宗|油價)/.test(symText + nameText)) {
+        preferredCats.add('4. 大宗商品');
+      }
+      if (/(DX-Y|=X|美元|日圓|台幣|歐元|匯率)/.test(symText + nameText)) {
+        preferredCats.add('2. 匯市');
+      }
+      if (/(\^TWII|\^GSPC|\^IXIC|\^SOX|\^DJI|\.TW|台股|費半|那斯達克|標普|道瓊|台積|台塑)/.test(symText + nameText)) {
+        preferredCats.add('3. 股市');
+      }
+      const kws = (names || []).map(nm => String(nm || '').replace(/\(.*?\)|（.*?）/g, '').trim()).filter(k => k.length >= 2);
+
+      const scored = pool.map((n, idx) => {
+        const cat = (typeof mapNewsToTeacherCat === 'function') ? mapNewsToTeacherCat(n['WMA 傳導分類']) : String(n['WMA 傳導分類'] || '');
+        const text = String(n['新聞標題與摘要'] || '');
+        let score = 0;
+        if (kws.some(k => text.includes(k))) score += 10;
+        if (preferredCats.has(cat)) score += (cat === '1. 殖利率和美元' ? 3 : 5);
+        if (n['事件時間窗'] && n['事件時間窗'] !== '無' && n['事件時間窗'] !== '-') score += 2;
+        return { n, score, idx };
+      });
+      scored.sort((a, b) => (b.score - a.score) || (a.idx - b.idx));
+      return scored.slice(0, maxCount).map(x => x.n).sort((a, b) => String(b['日期'] || '').localeCompare(String(a['日期'] || '')));
+    }
+
     function buildSingleTickerAiBrief() {
       const curBars = state.modalChartBars || [];
       if (!curBars.length) return '';
@@ -10948,13 +11045,29 @@
         });
       }
 
+      // === 四、區間歸檔新聞（04_Daily_News，依標的關聯與總經傳導優先排序）===
+      const relNews = collectRelevantArchivedNews(fromStr, toStr, [sym], [name], 25);
+      if (relNews.length) {
+        lines.push(
+          ``,
+          `## 四、區間歸檔財經新聞（來自戰情室 04_Daily_News，共篩選 ${relNews.length} 則）`,
+          `> 🧭 **啟富達分析原則：工具書規則為骨幹、技術位階為主、歸檔新聞為催化驗證**`
+        );
+        relNews.forEach(n => {
+          const cat = (typeof mapNewsToTeacherCat === 'function') ? mapNewsToTeacherCat(n['WMA 傳導分類']) : (n['WMA 傳導分類'] || '其他');
+          const rawSum = String(n['新聞標題與摘要'] || '').replace(/\s+/g, ' ').trim();
+          const shortSum = rawSum.length > 170 ? (rawSum.slice(0, 170) + '…') : rawSum;
+          lines.push(`- **${String(n['日期'] || '').slice(0, 10)}** [${cat}] ${shortSum}`);
+        });
+      }
+
       lines.push(
         ``,
-        `## 我想研究的問題（請結合啟富達工具書與當時總經事件協助復盤）`,
-        `請根據以上 **${name} (${sym})** 在 **${fromStr} ～ ${toStr}** 的「月線 × 週線 × 日線」三層完整數據，幫我深入拆解：`,
+        `## 我想研究的問題（請在《CFD 啟富達》工具書基礎上，結合以上歸檔新聞協助復盤）`,
+        `請根據以上 **${name} (${sym})** 在 **${fromStr} ～ ${toStr}** 的「月線 × 週線 × 日線」三層完整數據與戰情室歸檔新聞，幫我深入拆解：`,
         `1. **月線大格局位階**：這段期間月線（如月 KD < 20、月 MACD 收斂、長均線支撐或月 ADX）釋出了什麼提前布局的訊號？`,
         `2. **週線 × 日線領先訊號（不只老師提到的，還要挖出工具書上其他可學習的細節）**：請對照底部／頭部 8 步曲、均線扣抵與糾結、KD／MACD／RSI 背離、DMI（ADX≥40 下彎）、量價與型態頸線，指出這段期間依序出現了哪些**領先共振訊號**？`,
-        `3. **當時總經與消息面驗證**：請搜尋並對照 ${fromStr} ～ ${toStr} 期間影響 ${name} 的關鍵總經／政策／供需新聞，說明基本面與技術面如何呼應。`,
+        `3. **工具書傳導鏈 × 歸檔新聞驗證**：請以啟富達工具書（改版美林時鐘、WMA 傳導鏈、利率/美元/通膨預期）為主軸，結合上方歸檔新聞與 ${fromStr} ～ ${toStr} 期間關鍵總經事件，說明新聞面是「確認技術轉折」還是「出現背離／雜訊」？`,
         `4. **未來實戰選商品檢查清單**：請幫我整理成一份 5～7 條具體的「提早捕捉起漲／轉折訊號 Checklist」，讓我未來篩選其他商品時可以直接照著檢查。`
       );
       return lines.join('\n');
@@ -11031,13 +11144,27 @@
         lines.push(`| ${d} | ${cols.join(' | ')} |`);
       });
 
-      lines.push(``, `請根據以上 **${fromStr} ～ ${toStr}**（${tfLabel}）的多標的同步數據，結合當時總經事件與產業連動，幫我分析：`, `1. 這些標的在這段區間呈現正相關、負相關，還是領先／落後關係？`, `2. 轉折點背後的共同宏觀催化劑或分歧原因是什麼？`, `3. 目前相對強弱與後續可觀察的連動訊號為何？`);
+      const cmpNews = collectRelevantArchivedNews(fromStr, toStr, snap.valid.map(v => v.sym), snap.valid.map(v => v.name), 25);
+      if (cmpNews.length) {
+        lines.push(``, `## 區間歸檔財經新聞（來自戰情室 04_Daily_News，共篩選 ${cmpNews.length} 則）`, `> 🧭 **啟富達分析原則：工具書規則為骨幹、跨市場比值與技術位階為主、歸檔新聞為催化驗證**`);
+        cmpNews.forEach(n => {
+          const cat = (typeof mapNewsToTeacherCat === 'function') ? mapNewsToTeacherCat(n['WMA 傳導分類']) : (n['WMA 傳導分類'] || '其他');
+          const rawSum = String(n['新聞標題與摘要'] || '').replace(/\s+/g, ' ').trim();
+          const shortSum = rawSum.length > 170 ? (rawSum.slice(0, 170) + '…') : rawSum;
+          lines.push(`- **${String(n['日期'] || '').slice(0, 10)}** [${cat}] ${shortSum}`);
+        });
+      }
+
+      lines.push(``, `請在《CFD 啟富達》工具書框架（改版美林時鐘、WMA 傳導鏈、跨市場領先關係）的基礎上，結合以上 **${fromStr} ～ ${toStr}**（${tfLabel}）的多標的同步數據與歸檔新聞，幫我分析：`, `1. 這些標的在這段區間呈現正相關、負相關，還是領先／落後關係？`, `2. 轉折點背後的共同宏觀催化劑或分歧原因是什麼（請對照上方歸檔新聞與工具書傳導鏈）？`, `3. 目前相對強弱與後續可觀察的連動訊號為何？`);
       return lines.join('\n');
     }
 
     const btnCopySingleAiBrief = document.getElementById('btnCopySingleAiBrief');
     if (btnCopySingleAiBrief) {
-      btnCopySingleAiBrief.addEventListener('click', () => {
+      btnCopySingleAiBrief.addEventListener('click', async () => {
+        if (!state.fullNewsLoaded && state.gasUrl && typeof loadAllNewsArchive === 'function') {
+          try { await loadAllNewsArchive(true); } catch (e) {}
+        }
         const text = buildSingleTickerAiBrief();
         if (!text) return;
         copyTextToClipboardWithFeedback(text, btnCopySingleAiBrief, '🤖 AI包');
@@ -11045,7 +11172,10 @@
     }
     const btnCopyCompareAiBrief = document.getElementById('btnCopyCompareAiBrief');
     if (btnCopyCompareAiBrief) {
-      btnCopyCompareAiBrief.addEventListener('click', () => {
+      btnCopyCompareAiBrief.addEventListener('click', async () => {
+        if (!state.fullNewsLoaded && state.gasUrl && typeof loadAllNewsArchive === 'function') {
+          try { await loadAllNewsArchive(true); } catch (e) {}
+        }
         const text = buildCompareAiBrief();
         if (!text) return;
         copyTextToClipboardWithFeedback(text, btnCopyCompareAiBrief, '🤖 AI包');
