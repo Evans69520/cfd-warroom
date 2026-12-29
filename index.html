@@ -555,7 +555,10 @@
               <h3 class="text-sm font-bold text-white">📰 近期歸檔新聞（依老師五大分類自動分組）</h3>
               <p class="text-[11px] text-slate-400 mt-0.5">開啟網頁自動檢查更新 ＋ 每日 08:30／14:30 背景抓取 <a href="https://www.cfd.taipei/news/" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">cfd.taipei/news</a></p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btnLoadAllNews" class="inline-flex items-center gap-1 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 px-2.5 py-1 text-[11px] font-bold text-white shadow transition" title="從試算表 04_Daily_News 載入全部歷史歸檔新聞">
+                📚 載入全部歷史
+              </button>
               <button type="button" id="btnSyncCfdNews" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white shadow transition">
                 🔄 抓取老師官網新聞
               </button>
@@ -7647,9 +7650,28 @@
         ? indexedAll.filter(x => normDate(x.n['日期']) === activeDate)
         : indexedAll;
 
+      const totalArchiveCnt = Math.max(allNews.length, Number((state.data && state.data.dailyNewsTotalCount) || 0));
+      const hasMoreArchive = !state.fullNewsLoaded && totalArchiveCnt > allNews.length;
       document.getElementById('newsTotalBadge').textContent = activeDate
         ? (dateFiltered.length + ' / ' + allNews.length + ' 則')
-        : (allNews.length + ' 則');
+        : (hasMoreArchive ? (allNews.length + ' / 共 ' + totalArchiveCnt + ' 則') : (allNews.length + ' 則'));
+
+      const loadAllBtn = document.getElementById('btnLoadAllNews');
+      if (loadAllBtn && !state.loadingAllNews) {
+        if (state.fullNewsLoaded) {
+          loadAllBtn.textContent = `✅ 已載入全部 (${allNews.length} 則)`;
+          loadAllBtn.className = 'inline-flex items-center gap-1 rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-400 cursor-default';
+          loadAllBtn.disabled = true;
+        } else if (hasMoreArchive) {
+          loadAllBtn.textContent = `📚 載入全部 (共 ${totalArchiveCnt} 則)`;
+          loadAllBtn.className = 'inline-flex items-center gap-1 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 px-2.5 py-1 text-[11px] font-bold text-white shadow transition';
+          loadAllBtn.disabled = false;
+        } else {
+          loadAllBtn.textContent = '📚 載入全部歷史';
+          loadAllBtn.className = 'inline-flex items-center gap-1 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 px-2.5 py-1 text-[11px] font-bold text-white shadow transition';
+          loadAllBtn.disabled = false;
+        }
+      }
 
       // 統計各分類筆數並繪製一鍵切換標籤列
       const counts = { ALL: dateFiltered.length };
@@ -7676,9 +7698,12 @@
         return;
       }
       if (dateFiltered.length === 0) {
-        wrap.innerHTML = `<div class="rounded-xl bg-slate-900/60 border border-slate-800 p-6 text-center text-slate-400 space-y-2"><div>📅 <strong>${escapeHtml(activeDate)}</strong> 目前沒有歸檔新聞</div><button type="button" id="btnResetNewsDateEmpty" class="rounded-lg bg-cyan-600 hover:bg-cyan-500 px-3 py-1 text-xs font-bold text-white transition">顯示全部日期</button></div>`;
+        const canFetchMore = !state.fullNewsLoaded && !!state.gasUrl;
+        wrap.innerHTML = `<div class="rounded-xl bg-slate-900/60 border border-slate-800 p-6 text-center text-slate-400 space-y-2.5"><div>📅 <strong>${escapeHtml(activeDate)}</strong> 在目前已載入的 ${allNews.length} 則中沒有歸檔新聞</div><div class="flex flex-wrap items-center justify-center gap-2">${canFetchMore ? '<button type="button" id="btnFetchArchiveFromEmpty" class="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1 text-xs font-bold text-white transition">📚 改查試算表全部歷史新聞</button>' : ''}<button type="button" id="btnResetNewsDateEmpty" class="rounded-lg bg-cyan-600 hover:bg-cyan-500 px-3 py-1 text-xs font-bold text-white transition">顯示全部日期</button></div></div>`;
         const rst = document.getElementById('btnResetNewsDateEmpty');
         if (rst) rst.onclick = () => { state.activeNewsDate = ''; renderNewsList(); };
+        const fetchBtn = document.getElementById('btnFetchArchiveFromEmpty');
+        if (fetchBtn) fetchBtn.onclick = () => { loadAllNewsArchive(false); };
         return;
       }
 
@@ -8829,11 +8854,51 @@
           renderNewsList();
         }
       });
+      async function loadAllNewsArchive(silent) {
+        if (state.loadingAllNews) return;
+        if (!state.gasUrl) {
+          if (!silent) showToast('請先設定 GAS 網址才能讀取試算表完整歷史新聞', 'error');
+          return;
+        }
+        state.loadingAllNews = true;
+        const btn = document.getElementById('btnLoadAllNews');
+        if (btn) { btn.disabled = true; btn.textContent = '⏳ 載入歷史中...'; }
+        try {
+          const res = await gasGet('news_archive');
+          if (res && res.status === 'ok' && Array.isArray(res.dailyNews)) {
+            state.data.dailyNews = res.dailyNews;
+            state.data.dailyNewsTotalCount = Number(res.totalCount || res.dailyNews.length);
+            state.fullNewsLoaded = true;
+            if (!silent) showToast(`📚 已載入全部 ${res.dailyNews.length} 則歷史歸檔新聞`, 'success');
+          } else {
+            if (!silent) showToast('後端尚未更新 news_archive 接口，請將新版 CFD_WarRoom_GAS.js 貼回 Apps Script 並重新部署', 'error');
+          }
+        } catch (err) {
+          if (!silent) showToast('載入歷史新聞失敗：' + err.message, 'error');
+        } finally {
+          state.loadingAllNews = false;
+          renderNewsList();
+        }
+      }
+
+      const btnLoadAllNews = document.getElementById('btnLoadAllNews');
+      if (btnLoadAllNews) {
+        btnLoadAllNews.addEventListener('click', () => loadAllNewsArchive(false));
+      }
+
       const newsDateInp = document.getElementById('newsDateFilterInput');
       if (newsDateInp) {
-        newsDateInp.addEventListener('change', () => {
+        newsDateInp.addEventListener('change', async () => {
           state.activeNewsDate = newsDateInp.value || '';
           renderNewsList();
+          // 若選到較早日期、目前 50 則裡查無資料，且尚未載入完整歷史，自動向 GAS 補抓全部歷史新聞
+          if (state.activeNewsDate && !state.fullNewsLoaded && state.gasUrl) {
+            const cur = getMergedDailyNews();
+            const hasHit = cur.some(n => String(n['日期'] || '').trim().slice(0, 10) === state.activeNewsDate);
+            if (!hasHit) {
+              await loadAllNewsArchive(false);
+            }
+          }
         });
       }
       const btnClearNewsDate = document.getElementById('btnClearNewsDate');
