@@ -53,6 +53,146 @@
     .pill-ok   { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
     .pill-alert{ background: rgba(244, 63, 94, 0.16); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
     .pill-mute { background: rgba(100, 116, 139, 0.18); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.35); }
+
+    /* ==================== ☀️ 淺色白底主題（TradingView / Apple Finance 風格） ==================== */
+    html.light-mode body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    html.light-mode header {
+      background-color: rgba(255, 255, 255, 0.94) !important;
+      border-color: #e2e8f0 !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    html.light-mode .glass-card {
+      background: #ffffff !important;
+      border: 1px solid #e2e8f0 !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    html.light-mode .glass-card:hover {
+      border-color: rgba(99, 102, 241, 0.45) !important;
+    }
+    html.light-mode ::-webkit-scrollbar-track { background: #f1f5f9; }
+    html.light-mode ::-webkit-scrollbar-thumb { background: #cbd5e1; }
+    html.light-mode ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* 深色容器轉白底／淡灰底 */
+    html.light-mode .bg-slate-950,
+    html.light-mode .bg-slate-950\/95,
+    html.light-mode .bg-slate-950\/90,
+    html.light-mode .bg-slate-950\/80,
+    html.light-mode .bg-slate-950\/75,
+    html.light-mode .bg-slate-950\/60 {
+      background-color: #ffffff !important;
+    }
+    html.light-mode .bg-slate-900,
+    html.light-mode .bg-slate-900\/95,
+    html.light-mode .bg-slate-900\/90,
+    html.light-mode .bg-slate-900\/85,
+    html.light-mode .bg-slate-900\/82,
+    html.light-mode .bg-slate-900\/80,
+    html.light-mode .bg-slate-900\/75,
+    html.light-mode .bg-slate-900\/70,
+    html.light-mode .bg-slate-900\/60,
+    html.light-mode .bg-slate-900\/50 {
+      background-color: #f8fafc !important;
+    }
+    html.light-mode .bg-slate-800,
+    html.light-mode .bg-slate-800\/90,
+    html.light-mode .bg-slate-800\/80,
+    html.light-mode .bg-slate-800\/70,
+    html.light-mode .bg-slate-800\/60 {
+      background-color: #f1f5f9 !important;
+    }
+    html.light-mode .hover\:bg-slate-800:hover,
+    html.light-mode .hover\:bg-slate-700:hover,
+    html.light-mode .hover\:bg-slate-900:hover {
+      background-color: #e2e8f0 !important;
+    }
+    /* 半透明彩底提示列在白底下的柔化 */
+    html.light-mode .bg-teal-950\/35 { background-color: #f0fdfa !important; }
+    html.light-mode .bg-indigo-950\/35,
+    html.light-mode .bg-indigo-950\/40 { background-color: #eef2ff !important; }
+    html.light-mode .bg-fuchsia-950\/35 { background-color: #fdf4ff !important; }
+    html.light-mode .bg-amber-950\/30,
+    html.light-mode .bg-amber-500\/10 { background-color: #fffbeb !important; }
+    html.light-mode .bg-rose-950\/30,
+    html.light-mode .bg-rose-500\/10 { background-color: #fff1f2 !important; }
+    html.light-mode .bg-emerald-950\/30,
+    html.light-mode .bg-emerald-500\/10 { background-color: #ecfdf5 !important; }
+
+    /* 邊框轉淺灰 */
+    html.light-mode .border-slate-800,
+    html.light-mode .border-slate-800\/90,
+    html.light-mode .border-slate-800\/80,
+    html.light-mode .border-slate-700,
+    html.light-mode .border-slate-700\/80,
+    html.light-mode .border-slate-600 {
+      border-color: #cbd5e1 !important;
+    }
+    html.light-mode .divide-slate-800 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #e2e8f0 !important;
+    }
+
+    /* 文字反轉（保留實心彩色按鈕上的純白字） */
+    html.light-mode .text-white:not(.tab-btn-active):not([class*="bg-indigo-6"]):not([class*="bg-emerald-6"]):not([class*="bg-sky-6"]):not([class*="bg-violet-6"]):not([class*="bg-cyan-6"]):not([class*="bg-teal-6"]):not([class*="bg-amber-6"]):not([class*="bg-rose-6"]):not([class*="from-indigo-5"]) {
+      color: #0f172a !important;
+    }
+    html.light-mode .text-slate-100,
+    html.light-mode .text-slate-200 { color: #1e293b !important; }
+    html.light-mode .text-slate-300 { color: #334155 !important; }
+    html.light-mode .text-slate-400 { color: #64748b !important; }
+    html.light-mode .text-slate-500 { color: #64748b !important; }
+    html.light-mode .hover\:text-white:hover:not(.tab-btn-active) { color: #0f172a !important; }
+
+    /* 強調色在白底下加深以確保高對比易讀 */
+    html.light-mode .text-amber-100,
+    html.light-mode .text-amber-200,
+    html.light-mode .text-amber-300 { color: #b45309 !important; }
+    html.light-mode .text-cyan-200,
+    html.light-mode .text-cyan-300,
+    html.light-mode .text-cyan-400 { color: #0e7490 !important; }
+    html.light-mode .text-sky-100,
+    html.light-mode .text-sky-200,
+    html.light-mode .text-sky-300 { color: #0369a1 !important; }
+    html.light-mode .text-teal-100,
+    html.light-mode .text-teal-200,
+    html.light-mode .text-teal-300 { color: #0f766e !important; }
+    html.light-mode .text-indigo-100,
+    html.light-mode .text-indigo-200,
+    html.light-mode .text-indigo-300 { color: #4338ca !important; }
+    html.light-mode .text-fuchsia-100,
+    html.light-mode .text-fuchsia-200,
+    html.light-mode .text-fuchsia-300 { color: #a21caf !important; }
+    html.light-mode .text-rose-200,
+    html.light-mode .text-rose-300,
+    html.light-mode .text-rose-400 { color: #be123c !important; }
+    html.light-mode .text-emerald-200,
+    html.light-mode .text-emerald-300,
+    html.light-mode .text-emerald-400 { color: #047857 !important; }
+    html.light-mode .text-purple-300 { color: #7e22ce !important; }
+
+    /* 膠囊與標籤在白底下的配色 */
+    html.light-mode .pill-bull { background: #ffe4e6; color: #be123c; border-color: #fda4af; }
+    html.light-mode .pill-bear { background: #d1fae5; color: #047857; border-color: #6ee7b7; }
+    html.light-mode .pill-neu  { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+    html.light-mode .pill-live { background: #d1fae5; color: #047857; border-color: #6ee7b7; }
+    html.light-mode .pill-ok   { background: #d1fae5; color: #047857; border-color: #6ee7b7; }
+    html.light-mode .pill-alert{ background: #ffe4e6; color: #be123c; border-color: #fda4af; }
+    html.light-mode .pill-mute { background: #e2e8f0; color: #475569; border-color: #cbd5e1; }
+
+    /* 輸入框與懸浮提示卡 */
+    html.light-mode input,
+    html.light-mode select,
+    html.light-mode textarea {
+      color: #0f172a;
+    }
+    html.light-mode #chartFloatTooltip {
+      background-color: rgba(255, 255, 255, 0.96) !important;
+      border-color: #94a3b8 !important;
+      color: #0f172a !important;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-indigo-500/40 selection:text-white">
@@ -87,6 +227,10 @@
 
         <!-- 右側操作按鈕 -->
         <div class="flex items-center gap-2">
+          <button id="btnToggleTheme" type="button" class="inline-flex items-center gap-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-2 text-xs font-semibold text-slate-100 transition" title="一鍵切換白色亮底／深色暗底">
+            <span id="themeToggleIcon">🌙</span>
+            <span id="themeToggleLabel" class="hidden sm:inline">切換暗底</span>
+          </button>
           <button id="btnRefreshMarket" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-100 transition" title="立即向 Yahoo Finance 重抓最新行情並同步試算表">
             <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
             <span id="btnRefreshMarketLabel" class="hidden sm:inline">更新行情</span>
@@ -1163,6 +1307,64 @@
     // =========================================================================
     // 1. 內建 2026-12-11 盤後真實快照（未設定 GAS 網址時立即可用）
     // =========================================================================
+    // ==================== ☀️/🌙 白底與暗底主題切換引擎（預設白底供預覽，可隨時一鍵切回暗底） ====================
+    function isLightTheme() {
+      return document.documentElement.classList.contains('light-mode');
+    }
+    function getTvChartThemeOpts(fontSize = 11, extra = {}) {
+      const light = isLightTheme();
+      const base = {
+        layout: {
+          background: { color: light ? '#ffffff' : '#020617' },
+          textColor: light ? '#334155' : '#94a3b8',
+          fontSize: fontSize
+        },
+        grid: {
+          vertLines: { color: light ? '#e2e8f0' : '#1e293b' },
+          horzLines: { color: light ? '#e2e8f0' : '#1e293b' }
+        },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+        rightPriceScale: Object.assign({ borderColor: light ? '#cbd5e1' : '#334155' }, (extra && extra.rightPriceScale) || {}),
+        timeScale: Object.assign({ borderColor: light ? '#cbd5e1' : '#334155' }, (extra && extra.timeScale) || {})
+      };
+      const merged = Object.assign({}, base, extra);
+      merged.rightPriceScale = base.rightPriceScale;
+      merged.timeScale = base.timeScale;
+      return merged;
+    }
+    function applyThemeMode(mode, rerenderCharts) {
+      const isLight = mode === 'light';
+      document.documentElement.classList.toggle('light-mode', isLight);
+      document.documentElement.classList.toggle('dark', !isLight);
+      try { localStorage.setItem('cfd_theme_v1', isLight ? 'light' : 'dark'); } catch (e) {}
+      const ico = document.getElementById('themeToggleIcon');
+      const lbl = document.getElementById('themeToggleLabel');
+      if (ico) ico.textContent = isLight ? '🌙' : '☀️';
+      if (lbl) lbl.textContent = isLight ? '切換暗底' : '切換白底';
+      if (rerenderCharts) {
+        try {
+          const cm = document.getElementById('chartModal');
+          if (cm && !cm.classList.contains('hidden') && typeof renderModalCharts === 'function') renderModalCharts();
+          const cmp = document.getElementById('compareModal');
+          if (cmp && !cmp.classList.contains('hidden') && typeof renderCompareModalCharts === 'function') renderCompareModalCharts();
+        } catch (e) {}
+      }
+    }
+    (function initThemeOnBoot() {
+      let saved = 'light';
+      try { saved = localStorage.getItem('cfd_theme_v1') || 'light'; } catch (e) {}
+      applyThemeMode(saved, false);
+      window.addEventListener('DOMContentLoaded', () => {
+        applyThemeMode(saved, false);
+        const btn = document.getElementById('btnToggleTheme');
+        if (btn) {
+          btn.addEventListener('click', () => {
+            applyThemeMode(isLightTheme() ? 'dark' : 'light', true);
+          });
+        }
+      });
+    })();
+
     const SNAPSHOT_DATA = {
       status: 'ok',
       isDemo: true,
@@ -6995,12 +7197,7 @@
         renderSupportResistanceCards(curWatchItem, bars, state.modalTf, chartData);
       }
 
-      const commonOpts = {
-        layout: { background: { color: '#020617' }, textColor: '#94a3b8', fontSize: 11 },
-        grid: { vertLines: { color: '#1e293b' }, horzLines: { color: '#1e293b' } },
-        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
-        rightPriceScale: { borderColor: '#334155', minimumWidth: 74 }
-      };
+      const commonOpts = getTvChartThemeOpts(11, { rightPriceScale: { minimumWidth: 74 } });
 
       // 1. 主 K 線圖（隱藏上層重複日期列，與下方完全對齊；若無副圖則幾乎滿版展開）
       const activeKeysPreview = INDICATOR_DEFS.map(d => d.key).filter(k => state.activeIndicators && state.activeIndicators[k]);
@@ -10553,13 +10750,10 @@
 
       body.innerHTML = '';
       const needLeftAxis = (state.compareMode === 'overlay' && state.compareOverlayScale === 'independent' && valid.length >= 2);
-      const commonOpts = {
-        layout: { background: { color: '#020617' }, textColor: '#94a3b8', fontSize: 9 },
-        grid: { vertLines: { color: '#1e293b' }, horzLines: { color: '#1e293b' } },
-        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+      const commonOpts = getTvChartThemeOpts(9, {
         handleScroll: !state.compareLocked,
         handleScale: !state.compareLocked
-      };
+      });
       // 統一日期軸對齊：把每個標的補齊到完全相同的 allDates 索引，讓上下圖表時間軸與十字線 100% 像素對齊
       const alignSeries = (barMap, fn) => allDates.map(d => {
         const b = barMap.get(d);
